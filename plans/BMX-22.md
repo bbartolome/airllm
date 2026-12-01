@@ -5,7 +5,7 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: f5a5334
-status: blocked
+status: planned
 ---
 
 # BMX-22 — Plan: README Ternary-Bonsai subsection
