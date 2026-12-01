@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:docs
 milestone: M5
 based_on: 67af27d
-status: planned
+status: done
 ---
 
 # MXP-08 — Plan: README Mac path

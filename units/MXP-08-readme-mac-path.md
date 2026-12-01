@@ -35,11 +35,11 @@ Add one sentence after the Linux quick start (after line 139) that points Mac us
 - The README states that `generate` returns text, and the example passes `max_new_tokens=20` explicitly. The README does not say that the argument is required, so the text is correct before LMX-05 (omitting it raises `TypeError`, `airllm_llama_mlx.py` line 297) and after it (a default of 20 exists).
 
 ## Acceptance criteria
-- [ ] `linux-local` `sed -n '/^## MacOS/,/^## /p' README.md | grep -c "model.device"` prints `0`, and the same pipe with `grep -c "\.sequences"` prints `0`.
-- [ ] `linux-local` `sed -n '/^## MacOS/,/^## /p' README.md | grep -c "platform.machine()"` prints at least `1`, and `grep -c "stackoverflow" README.md` prints `0`.
-- [ ] `linux-local` `sed -n '/^## MacOS/,/^## /p' README.md | grep -ci "same as on linux"` prints `0`; `grep -c "requirements.txt" README.md` prints at least `1`; `grep -ci "head_dim" README.md` prints at least `1`.
-- [ ] `linux-local` The Python block of the MacOS section compiles: extract it with `awk` and run `"$VENV/bin/python" -m py_compile` on a temp copy outside the repository.
-- [ ] `linux-local` `git diff --stat` shows only `README.md`.
+- [x] `linux-local` `sed -n '/^## MacOS/,/^## /p' README.md | grep -c "model.device"` prints `0`, and the same pipe with `grep -c "\.sequences"` prints `0`.
+- [x] `linux-local` `sed -n '/^## MacOS/,/^## /p' README.md | grep -c "platform.machine()"` prints at least `1`, and `grep -c "stackoverflow" README.md` prints `0`.
+- [x] `linux-local` `sed -n '/^## MacOS/,/^## /p' README.md | grep -ci "same as on linux"` prints `0`; `grep -c "requirements.txt" README.md` prints at least `1`; `grep -ci "head_dim" README.md` prints at least `1`.
+- [x] `linux-local` The Python block of the MacOS section compiles: extract it with `awk` and run `"$VENV/bin/python" -m py_compile` on a temp copy outside the repository.
+- [x] `linux-local` `git diff --stat` shows only `README.md`.
 
 ## Files
 - `README.md`
