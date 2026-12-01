@@ -32,12 +32,12 @@ The constructor of the MLX class accepts arguments it cannot honour (`air_llm/ai
 - Removing the `sentencepiece` import does not remove the dependency from `setup.py`; other model families use it (`air_llm/airllm/__init__.py` lines 17 to 20, CHECKED).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_mlx_llama_generate.py::test_compression_raises_before_split` asserts `ValueError` for `AirLLMLlamaMlx(path, compression="4bit")` and that `<path>/splitted_model.4bit` does not exist afterwards.
-- [ ] `linux-local` `::test_device_and_dtype_warn` asserts one `UserWarning` for `device="cuda:0"` and one for `dtype="float16"`, and none for the defaults.
-- [ ] `linux-local` `::test_default_device_is_none` asserts `inspect.signature(AirLLMLlamaMlx.__init__).parameters["device"].default is None`.
-- [ ] `linux-local` `::test_layer_weights_helper` asserts the helper returns the right entry for: a list of length 2 with index 1; a list of length 1 with index 5 (single entry); a dict `{"3": {...}}` with index 3.
-- [ ] `linux-local` `T tests/test_mlx_import_regression.py` has a new test asserting the source has no line that starts with `from sentencepiece import`; the existing test still passes.
-- [ ] `linux-local` `T tests/test_mlx_llama_generate.py` passes as a whole, and `T tests/test_mlx_rope_theta.py --noconftest` passes.
+- [x] `linux-local` `T tests/test_mlx_llama_generate.py::test_compression_raises_before_split` asserts `ValueError` for `AirLLMLlamaMlx(path, compression="4bit")` and that `<path>/splitted_model.4bit` does not exist afterwards.
+- [x] `linux-local` `::test_device_and_dtype_warn` asserts one `UserWarning` for `device="cuda:0"` and one for `dtype="float16"`, and none for the defaults.
+- [x] `linux-local` `::test_default_device_is_none` asserts `inspect.signature(AirLLMLlamaMlx.__init__).parameters["device"].default is None`.
+- [x] `linux-local` `::test_layer_weights_helper` asserts the helper returns the right entry for: a list of length 2 with index 1; a list of length 1 with index 5 (single entry); a dict `{"3": {...}}` with index 3.
+- [x] `linux-local` `T tests/test_mlx_import_regression.py` has a new test asserting the source has no line that starts with `from sentencepiece import`; the existing test still passes.
+- [x] `linux-local` `T tests/test_mlx_llama_generate.py` passes as a whole, and `T tests/test_mlx_rope_theta.py --noconftest` passes.
 
 ## Demo (M6)
 `T tests/test_mlx_llama_generate.py tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py -q`: the tiny Llama model generates through the MLX class with a `rope_parameters` theta, with `llama3` scaling, with bias terms, from a 1-D prompt and without `max_new_tokens`; `compression` is rejected before any split.

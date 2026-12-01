@@ -5,7 +5,7 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 4fbdd0f
-status: planned
+status: done
 ---
 
 # LMX-06 — Plan: constructor checks and cleanup
@@ -338,3 +338,7 @@ Assumed: A-1 to A-6 (section 2.2).
 ## 10. Revision (Opus, 2026-12-01)
 
 Each statement was compared with the unit, the module, `plans/DECISIONS.md` and the code at HEAD `2273193` (code identical to `4fbdd0f`). The line numbers of C-5 and the `tree_unflatten` padding of C-9 were re-checked (the probe was re-run from `/tmp` with `-I -B`). Corrections: D8 and OP-3 (which `{il}` log lines are stale: 516 and 534, not 430 and 448); Step 0 (HEAD); D12 and section 7 (the `tiny_dir` rule that MTC-09 relies on); D16, Step 4 and section 7 (the Bonsai signature test); A-5 and section 7 (one merge order only); section 5 (why AC 2 counts by prefix). No unit was changed.
+
+## Review result
+
+Sonnet reviewer, Part 1: APPROVED (patch id c479bacfe63bc372ad9ca0649782515c9b2b452c, code commit 2fc810d). Generate 25, import 2, input types 4, rope --noconftest 14 passed; whole suite `tests --deselect tests/test_automodel.py`: 327 passed, 10 skipped, 3 deselected. Mutation step 5 not run (optional).
