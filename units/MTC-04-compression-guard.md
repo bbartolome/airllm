@@ -31,12 +31,12 @@ Compression needs an NVIDIA GPU: `compress_layer_state_dict` calls `.cuda()` (`a
 - On Linux without CUDA the constructor now raises `ValueError` where it raised `ImportError` (no `bitsandbytes`) or failed inside the split before. CHECKED: no existing test constructs a class with `compression` set (`grep "compression=" tests/*.py`: only `check_space` calls, a subtest label, and the GPU script `test_streaming_gpu.py` line 42).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_compression_guard.py::test_no_cuda_raises` asserts `ValueError` for `("4bit", False)` and `("8bit", False)`, with `CUDA`, `macOS` and `compression=None` in the text.
-- [ ] `linux-local` `::test_none_and_cuda_pass` asserts no error for `(None, False)` and `("4bit", True)`.
-- [ ] `linux-local` `::test_constructor_rejects_before_split` sets `torch.cuda.is_available` to return False with `monkeypatch.setattr` (so the result does not depend on the host), patches `find_or_create_local_splitted_path` to fail the test when called, and asserts `AirLLMBaseModel("x", compression="4bit")` raises `ValueError`, also when `airllm.airllm_base.bitsandbytes_installed` is patched to False.
-- [ ] `linux-local` `::test_constructor_passes_with_cuda` sets `torch.cuda.is_available` to return True and `bitsandbytes_installed` to True, patches `find_or_create_local_splitted_path` to raise a marker exception, and asserts the marker is raised (the guard let the call through).
-- [ ] `linux-local` `T tests/test_base_requires_safetensors.py tests/test_expert_streaming_compression.py` still pass.
-- [ ] `linux-local` The suite without the network and CUDA files has no new failure: `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_automodel.py --deselect tests/test_compression.py` gives 0 failed. Baseline on the tree before any unit: 60 passed, 3 skipped, 0 failed for this command; the passed count may only grow.
+- [x] `linux-local` `T tests/test_compression_guard.py::test_no_cuda_raises` asserts `ValueError` for `("4bit", False)` and `("8bit", False)`, with `CUDA`, `macOS` and `compression=None` in the text.
+- [x] `linux-local` `::test_none_and_cuda_pass` asserts no error for `(None, False)` and `("4bit", True)`.
+- [x] `linux-local` `::test_constructor_rejects_before_split` sets `torch.cuda.is_available` to return False with `monkeypatch.setattr` (so the result does not depend on the host), patches `find_or_create_local_splitted_path` to fail the test when called, and asserts `AirLLMBaseModel("x", compression="4bit")` raises `ValueError`, also when `airllm.airllm_base.bitsandbytes_installed` is patched to False.
+- [x] `linux-local` `::test_constructor_passes_with_cuda` sets `torch.cuda.is_available` to return True and `bitsandbytes_installed` to True, patches `find_or_create_local_splitted_path` to raise a marker exception, and asserts the marker is raised (the guard let the call through).
+- [x] `linux-local` `T tests/test_base_requires_safetensors.py tests/test_expert_streaming_compression.py` still pass.
+- [x] `linux-local` The suite without the network and CUDA files has no new failure: `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_automodel.py --deselect tests/test_compression.py` gives 0 failed. Baseline on the tree before any unit: 60 passed, 3 skipped, 0 failed for this command; the passed count may only grow.
 
 ## Files
 - `air_llm/airllm/airllm_base.py`

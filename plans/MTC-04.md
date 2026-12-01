@@ -4,7 +4,7 @@ title: "Compression guard"
 unit: units/MTC-04-compression-guard.md
 module: mac-torch-compat
 based_on: 46afada
-status: planned
+status: done
 ---
 
 # MTC-04 — Plan: compression guard
