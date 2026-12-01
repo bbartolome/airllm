@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:packed-modules
 milestone: M2
 based_on: 58429b1
-status: planned
+status: done
 ---
 
 # BMX-05 — Plan: Hadamard transform and packed linear

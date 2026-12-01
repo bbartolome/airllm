@@ -42,13 +42,13 @@ Every packed linear of the pack rotates its input at run time: multiply by `sign
 - The NumPy reference in the test is `y = ((x * signs).reshape(-1, block) @ (scipy.linalg.hadamard(block) / sqrt(block))).reshape(x.shape) @ W.T`, with `W` from a local 10-line dequantizer written in the test with the V3 layout (BMX-02's helper is not used, because BMX-02 is a parallel unit).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_transform_matches_numpy` compares `hadamard_transform` with the NumPy formula for `x` of shape `(2, 3, 1536)`, block 512, random signs; max error `<= 1e-4`. It also asserts the output dtype equals the input dtype for float16 and float32.
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_inverse_undoes_forward` asserts `hadamard_transform(hadamard_transform(x, 512, s), 512, s, inverse=True)` equals `x` within `1e-4`.
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_linear_matches_numpy` fills a `HadamardQuantizedLinear(1024, 96, 512)` with random packed codes, scales, biases and signs, and compares the output for a float32 `x` of shape `(1, 5, 1024)` with the NumPy reference: max error `<= 1e-3`. The same with a float16 `x`: `<= 2e-2`.
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_block_zero_has_no_rotation` asserts a module with `block=0` has no `signs` parameter and equals the plain dequantized matmul.
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_parameter_names_and_dtypes` asserts the flattened parameter names are exactly `weight`, `scales`, `biases`, `signs`, with `uint32 (96, 64)`, `float16 (96, 8)`, `float16 (96, 8)`, `float32 (1024,)`, and that `trainable_parameters()` is empty.
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_invalid_sizes` asserts `ValueError` for `input_dims=100`, for `block=256`, and for `input_dims=1536, block=1024`.
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_make_linear` asserts a path in `packed_blocks` gives a `HadamardQuantizedLinear` with that block, and another path gives an `nn.Linear` without a bias.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_transform_matches_numpy` compares `hadamard_transform` with the NumPy formula for `x` of shape `(2, 3, 1536)`, block 512, random signs; max error `<= 1e-4`. It also asserts the output dtype equals the input dtype for float16 and float32.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_inverse_undoes_forward` asserts `hadamard_transform(hadamard_transform(x, 512, s), 512, s, inverse=True)` equals `x` within `1e-4`.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_linear_matches_numpy` fills a `HadamardQuantizedLinear(1024, 96, 512)` with random packed codes, scales, biases and signs, and compares the output for a float32 `x` of shape `(1, 5, 1024)` with the NumPy reference: max error `<= 1e-3`. The same with a float16 `x`: `<= 2e-2`.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_block_zero_has_no_rotation` asserts a module with `block=0` has no `signs` parameter and equals the plain dequantized matmul.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_parameter_names_and_dtypes` asserts the flattened parameter names are exactly `weight`, `scales`, `biases`, `signs`, with `uint32 (96, 64)`, `float16 (96, 8)`, `float16 (96, 8)`, `float32 (1024,)`, and that `trainable_parameters()` is empty.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_invalid_sizes` asserts `ValueError` for `input_dims=100`, for `block=256`, and for `input_dims=1536, block=1024`.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_make_linear` asserts a path in `packed_blocks` gives a `HadamardQuantizedLinear` with that block, and another path gives an `nn.Linear` without a bias.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/hadamard.py` (new)
