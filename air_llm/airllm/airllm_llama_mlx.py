@@ -14,7 +14,6 @@ from typing import Optional, Tuple
 
 import mlx.core as mx
 import mlx.nn as nn
-from sentencepiece import SentencePieceProcessor
 from .persist import ModelPersister
 import psutil
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer, AutoModel, GenerationMixin, GenerationConfig
@@ -286,6 +285,24 @@ def _coerce_to_mlx_array(x):
     return x
 
 
+def _layer_weights(loaded, layer_index):
+    """The weights of one decoder layer from what load_model returned for its shard (L10).
+
+    tree_unflatten makes a list padded with {} up to the largest index, so entry layer_index is
+    the layer when the shard was written with the global layer index, as the split does. A dict
+    keyed by the index as a string is read by key. Otherwise the list's only non-empty entry is used.
+    """
+    layers = loaded["layers"]
+    if isinstance(layers, dict):
+        return layers[str(layer_index)]
+    if len(layers) > layer_index and layers[layer_index]:
+        return layers[layer_index]
+    non_empty = [entry for entry in layers if entry]
+    if len(non_empty) != 1:
+        raise ValueError(f"expected the weights of layer {layer_index}, found {len(non_empty)} non-empty entries")
+    return non_empty[0]
+
+
 class AirLLMLlamaMlx:
 
     # customize layer names here
@@ -311,10 +328,21 @@ class AirLLMLlamaMlx:
 
         print(f"[{msg}] - available mem: {available:.02f}mb, consumed: {consumed:.02f}mb, least available:{available:.02f}mb, max consumed: {max_consumed:.02f}mb")
 
-    def __init__(self, model_local_path_or_repo_id, device="cuda:0", dtype=None, max_seq_len=512,
+    def __init__(self, model_local_path_or_repo_id, device=None, dtype=None, max_seq_len=512,
                  layer_shards_saving_path=None, profiling_mode=False, compression=None,
                  hf_token=None, prefetching=True, test_nonlayered=False, show_memory_util=False,
                  delete_original=False):
+        # P14: the split calls .cuda() for compression, so refuse before any download or split
+        if compression is not None:
+            raise ValueError("AirLLMLlamaMlx does not support compression: the split needs CUDA (.cuda()). "
+                             "Pass compression=None.")
+        # L8: MLX chooses the device and keeps the stored dtype, so these arguments have no effect
+        if device is not None:
+            warnings.warn("AirLLMLlamaMlx ignores device: MLX chooses the device; the argument has no effect here",
+                          UserWarning, stacklevel=2)
+        if dtype is not None:
+            warnings.warn("AirLLMLlamaMlx ignores dtype: the weights keep the dtype they were stored with; "
+                          "the argument has no effect here", UserWarning, stacklevel=2)
 
         self.hf_token = hf_token
         self.set_layer_names_dict()
@@ -430,8 +458,8 @@ class AirLLMLlamaMlx:
             self.record_memory(f'before layer {il}')
             l = TransformerBlock(args=self.model_args)
             l.update(
-                ModelPersister.get_model_persister().load_model(f'{self.layer_names_dict["layer_prefix"]}.{il}',
-                                                                     self.checkpoint_path)['layers'][il]
+                _layer_weights(ModelPersister.get_model_persister().load_model(f'{self.layer_names_dict["layer_prefix"]}.{il}',
+                                                                     self.checkpoint_path), il)
             )
 
             x, c = l(x, mask=mask)
@@ -520,8 +548,8 @@ class AirLLMLlamaMlx:
 
                 if not self.test_nonlayered:
                     l = TransformerBlock(args=self.model_args)
-                    l.update(ModelPersister.get_model_persister().load_model(f'{self.layer_names_dict["layer_prefix"]}.{i}',
-                                                                             self.checkpoint_path)['layers'][i])
+                    l.update(_layer_weights(ModelPersister.get_model_persister().load_model(f'{self.layer_names_dict["layer_prefix"]}.{i}',
+                                                                             self.checkpoint_path), i))
                 else:
                     l = self.layers[i]
 

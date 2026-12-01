@@ -188,7 +188,7 @@ def _block0_output(path, x):
     from ..airllm.persist import ModelPersister
     model = AirLLMLlamaMlx(str(path))
     block = TransformerBlock(args=model.model_args)
-    # ["layers"][0] is written directly, not through the LMX-06 helper, which does not exist yet
+    # ["layers"][0] is read directly here, not through _layer_weights
     block.update(ModelPersister.get_model_persister().load_model("model.layers.0", model.checkpoint_path)["layers"][0])
     out, _ = block(x)
     return np.array(out.astype(mx.float32))
@@ -325,3 +325,52 @@ def test_invalid_max_new_tokens(tiny_dir, monkeypatch):
         with pytest.raises(ValueError):
             model.generate(PROMPT, max_new_tokens=bad)
     assert loads == []
+
+
+def test_compression_raises_before_split(tiny_dir):
+    # P14: compression needs CUDA; the class refuses it before any split writes a shard
+    with pytest.raises(ValueError):
+        AirLLMLlamaMlx(str(tiny_dir), compression="4bit")
+    assert not (tiny_dir / "splitted_model.4bit").exists()
+    assert not (tiny_dir / "splitted_model").exists()
+
+
+def test_device_and_dtype_warn(tiny_dir):
+    # L8: device and dtype have no effect; each given argument gives one UserWarning, the defaults none
+    import warnings
+
+    def ignored_warnings(**kwargs):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            AirLLMLlamaMlx(str(tiny_dir), **kwargs)
+        return [str(w.message) for w in caught
+                if issubclass(w.category, UserWarning) and str(w.message).startswith("AirLLMLlamaMlx ignores")]
+
+    device = ignored_warnings(device="cuda:0")
+    assert len(device) == 1 and device[0].startswith("AirLLMLlamaMlx ignores device")
+    dtype = ignored_warnings(dtype="float16")
+    assert len(dtype) == 1 and dtype[0].startswith("AirLLMLlamaMlx ignores dtype")
+    assert ignored_warnings() == []
+
+
+def test_default_device_is_none():
+    import inspect
+    assert inspect.signature(AirLLMLlamaMlx.__init__).parameters["device"].default is None
+
+
+def test_layer_weights_helper():
+    from ..airllm.airllm_llama_mlx import _layer_weights
+    assert _layer_weights({"layers": [{}, {"w": "B"}]}, 1) == {"w": "B"}
+    assert _layer_weights({"layers": [{"w": "S"}]}, 5) == {"w": "S"}
+    assert _layer_weights({"layers": {"3": {"w": "D"}}}, 3) == {"w": "D"}
+    # an empty entry at the index falls back to the only non-empty entry
+    assert _layer_weights({"layers": [{"w": "A"}, {}]}, 1) == {"w": "A"}
+
+
+def test_layer_weights_matches_loaded_shard(tiny_dir):
+    # X1 (plan addition): for a shard written by the split, the helper returns the entry that ["layers"][1] gives
+    from ..airllm.airllm_llama_mlx import _layer_weights
+    from ..airllm.persist import ModelPersister
+    model = AirLLMLlamaMlx(str(tiny_dir))
+    loaded = ModelPersister.get_model_persister().load_model("model.layers.1", model.checkpoint_path)
+    assert _layer_weights(loaded, 1) is loaded["layers"][1]

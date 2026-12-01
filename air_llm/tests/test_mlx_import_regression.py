@@ -10,3 +10,9 @@ def test_mlx_module_does_not_eagerly_import_unused_llama_class():
     import_lines = [line for line in source.splitlines() if line.startswith("from transformers import")]
     assert import_lines, "expected the MLX module's transformers import"
     assert all("LlamaForCausalLM" not in line for line in import_lines)
+
+
+def test_mlx_module_does_not_import_sentencepiece():
+    # L9: the MLX module does not import SentencePieceProcessor
+    source = SOURCE.read_text(encoding="utf-8")
+    assert not [line for line in source.splitlines() if line.startswith("from sentencepiece import")]
