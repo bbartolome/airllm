@@ -34,8 +34,8 @@ No test has ever run on Apple silicon (doc section 1; review section 2). P10 ask
 - Torch comes from PyPI on macOS (no CPU index needed).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_ci_workflow_macos.py::test_macos_workflow_parses` loads the file and asserts: one job; `runs-on` starts with `macos-`; a step whose `run` contains `platform.machine()` and `arm64`; no `run` string contains `pip install -e`; a step whose `run` contains `python -m pytest tests`.
-- [ ] `linux-local` `T tests/test_ci_workflow_macos.py::test_declared_dependencies_step` asserts that one step's `run` contains `pip" install ./air_llm` or `pip install ./air_llm`, contains `RUNNER_TEMP`, contains `import mlx.core`, and does not list `mlx` as a package to install.
+- [x] `linux-local` `T tests/test_ci_workflow_macos.py::test_macos_workflow_parses` loads the file and asserts: one job; `runs-on` starts with `macos-`; a step whose `run` contains `platform.machine()` and `arm64`; no `run` string contains `pip install -e`; a step whose `run` contains `python -m pytest tests`.
+- [x] `linux-local` `T tests/test_ci_workflow_macos.py::test_declared_dependencies_step` asserts that one step's `run` contains `pip" install ./air_llm` or `pip install ./air_llm`, contains `RUNNER_TEMP`, contains `import mlx.core`, and does not list `mlx` as a package to install.
 
 ## Files
 - `.github/workflows/tests-macos.yml` (new)

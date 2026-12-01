@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:ci
 milestone: M5
 based_on: c223b10
-status: planned
+status: done
 ---
 
 # MXP-07 — Plan: macOS arm64 test workflow
