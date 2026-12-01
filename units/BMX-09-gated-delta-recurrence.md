@@ -44,13 +44,13 @@ Forty-eight of the 64 layers are Gated DeltaNet layers. Their core is a recurren
 - The functions are not wrapped in `mx.compile`. The reference compiles `compute_g` (line 407); that is an optimization and is left out to keep the port simple.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_gated_delta.py::test_step_matches_numpy` compares `gated_delta_step` with a NumPy version of the five steps for `B=1, Hv=6, Dk=8, Dv=16`: max error `<= 1e-5`. `Dk != Dv`, so a swapped state orientation fails.
-- [ ] `linux-local` `T tests/test_bonsai_gated_delta.py::test_sequential_matches_numpy_loop` does the same over `T=7` with `Hk=2`, including the head repeat (`k` of key head `h // 3` is used for value head `h`).
-- [ ] `linux-local` `T tests/test_bonsai_gated_delta.py::test_chunked_equals_sequential` is parametrized over `T` in `(2, 5, 64, 65, 150)` with unit-norm `k`: max error on `y` and on the state `<= 1e-4` relative to the max absolute value.
-- [ ] `linux-local` `T tests/test_bonsai_gated_delta.py::test_state_carries_over` asserts that 100 tokens through `gated_delta_update` followed by 20 single-token calls give the same final state and the same last outputs as one call with 120 tokens: `<= 1e-4` relative.
-- [ ] `linux-local` `T tests/test_bonsai_gated_delta.py::test_dtypes` asserts that with float16 `q`, `k`, `v`, `a`, `b` and a float32 `A_log` the state is float32, `g` is float32, and `y` has the dtype of `q` (sequential form) or of `v` (chunked form).
-- [ ] `linux-local` `T tests/test_bonsai_gated_delta.py::test_g_beta_formula` asserts `g` and `beta` against NumPy for random inputs: `<= 1e-6`.
-- [ ] `linux-local` `T tests/test_bonsai_gated_delta.py::test_no_metal_api` reads `gated_delta.py` as text and asserts it contains neither `metal_kernel` nor `mx.metal`.
+- [x] `linux-local` `T tests/test_bonsai_gated_delta.py::test_step_matches_numpy` compares `gated_delta_step` with a NumPy version of the five steps for `B=1, Hv=6, Dk=8, Dv=16`: max error `<= 1e-5`. `Dk != Dv`, so a swapped state orientation fails.
+- [x] `linux-local` `T tests/test_bonsai_gated_delta.py::test_sequential_matches_numpy_loop` does the same over `T=7` with `Hk=2`, including the head repeat (`k` of key head `h // 3` is used for value head `h`).
+- [x] `linux-local` `T tests/test_bonsai_gated_delta.py::test_chunked_equals_sequential` is parametrized over `T` in `(2, 5, 64, 65, 150)` with unit-norm `k`: max error on `y` and on the state `<= 1e-4` relative to the max absolute value.
+- [x] `linux-local` `T tests/test_bonsai_gated_delta.py::test_state_carries_over` asserts that 100 tokens through `gated_delta_update` followed by 20 single-token calls give the same final state and the same last outputs as one call with 120 tokens: `<= 1e-4` relative.
+- [x] `linux-local` `T tests/test_bonsai_gated_delta.py::test_dtypes` asserts that with float16 `q`, `k`, `v`, `a`, `b` and a float32 `A_log` the state is float32, `g` is float32, and `y` has the dtype of `q` (sequential form) or of `v` (chunked form).
+- [x] `linux-local` `T tests/test_bonsai_gated_delta.py::test_g_beta_formula` asserts `g` and `beta` against NumPy for random inputs: `<= 1e-6`.
+- [x] `linux-local` `T tests/test_bonsai_gated_delta.py::test_no_metal_api` reads `gated_delta.py` as text and asserts it contains neither `metal_kernel` nor `mx.metal`.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/gated_delta.py` (new)

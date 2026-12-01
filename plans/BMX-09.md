@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:layers
 milestone: M3
 based_on: 423f9b1
-status: planned
+status: done
 ---
 
 # BMX-09 — Plan: Gated delta recurrence
