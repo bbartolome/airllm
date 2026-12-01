@@ -90,7 +90,7 @@ class AirLLMLoRA(AirLLMQwen3_5):
     def __init__(
         self,
         model_local_path_or_repo_id,
-        device="cuda:0",
+        device=None,
         dtype=None,
         max_seq_len=512,
         layer_shards_saving_path=None,
@@ -397,7 +397,7 @@ class AirLLMLoRAQwen4Exp(AirLLMQwen4Exp):
     def __init__(
         self,
         model_local_path_or_repo_id,
-        device="cuda:0",
+        device=None,
         dtype=None,
         max_seq_len=512,
         layer_shards_saving_path=None,
