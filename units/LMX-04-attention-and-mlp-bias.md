@@ -25,7 +25,7 @@ The MLX class builds every projection with `bias=False` and never reads `attenti
 
 ## Decisions
 - The key map already carries bias names: `map_torch_to_mlx` replaces substrings, so `model.layers.0.self_attn.q_proj.bias` becomes `layers.0.attention.wq.bias` (`persist/mlx_model_persister.py` lines 16 to 55, CHECKED by reading). No persister change is needed.
-- `l.update(weights)` at lines 346 to 349 sets whatever keys the shard has. With `bias=True` the module owns a `bias` parameter that the update replaces. ASSUMED: `Module.update` on a module without a `bias` attribute does not raise today (that is why the fault is silent); the test `test_bias_changes_output` proves the fix either way.
+- `l.update(weights)` at the two `TransformerBlock` load sites of `model_generate` sets whatever keys the shard has. With `bias=True` the module owns a `bias` parameter that the update replaces. CHECKED (mlx 0.32.5): `Module.update` is strict by default, so today a shard with bias keys loaded into a module without a `bias` parameter raises `ValueError: Module does not have parameter named "bias".` (the fault is a load failure, not a silent one); the test `test_bias_changes_output` proves the fix. Reworded by revision of LMX-04 on 2026-12-01. The old text was: "`l.update(weights)` at lines 346 to 349 sets whatever keys the shard has. With `bias=True` the module owns a `bias` parameter that the update replaces. ASSUMED: `Module.update` on a module without a `bias` attribute does not raise today (that is why the fault is silent); the test `test_bias_changes_output` proves the fix either way.". See plans/DECISIONS.md.
 - The fixture adds bias tensors through `extra_tensors` and the flags through `config_overrides` (J1).
 
 ## Acceptance criteria
