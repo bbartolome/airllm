@@ -1,30 +1,45 @@
-from airllm import AirLLMLlama2
+import sys
+
+from airllm import AutoModel
 
 MAX_LENGTH = 128
-# could use hugging face model repo id:
-model = AirLLMLlama2("garage-bAInd/Platypus2-70B-instruct")
-
-# or use model's local path...
-#model = AirLLMLlama2("/home/ubuntu/.cache/huggingface/hub/models--garage-bAInd--Platypus2-70B-instruct/snapshots/b585e74bcaae02e52665d9ac6d23f4d0dbc81a0f")
 
 input_text = [
         'What is the capital of United States?',
         #'I like',
     ]
 
-input_tokens = model.tokenizer(input_text,
-    return_tensors="pt", 
-    return_attention_mask=False, 
-    truncation=True, 
-    max_length=MAX_LENGTH, 
-    padding=True)
-           
-generation_output = model.generate(
-    input_tokens['input_ids'].to(model.device), 
-    max_new_tokens=2,
-    use_cache=True,
-    return_dict_in_generate=True)
 
-output = model.tokenizer.decode(generation_output.sequences[0])
+# model_id: a Hugging Face repo id, or the path of a local model directory
+def main(platform: str = sys.platform, model_id: str = "garage-bAInd/Platypus2-70B-instruct") -> str:
+    model = AutoModel.from_pretrained(model_id)
 
-print(output)
+    if platform == "darwin":
+        # The MLX class: numpy ids in, the decoded text out.
+        input_tokens = model.tokenizer(input_text,
+            return_tensors="np",
+            return_attention_mask=False,
+            truncation=True,
+            max_length=MAX_LENGTH,
+            padding=True)
+        input_ids = input_tokens['input_ids']
+        text = model.generate(input_ids, max_new_tokens=20)
+        return text
+
+    # The PyTorch classes.
+    input_tokens = model.tokenizer(input_text,
+        return_tensors="pt",
+        return_attention_mask=False,
+        truncation=True,
+        max_length=MAX_LENGTH,
+        padding=True)
+    generation_output = model.generate(
+        input_tokens['input_ids'].to(model.device),
+        max_new_tokens=20,
+        use_cache=True,
+        return_dict_in_generate=True)
+    return model.tokenizer.decode(generation_output.sequences[0])
+
+
+if __name__ == "__main__":
+    print(main())
