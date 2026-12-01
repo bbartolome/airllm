@@ -4,8 +4,8 @@ unit: units/LMX-08-index-order-ignore-list.md
 module: llama-mlx
 phase: phase:split
 milestone: M6
-based_on: b20bb75
-status: draft
+based_on: 4648ae3
+status: planned
 ---
 
 # LMX-08 — Plan: index order and ignore list
@@ -24,7 +24,7 @@ The unit file is right in substance, but its line numbers predate the merge of L
 | D4 | Not edited (out of scope): `has_index` (lines 902 and 903, which already accept either index), the second `snapshot_download` (lines 905 to 907), the commented-out block (lines 912 to 922, which holds a second copy of an `ignore_patterns` line), the sharded branch, the single-file branches and LMX-07's code. | Unit LMX-08, Out of scope; CHECKED (C-1) |
 | D5 | Tests come before the change. AC1 and AC3 fail before the change; AC2 and AC4 pass before and after. | `modules/llama-mlx.md`, "Testing principles" (lines 61 to 63: every fix has a test that fails before the change) |
 | D6 | No network. No test writes inside the repository. The L7 test stubs `huggingface_hub.snapshot_download` and runs in `tmp_path`. | `modules/llama-mlx.md` line 63; unit LMX-08, Decisions bullet 3; precedents `air_llm/tests/test_bonsai_source.py` line 21 and `air_llm/tests/test_bonsai_model_init.py` line 97 (both stub `snapshot_download` the same way) |
-| D7 | The new tests pin the safetensors persister, as LMX-07 D11 does, so the result does not depend on the platform. | `air_llm/airllm/persist/model_persister.py` line 4 and lines 11 to 30 (choice by platform, CHECKED); `plans/LMX-07.md` D11 |
+| D7 | The new tests pin the safetensors persister, as LMX-07 D11 does, so the result does not depend on the platform. | `air_llm/airllm/persist/model_persister.py` as merged by MTC-01 (`549a74e`): module global at line 3, `persister_kind_for` at lines 8 and 9, `get_model_persister` at lines 37 to 40, which returns the global when it is set (CHECKED); `plans/LMX-07.md` D11 |
 | D8 | The mock-`mlx` rule of `modules/llama-mlx.md` line 54 does not apply: the new tests do not import `mlx`. | `modules/llama-mlx.md` line 54 |
 | D9 | Ordering: LMX-08 is blocked by LMX-07, which is done. LMX-08 is in wave 1. LMX stays off the critical path. | Unit LMX-08 `blocked_by`; `units/README.md` line 148 (wave 1); `plans/DECISIONS.md` OP2 (lines 8 and 9); `plans/LMX-07.md` (status done) |
 | D10 | The edit is line-neutral: the swap is seven lines for seven lines, and the ignore list stays on one line. `utils.py` stays at 931 lines. No code comment is added. | Planner's choice (the simplest option; no person answers). Keeps every current line citation valid, which matters for section 8 |
@@ -37,7 +37,7 @@ The unit file is right in substance, but its line numbers predate the merge of L
 
 ### 2.1 Checked
 
-The planner read the files at HEAD `b20bb75`. The working tree was clean. Since the session started, the only new commit is `b20bb75`, a plan that changes no code. `air_llm/airllm/utils.py` last changed in `534703b` (LMX-07). Nothing was run: the planner made no test or command call beyond reads and read-only greps.
+The planner read the files at HEAD `b20bb75`; the reviser re-checked them at HEAD `4648ae3`. Since `b20bb75` the commits are MTC-01 (`549a74e`, code in `persist/model_persister.py` and its own test; `78beac0`, docs) and this plan's draft (`4648ae3`). `air_llm/airllm/utils.py` last changed in `534703b` (LMX-07); every `utils.py` line below holds at `4648ae3`. Nothing was run: the planner made no test or command call beyond reads and read-only greps.
 
 - **C-1 Stale line numbers.** The unit's citations predate LMX-07, which added 14 lines above line 591 and 20 lines above line 878. The current lines are in section 6.1. Line 605 is the first line of the L6 block (old 591), and line 898 is the live `ignore_patterns` (old 878). `wc -l` gives 931.
 - **C-2 L6 block (lines 604 to 611).** Line 604 is `safetensors_format = False`. Lines 605 to 607 are the `pytorch_model.bin.index.json` branch (the `if`). Lines 608 to 611 are the `model.safetensors.index.json` branch (the `elif`, with `safetensors_format = True` at 609). The `.bin` index is read first, as the unit says.
@@ -45,14 +45,14 @@ The planner read the files at HEAD `b20bb75`. The working tree was clean. Since 
 - **C-4 Sharded branch.** A missing shard is downloaded on demand when `repo_id` is set (lines 788 to 791). The passthrough path downloads the same way (lines 750 to 753). Under `safetensors_format`, the sharded branch calls `load_file` (line 796). `torch.load` (line 794) is reached only when `safetensors_format` is False. The shard loop is at 770 to 800, and the per-layer filter is at 827 to 828.
 - **C-5 Hub calls.** `import huggingface_hub` is at line 39. Every download call uses the module attribute: `huggingface_hub.snapshot_download` at lines 261, 272, 752, 790, 896 and 905. So `monkeypatch.setattr(huggingface_hub, "snapshot_download", fake)` reaches all of them.
 - **C-6 Ignore-pattern semantics.** The installed `huggingface_hub` (2.5.0, in `~/.venvs/airllm-bonsai`, file `huggingface_hub/utils/_paths.py`) applies `allow_patterns` first and `ignore_patterns` second. Both use `fnmatchcase` on the full repo path (lines 159 to 170). So `*.bin` does not match `pytorch_model.bin.index.json`. `*.pth` matches `original/consolidated.00.pth`. `original/*` matches every path under `original/`, at any depth, not only the files directly in it. Read, not run.
-- **C-7 Where the tokenizer and config are read.** `find_or_create_local_splitted_path` returns `Path(hf_cache_path)` (line 929), the cache root. `airllm_base.py` reads `config` and the tokenizer from `self.model_local_path` (lines 168 to 172, 228 and 234). `airllm_llama_mlx.py` does the same (lines 254 to 256 and 285 to 287). So the root files stay, and `original/*` does not remove them.
+- **C-7 Where the tokenizer and config are read.** `find_or_create_local_splitted_path` returns the tuple `(Path(hf_cache_path), <split path>)` (lines 929 to 931); the first item is the cache root. `airllm_base.py` reads `config` and the tokenizer from `self.model_local_path` (lines 168 to 172, 228 and 234). `airllm_llama_mlx.py` does the same (lines 254 to 256 and 285 to 287). So the root files stay, and `original/*` does not remove them.
 - **C-8 Existing split reused.** `split_and_save_layers` returns early when every layer file already exists (lines 673 to 684). It does not compare the source index.
 - **C-9 Tests and indexes.** `pytorch_model.bin.index` occurs in `air_llm/airllm/utils.py` only, not in any test file. `.pth` and `original/` occur in no Python file under `air_llm/airllm` or `air_llm/tests` (grep without range filter). The three existing split tests write only `model.safetensors.index.json` (`test_kimi_k3_split.py` lines 92 and 193, `test_qwen3_8_split.py` line 90, `test_qwen38_flash_next_split.py` line 103). So the swap does not change their branch, and AC4 is not affected.
-- **C-10 Other units and the file.** LMX-07 is the only other unit that changes `utils.py` (done). The Files sections of MTC-01 (its plan was revised at `b20bb75`; the unit changes `persist/model_persister.py` only), LMX-02 (`airllm_llama_mlx.py` and `test_mlx_rope_theta.py`), MTC-04 (`airllm_base.py`; its unit line 24 says `utils.py` is not changed) and MTC-09 (`airllm_llama_mlx.py`) do not list `utils.py`. No BMX unit changes it (`units/README.md` line 185).
+- **C-10 Other units and the file.** LMX-07 is the only other unit that changes `utils.py` (done). The Files sections of MTC-01 (done at `549a74e`; it changed `persist/model_persister.py` and `tests/test_persister_require.py` only), LMX-02 (`airllm_llama_mlx.py` and `test_mlx_rope_theta.py`), MTC-04 (`airllm_base.py`; its unit line 24 says `utils.py` is not changed) and MTC-09 (`airllm_llama_mlx.py`) do not list `utils.py`. No BMX unit changes it (`units/README.md` line 185).
 - **C-11 Decisions.** No entry in `plans/DECISIONS.md` names LMX-08. OP2 (lines 8 and 9) keeps LMX off the critical path.
 - **C-12 Requirements.** `docs/apple-silicon-limitations.md`: F13 (line 56), L5 (line 128), L6 (line 129, RECOMMENDED), L7 (line 130, OPTIONAL). The rows of L6 and L7 cite the pre-LMX-07 lines 591 to 597 and 876 to 878. `docs/apple-silicon-review.md` has no finding on the index or the ignore list (grep).
 - **C-13 LMX-07's tests.** `air_llm/tests/test_split_single_file.py` (146 lines, merged) has no index file, so the L6 choice never reaches it. Its AC5 files have a safetensors index only (C-9).
-- **C-14 Persister.** `model_persister` is a module global (line 4). `get_model_persister` returns the MLX persister on darwin and the safetensors persister otherwise (lines 11 to 30).
+- **C-14 Persister.** After MTC-01 (`549a74e`), `model_persister` is a module global (line 3). `get_model_persister` (lines 37 to 40) returns the global when it is set; otherwise it creates the MLX persister on darwin and the safetensors persister elsewhere (`persister_kind_for`, lines 8 and 9). `utils.py` calls only `get_model_persister` (lines 470, 678, 696, 754, 834 and 836), never MTC-01's `require`, so the autouse pin of D7 still selects the safetensors persister.
 - **C-15 Downstream.** DAM-07 has `blocked_by: [DAM-01, LMX-08]` (`units/DAM-07-llama-70b-split.md` line 8; `modules/deferred-apple-manual.md` line 20). Its step 1 splits `meta-llama/Llama-3.3-70B-Instruct`. Its "Why" says "LMX-08 the index order" and cites lines 781 and 799. DAM-01 lists LMX-08 in `blocked_by` (`units/DAM-01-apple-host-and-suite.md` line 8, which is its closure rule); that is no content dependency.
 - **C-16 LMX-01 and LMX-02.** LMX-01's checkpoint has no index file, so this change does not reach it (`plans/LMX-01.md` line 196). LMX-02 changes no file that LMX-08 changes (C-10).
 - **C-17 Files.** `air_llm/tests/test_split_index_order.py` does not exist yet. `air_llm/tests/test_split_single_file.py` exists.
@@ -107,8 +107,7 @@ Edit this live line only. Line 897 (a `#` comment) and line 917 (inside the `'''
 
 **Step 4. Run the checks.**
 - `T tests/test_split_index_order.py`: AC1 to AC3 pass.
-- `T tests/test_split_single_file.py`: LMX-07's five tests still pass (the Demo of this unit runs it too).
-- AC4: `T tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py`.
+- AC4: `T tests/test_split_single_file.py tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py` (the four files of the criterion in one run).
 
 **Step 5. Check the diff and the tree.**
 - `wc -l air_llm/airllm/utils.py` prints `931`.
@@ -138,19 +137,19 @@ Shared setup:
 | AC1 | `linux-local` | `T tests/test_split_index_order.py::test_safetensors_index_wins` | Fails | Passes |
 | AC2 | `linux-local` | `T tests/test_split_index_order.py::test_bin_index_still_works_alone` | Passes | Passes |
 | AC3 | `linux-local` | `T tests/test_split_index_order.py::test_ignore_patterns` | Fails | Passes |
-| AC4 | `linux-local` | `T tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py` | Passes | Passes |
+| AC4 | `linux-local` | `T tests/test_split_single_file.py tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py` | Passes | Passes |
 
 Details:
 
-- **AC1 `test_safetensors_index_wins`.** Write the safetensors checkpoint above, its `model.safetensors.index.json` (every key to `model-00001-of-00001.safetensors`), and a `pytorch_model.bin.index.json` that maps every key to `pytorch_model-00001-of-00001.bin`. That `.bin` file is not written. Replace `torch.load` with a function that raises `AssertionError("torch.load called")`. Run the split. Assert that the call returns and that the six `<P>safetensors` files exist under `root / "splitted_model"`. Before the change the `.bin` index is read and its shard is missing, so the sharded branch fails at its download check (lines 787 to 791).
+- **AC1 `test_safetensors_index_wins`.** Write the safetensors checkpoint above, its `model.safetensors.index.json` (every key to `model-00001-of-00001.safetensors`), and a `pytorch_model.bin.index.json` that maps every key to `pytorch_model-00001-of-00001.bin`. That `.bin` file is not written. Define `loads = []` and replace `torch.load` with `monkeypatch.setattr(torch, "load", boom)`, where `boom(*a, **k)` appends `a` to `loads` and raises `AssertionError("torch.load called")` (`utils.py` reads `torch.load` from the module at call time). Run the split. Assert that the call returns, that `loads == []` (so a caught exception cannot hide a call), and that the six `<P>safetensors` files exist under `root / "splitted_model"`. The one shard holds every layer, so no layer is a passthrough link (lines 697 to 706) and every layer goes through `load_file` at line 796. Before the change the `.bin` index is read and its shard is missing, so the sharded branch fails at its download check (lines 787 to 791).
 - **AC2 `test_bin_index_still_works_alone`.** Write `pytorch_model.bin.index.json` and the one shard `pytorch_model-00001-of-00001.bin` (`torch.save`), with no safetensors file. Run the split. Assert that the six shards exist and that each shard's tensors equal the source (`load_file`, then `torch.equal`). Passes before and after, because the `.bin` index is the only index.
-- **AC3 `test_ignore_patterns`.** Call `monkeypatch.chdir(tmp_path)`. Write a complete safetensors checkpoint into `cache = tmp_path / "cache"`: the shard, and the safetensors index. Define `calls = []` and `fake(repo_id, *args, **kwargs)`, which appends `kwargs` and returns `str(cache)`. Install it with `monkeypatch.setattr(huggingface_hub, "snapshot_download", fake)`. Call `find_or_create_local_splitted_path("org/name")`. Assert that `set(['*.safetensors', '*.bin', '*.pth', 'original/*'])` is a subset of `calls[0]["ignore_patterns"]`. Also assert `len(calls) == 1` (the cache is complete, so no second download happens) and that `cache / "splitted_model" / "model.embed_tokens.safetensors"` exists. Before the change the list has only two patterns, so the test fails.
+- **AC3 `test_ignore_patterns`.** Call `monkeypatch.chdir(tmp_path)`. Write a complete safetensors checkpoint into `cache = tmp_path / "cache"`: the shard, and the safetensors index. Define `calls = []` and `fake(*args, **kwargs)`, which appends `(args, kwargs)` and returns `str(cache)`. Install it with `monkeypatch.setattr(huggingface_hub, "snapshot_download", fake)`. Call `find_or_create_local_splitted_path("org/name")`. Assert that `calls[0][0][0] == "org/name"` and that `set(['*.safetensors', '*.bin', '*.pth', 'original/*'])` is a subset of `set(calls[0][1]["ignore_patterns"])`. Also assert `len(calls) == 1` (the cache is complete, so no second download happens) and that `cache / "splitted_model" / "model.embed_tokens.safetensors"` exists. Before the change the list has only two patterns, so the test fails.
 
 ## 6. Where the unit file is silent, stale or easy to misread
 
 ### 6.1 Line numbers (C-1)
 
-| Item | The unit (before LMX-07) | Now (`b20bb75`) |
+| Item | The unit (before LMX-07) | Now (`4648ae3`) |
 |---|---|---|
 | The two index checks (L6) | 591 to 597 | 605 to 611 |
 | Single-file branches | 598 to 609 | 612 to 623 |
@@ -182,7 +181,9 @@ L6 applies to new splits only. A repository whose `splitted_model` directory alr
 
 ## 7. Review parts
 
-One part, P1. The reviewer checks that the diff changes only the two files of section 3; that lines 605 to 611 read the safetensors index first and the `.bin` index second, with no other change in the block; that line 898 has exactly the four patterns, and that the commented copies at 897 and 917 are unchanged; that the new file's tests give the results of section 5; that `wc -l` prints 931; and that the AC4 files pass.
+One part, P1, because the plan is small (two files, one part of `utils.py` each).
+
+- **P1** holds every step and every test: steps 1 to 5 of section 4, and the tests of AC1 to AC4 of section 5. The reviewer checks that the diff changes only the two files of section 3; that lines 605 to 611 read the safetensors index first and the `.bin` index second, with no other change in the block; that line 898 has exactly the four patterns, and that the commented copies at 897 and 917 are unchanged; that the new file's tests give the results of section 5 (AC1 and AC3 fail before the change, AC2 passes before and after); that `wc -l` prints 931; and that the AC4 command, with all four files of the criterion, passes.
 
 ## 8. Agreement with the other units that touch `utils.py` or its lines
 
@@ -212,4 +213,4 @@ One part, P1. The reviewer checks that the diff changes only the two files of se
 
 ## 10. Summary of checked and assumed
 
-Checked by reading at `b20bb75`: the unit and its module, `units/README.md`, `plans/DECISIONS.md`, `plans/LMX-07.md` (done), the merged `utils.py` (lines 454 to 465, 583 to 627, 673 to 684, 738, 770 to 830, 854 to 931), `test_split_single_file.py`, the two limitations and review docs, DAM-07, the planned and draft plans that change or cite `utils.py` (MTC-01, LMX-02), and the installed `huggingface_hub` filter (C-1 to C-17). Not run: no test, probe or command beyond reads and greps. Assumed: section 2.2, A-1 to A-7.
+Checked by reading at `b20bb75`, re-checked by the reviser at `4648ae3`: the unit and its module, `units/README.md`, `plans/DECISIONS.md`, `plans/LMX-07.md` (done), the merged `utils.py` (lines 454 to 465, 583 to 627, 673 to 684, 738, 770 to 830, 854 to 931), `test_split_single_file.py`, the two limitations and review docs, DAM-07, the planned and draft plans that change or cite `utils.py` (MTC-01, LMX-02), and the installed `huggingface_hub` filter (C-1 to C-17). Not run: no test, probe or command beyond reads and greps. Assumed: section 2.2, A-1 to A-7.
