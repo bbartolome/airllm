@@ -9,6 +9,10 @@ based_on: afb76a2
 status: blocked
 ---
 
+## Blocked
+
+Step 0 of the plan (complete the second venv `$HOME/.venvs/airllm-bonsai-vlm` with the install command documented in units/README.md: torch, accelerate, psutil and others) was refused by the permission classifier ("Destructive or Unwanted Actions"). It was not retried, and no other route is used: no PYTHONPATH linking, no copying packages from the first venv. Criteria AC1 to AC5 (`linux-vlm`) need torch, accelerate and psutil importable in the second venv. The owner decides the venv question. After that, the status can go back to `planned`, and the unit can be implemented from this plan.
+
 # BMX-19 — Plan: parity with mlx-vlm on the tiny pack
 
 This plan implements `units/BMX-19-parity-mlx-vlm-tiny.md`. It adds one file, `air_llm/tests/test_bonsai_parity_mlx_vlm.py`, with four test functions (the four `linux-vlm` criteria AC2 to AC5), and changes no other file. AC1 is the run of that file and AC6 is the run in the first venv, so neither needs a function of its own (section 5).
