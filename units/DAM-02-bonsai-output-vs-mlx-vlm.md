@@ -19,7 +19,7 @@ The new class is correct only if its output on the real pack equals mlx-vlm's. D
 On the Mac of DAM-01, with the real pack:
 1. `python scripts/bonsai_check.py --prompt "Explain what a Hadamard transform is in one sentence." --max-new-tokens 20 --compare-mlx-vlm --json /tmp/bonsai-parity.json`
 2. The same with `--raw --prompt "The capital of France is"`.
-3. Run the M4 demo script of BMX-18, unchanged except for the pack path, the message content (`"What is the capital of France? Answer in one sentence."`) and `max_new_tokens=200`. It prints the class name, the ids, the decoded `text:` line and the stop line.
+3. Run the M4 demo script of BMX-18, unchanged except for the pack path, the message content (`"What is the capital of France? Answer in one sentence."`) and the token limit: `200` in place of each `6` (the `max_new_tokens=6` argument and the `len(out) < 6` test of the stop line). It prints the class name, the ids, the decoded `text:` line and the stop line.
 Record both JSON reports and the demo output in `## Result`.
 
 ## Out of scope
