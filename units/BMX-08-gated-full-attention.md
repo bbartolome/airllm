@@ -48,13 +48,13 @@ Sixteen of the 64 layers are full-attention layers that differ from the Llama bl
 - The test checks the projections through the module's own packed linears (they are proven by BMX-05) and re-computes steps 2 to 8 in NumPy.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_attention.py::test_matches_numpy_prefill` builds a `BonsaiAttention` from a config with the I3 sizes, fills all parameters with random values (the test builds its own data and does not import `tests/bonsai_fixtures.py`, because BMX-02 is not a blocker of this unit: packed `weight` as random `uint32`, `scales` and `biases` as `0.02 * randn` in float16, `signs` as random `±1`, norm weights `1 + 0.1 * randn`), runs `x` of shape `(1, 5, 512)` with `state=None, offset=0`, and compares with the NumPy re-computation of steps 2 to 8 (using the module's `q_proj`, `k_proj`, `v_proj`, `o_proj` outputs as inputs to the reference): max error `<= 1e-3` relative to the max absolute output.
-- [ ] `linux-local` `T tests/test_bonsai_attention.py::test_state_shapes` asserts the returned state is `(keys, values)` with shapes `(1, 2, 5, 128)` each, and after one decode step `(1, 2, 6, 128)`.
-- [ ] `linux-local` `T tests/test_bonsai_attention.py::test_prefill_equals_prefill_plus_decode` asserts that the output for position 5 of a 6-token prefill equals the output of a 5-token prefill followed by one decode call with `offset=5`: max error `<= 1e-3` relative.
-- [ ] `linux-local` `T tests/test_bonsai_attention.py::test_causal` asserts that changing token 4 of the input does not change the outputs at positions 0 to 3.
-- [ ] `linux-local` `T tests/test_bonsai_attention.py::test_offset_matters` asserts that the decode output with `offset=5` differs from the one with `offset=0` (RoPE is applied).
-- [ ] `linux-local` `T tests/test_bonsai_attention.py::test_parameter_names` asserts the flattened parameter names equal the local names of I1 for an attention layer under `self_attn.` (18 names: 4 packed modules × 4, `q_norm.weight`, `k_norm.weight`).
-- [ ] `linux-local` `T tests/test_bonsai_attention.py::test_filled_state_with_long_input_raises` asserts `ValueError`.
+- [x] `linux-local` `T tests/test_bonsai_attention.py::test_matches_numpy_prefill` builds a `BonsaiAttention` from a config with the I3 sizes, fills all parameters with random values (the test builds its own data and does not import `tests/bonsai_fixtures.py`, because BMX-02 is not a blocker of this unit: packed `weight` as random `uint32`, `scales` and `biases` as `0.02 * randn` in float16, `signs` as random `±1`, norm weights `1 + 0.1 * randn`), runs `x` of shape `(1, 5, 512)` with `state=None, offset=0`, and compares with the NumPy re-computation of steps 2 to 8 (using the module's `q_proj`, `k_proj`, `v_proj`, `o_proj` outputs as inputs to the reference): max error `<= 1e-3` relative to the max absolute output.
+- [x] `linux-local` `T tests/test_bonsai_attention.py::test_state_shapes` asserts the returned state is `(keys, values)` with shapes `(1, 2, 5, 128)` each, and after one decode step `(1, 2, 6, 128)`.
+- [x] `linux-local` `T tests/test_bonsai_attention.py::test_prefill_equals_prefill_plus_decode` asserts that the output for position 5 of a 6-token prefill equals the output of a 5-token prefill followed by one decode call with `offset=5`: max error `<= 1e-3` relative.
+- [x] `linux-local` `T tests/test_bonsai_attention.py::test_causal` asserts that changing token 4 of the input does not change the outputs at positions 0 to 3.
+- [x] `linux-local` `T tests/test_bonsai_attention.py::test_offset_matters` asserts that the decode output with `offset=5` differs from the one with `offset=0` (RoPE is applied).
+- [x] `linux-local` `T tests/test_bonsai_attention.py::test_parameter_names` asserts the flattened parameter names equal the local names of I1 for an attention layer under `self_attn.` (18 names: 4 packed modules × 4, `q_norm.weight`, `k_norm.weight`).
+- [x] `linux-local` `T tests/test_bonsai_attention.py::test_filled_state_with_long_input_raises` asserts `ValueError`.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/attention.py` (new)

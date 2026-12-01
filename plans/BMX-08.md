@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:layers
 milestone: M3
 based_on: 4c165ed
-status: planned
+status: done
 ---
 
 # BMX-08 — Plan: Gated full attention
