@@ -5,8 +5,8 @@ unit: units/BMX-07-partial-rope.md
 module: bonsai-mlx
 phase: phase:layers
 milestone: M3
-based_on: fa9f0de
-status: draft
+based_on: c70f8d6
+status: planned
 ---
 
 # BMX-07 — Plan: Partial RoPE
@@ -45,7 +45,7 @@ Five findings come first. None changes the unit text. Each is decided in section
 
 - **C-1** The unit file. `git diff e725026 HEAD -- units/BMX-07-partial-rope.md` shows three committed changes: `blocked_by` gained BMX-23, `parallel_with` now lists the members of its wave, and the `__init__.py` line was removed from **Files**. The file has no revision note. The criteria, Scope, Decisions and Files read as the current text.
 - **C-2** Blockers. `plans/BMX-23.md` and `plans/MXP-01.md` have `status: done`. `plans/QUEUE.md` lists BMX-07 as available now (row 9).
-- **C-3** Working tree at `fa9f0de`. `air_llm/airllm/bonsai_mlx/` holds `__init__.py`, `config.py`, `hadamard.py`, `keymap.py` and `loader.py`. `rope.py` does not exist. `air_llm/tests/test_bonsai_rope.py` does not exist. `git status --short` printed no lines at planning time.
+- **C-3** Working tree at `c70f8d6` (revision; BMX-06 merged since the draft at `fa9f0de`, changing only `hadamard.py`, `test_bonsai_hadamard.py` and docs). `air_llm/airllm/bonsai_mlx/` holds `__init__.py`, `config.py`, `hadamard.py`, `keymap.py` and `loader.py`. `rope.py` does not exist. `air_llm/tests/test_bonsai_rope.py` does not exist. `git status --short` printed no lines at revision time.
 - **C-4** `air_llm/airllm/bonsai_mlx/__init__.py`, read in full. `_EXPORTS` maps `"rope_inv_freq"` and `"apply_partial_rope"` to `"rope"`, under the comment `# rope.py (BMX-07)`. `__getattr__` imports the submodule on access and returns the object from it.
 - **C-5** Reference, read: `rope_utils.py` lines 9, 531 to 533, 536 to 543, 554 to 565, 1043 to 1044, 1130 to 1151, 1175, 1185, 1204, 1236 to 1243, 1290 to 1293, 1339 to 1357, 1457 to 1469. `qwen3_5/language.py` lines 17 to 22 (the yarn branch, read in part), 29 to 50 (the rotary class), 975 to 980, 1059 to 1066.
 - **C-6** Pack `config.json`, read by grep: `head_dim` 256 (line 12), `partial_rotary_factor` 0.25 (lines 98 and 107), `mrope_interleaved` true (line 101), `rope_theta` 10000000 (line 108), `rope_type` `default` (line 109). The weight file was not opened.
@@ -53,20 +53,22 @@ Five findings come first. None changes the unit text. Each is decided in section
 - **C-8** Docs. `docs/apple-silicon-limitations.md` row B5 (line 163) requires the first 64 dims and `rope_theta` 1e7. Row B7 (line 165) marks mRoPE OPTIONAL.
 - **C-9** README. V16 (`nn.RoPE` signature, `partial_rotary_factor` present), V18 (its `freqs` is a wavelength), A7 (line 240), traceability row B5 (line 277: BMX-07, BMX-01), the `T` command and the `linux-local` tag (lines 70 to 116).
 - **C-10** Shared-file table, `units/README.md` lines 161 to 185. No row names `rope.py` or `test_bonsai_rope.py`. BMX-07 shares no file with any unit.
-- **C-11** Other units and plans that name `rope.py`, `test_bonsai_rope`, `apply_partial_rope` or `rope_inv_freq`, by grep over `units/`, `plans/` and `modules/`: BMX-08 (consumer), BMX-18 (closure list, line 39), BMX-23 (export table), `plans/BMX-01.md` (a note on BMX-08), `plans/BMX-23.md` (export names), the module (package layout). `plans/BMX-06.md` (draft) does not mention them; its files are `hadamard.py` and `test_bonsai_hadamard.py`. LMX-03 mentions `nn.RoPE` in its own files only.
+- **C-11** Other units and plans that name `rope.py`, `test_bonsai_rope`, `apply_partial_rope` or `rope_inv_freq`, by grep over `units/`, `plans/` and `modules/`: BMX-08 (consumer), BMX-18 (closure list, line 39), BMX-23 (export table), `plans/BMX-01.md` (a note on BMX-08), `plans/BMX-23.md` (export names), the module (package layout). `plans/BMX-06.md` (done) does not mention them; its files are `hadamard.py` and `test_bonsai_hadamard.py`. LMX-03 mentions `nn.RoPE` in its own files only.
 - **C-12** `parallel_with` symmetry. BMX-07 lists BMX-01, BMX-03, BMX-05, BMX-09, BMX-12, LMX-03 and MTC-04. Each of them lists BMX-07 back (line 9 of each file). None of them is in BMX-07's `blocked_by`.
 - **C-13** `air_llm/tests/conftest.py` lines 16 to 32 (`modules_to_ignore`). On darwin without MLX, a test file with a line starting `from airllm` is ignored. The new test file has such a line, as the BMX-05 test file does. On Linux it runs.
 - **C-14** BMX-08, read in full. Its Scope step 3 transposes `queries` and `keys` to `(B, H, L, D)` before step 4, `apply_partial_rope(queries, offset, self._inv_freq)`. Its `__init__` sets `self._inv_freq = rope_inv_freq(config.rotary_dim, config.rope_theta)`.
 - **C-15** BMX-24 (criterion at line 33): a name whose submodule file does not exist is skipped. BMX-19 (line 16) names A7 among the assumptions it proves. BMX-20 (line 42) says the reference uses its Metal kernels for RoPE on the Mac.
-- **C-16** The Linux venv `$HOME/.venvs/airllm-bonsai/bin/python` exists (`ls`). It was not run.
+- **C-16** The Linux venv `$HOME/.venvs/airllm-bonsai/bin/python` exists. `airllm` is not installed in it: the tests import it from `air_llm/` (the pytest root), so the scratch copy of step 5 imports the copied code.
+- **C-17a** Revision run (scratch script in `/tmp`, deleted; no repository file written): the step 1 code, run in that venv against the `_rope_np` of step 2, gave `rope_inv_freq(64, 1e7)` float32 `(32,)`, first value 1.0, last value relative error 0.0; `test_matches_numpy` data max error 3.7e-7; pass-through dims exactly equal; offset-slice difference 0.0; relative-property difference 4.2e-7; float16 in, float16 out. This checks A-1, A-3 and A-4.
+- **C-18** No other plan in `plans/` has status `draft` or `planned` (revision, `grep ^status plans/*.md`), so no other in-flight plan shares a file with this one.
 - **C-17** Read in full: the unit; the module (I1, I2, I3, I6, I8, cross-cutting decisions, testing principles, out of scope, package layout); `units/README.md` (tables, test environments, verified facts, assumed list); `plans/DECISIONS.md`; `plans/BMX-05.md`; `units/BMX-08-gated-full-attention.md`; `air_llm/airllm/bonsai_mlx/__init__.py`; `air_llm/tests/conftest.py` lines 1 to 40; `plans/QUEUE.md` lines 1 to 43. The other plans and units named above were read by grep for the lines cited.
 
 ### 2.2 Assumed
 
-- **A-1** Tolerances. For `x` of order 4 and angles up to 8, the float32 error against the float64 NumPy reference is about 2e-6 at worst (estimate). The 1e-5 bound of criterion 2 should hold. The test decides.
+- **A-1** Tolerances. Checked by the revision run (C-17a): max error 3.7e-7, inside the 1e-5 bound of criterion 2.
 - **A-2** `attention_scaling` is 1.0 for rope type `default`. The reference default is 1.0 (`rope_utils.py` line 1175). The branch that sets another value is the yarn branch (`qwen3_5/language.py` lines 17 to 22, read in part, not traced to the end). The pack's rope type is `default` (C-6).
-- **A-3** `theta ** mx.array` in MLX gives the same values as the reference expression at `rope_utils.py` line 1044. Not run.
-- **A-4** MLX broadcasts `(L, R)` cos and sin against `(B, H, L, R)` as NumPy does. Not run.
+- **A-3** `theta ** mx.array` in MLX gives the same values as the reference expression at `rope_utils.py` line 1044. Checked by the revision run (C-17a); the expression is the same as line 1044.
+- **A-4** MLX broadcasts `(L, R)` cos and sin against `(B, H, L, R)` as NumPy does. Checked by the revision run (C-17a).
 - **A-5** The baseline suite count. The implementer records it at step 0.
 - **A-6** Apple Metal gives the same results for these ops (README A2). No Apple-host check is planned for this unit.
 
@@ -181,7 +183,7 @@ Notes: run with `-rs` so that a skip prints its reason. The seven tests need no 
 |---|---|---|---|
 | `air_llm/airllm/bonsai_mlx/__init__.py` | BMX-23 (done) owns it and already maps the two names to `rope` (C-4). BMX-07 changes nothing in it. | None needed | No edit by BMX-07 |
 | `air_llm/tests/test_bonsai_package_init.py` | BMX-23 (done), then BMX-24 (blocked by BMX-06 and BMX-23) appends `test_every_export_resolves_when_its_module_exists` | Either | BMX-24 skips a name whose file is absent (C-15). If BMX-24 merges first, the rope names are skipped. If BMX-07 merges first, each name is the object of `rope.py`, which defines both at module level (step 1). |
-| `air_llm/airllm/bonsai_mlx/hadamard.py` and `test_bonsai_hadamard.py` | BMX-06 (code approved, commit `bff06e3`, `plans/DECISIONS.md` last entry) | Either | BMX-06 touches no rope file (C-11). |
+| `air_llm/airllm/bonsai_mlx/hadamard.py` and `test_bonsai_hadamard.py` | BMX-06 (done, merged at `98bf2b5`) | None needed | BMX-06 touches no rope file (C-11). |
 
 **Downstream consumers of this unit.**
 
@@ -217,4 +219,4 @@ All are decided by the planner with the simplest option. None needs a person.
 
 Checked by reading or grep: the unit and its committed changes (C-1); the blockers (C-2); the working tree (C-3); the package file (C-4); the reference formulas, pairing, mRoPE selection, casts and Metal gate (C-5); the pack's rope fields (C-6); the Llama RoPE call (C-7); the docs rows (C-8); the README facts (C-9); the shared-file and `parallel_with` rules (C-10, C-12); the other units and plans that touch RoPE (C-11); the conftest collection rule (C-13); the downstream units BMX-08, BMX-18, BMX-19, BMX-20 and BMX-24 (C-14, C-15). The venv exists (C-16).
 
-Assumed or not run: the float32 error bound (A-1); `attention_scaling` 1.0 (A-2); the MLX expression and broadcasting (A-3, A-4); the baseline count (A-5); Metal equality (A-6). A7 is now checked by reading (D3) and still proved numerically by BMX-19.
+Checked by a revision run on Linux (C-17a): the float32 error bound (A-1), the MLX expression and broadcasting (A-3, A-4). Assumed or not run: `attention_scaling` 1.0 (A-2); the baseline count (A-5); Metal equality (A-6). A7 is now checked by reading (D3) and still proved numerically by BMX-19.
