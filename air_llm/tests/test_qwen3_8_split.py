@@ -108,7 +108,7 @@ class TestQwen38Split(unittest.TestCase):
     def test_architecture_maps_to_the_qwen3_5_subclass(self):
         src = (_AIRLLM_DIR / 'auto_model.py').read_text()
         self.assertIn('"Qwen3_5ForConditionalGeneration": "AirLLMQwen3_5"', src)
-        init_src = (_AIRLLM_DIR / '__init__.py').read_text()
+        init_src = (_AIRLLM_DIR / '__init__.py').read_text() + (_AIRLLM_DIR / '_exports.py').read_text()
         self.assertIn('AirLLMQwen3_5', init_src)
 
     def test_every_streamed_and_resident_module_is_split_out(self):

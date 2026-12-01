@@ -180,7 +180,7 @@ class TestQwen38FlashNextSplit(unittest.TestCase):
     def test_architecture_maps_to_the_qwen4_exp_subclass(self):
         src = (_AIRLLM_DIR / 'auto_model.py').read_text()
         self.assertIn('"Qwen4ExpForConditionalGeneration": "AirLLMQwen4Exp"', src)
-        init_src = (_AIRLLM_DIR / '__init__.py').read_text()
+        init_src = (_AIRLLM_DIR / '__init__.py').read_text() + (_AIRLLM_DIR / '_exports.py').read_text()
         self.assertIn('AirLLMQwen4Exp', init_src)
         self.assertTrue((_AIRLLM_DIR / 'airllm_qwen4_exp.py').exists())
 
