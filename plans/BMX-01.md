@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:foundations
 milestone: M2
 based_on: 5626f42
-status: planned
+status: done
 ---
 
 # BMX-01 — Plan: config reader
