@@ -5,7 +5,7 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 deferred: false
-blocked_by: [BMX-18, "MLX platform README Mac path (MXP-08)"]
+blocked_by: [BMX-18, BMX-17, "MLX platform README Mac path (MXP-08)"]
 parallel_with: [BMX-21]
 unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)", "Mac torch compat README torch backend (MTC-08)"]
 ---
