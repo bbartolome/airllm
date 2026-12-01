@@ -73,3 +73,4 @@ The owner delegated all open decisions to the Navigator, so that the implementat
 - **BMX-03 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: a301fe1a299ffe603f3b4dc360e78fcc0fb64b77.
 - **BMX-05 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 1755afd8c677c8473b01741712c5f4df31580434.
 - **BMX-04 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: e8dcd680aca99ec6efc2ac565dab17acc6ad48e8.
+- **BMX-01 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 2c8d631f05569a2a160c24c7b2c56f06e2e2ae2a.
