@@ -5,7 +5,7 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: 899b7f8
-status: planned
+status: done
 ---
 
 # BMX-21 — Plan: real-pack CPU smoke

@@ -31,8 +31,8 @@ The real pack is on the planning host, and one component at a time fits in its 3
 
 ## Acceptance criteria
 - [ ] `linux-local (pack)` `BONSAI_REAL_SMOKE=1 T tests/test_bonsai_real_pack_smoke.py::test_real_pack_cpu_smoke` asserts: exit status 0; `prompt_token_count >= 1`; `1 <= len(generated_ids) <= 4`; every logit of `first_step_top` is finite; `generated_text` is not empty when `generated_ids` is not empty; `peak_rss_mb < 2800`.
-- [ ] `linux-local` Without the variable, `T tests/test_bonsai_real_pack_smoke.py -rs` reports the module as skipped with a reason that names `BONSAI_REAL_SMOKE`.
-- [ ] `linux-local (pack)` The `## Result` section of this file holds the report of one run, or the recorded reason why the run was not feasible.
+- [x] `linux-local` Without the variable, `T tests/test_bonsai_real_pack_smoke.py -rs` reports the module as skipped with a reason that names `BONSAI_REAL_SMOKE`.
+- [x] `linux-local (pack)` The `## Result` section of this file holds the report of one run, or the recorded reason why the run was not feasible.
 
 ## Files
 - `air_llm/tests/test_bonsai_real_pack_smoke.py` (new)
