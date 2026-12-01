@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:foundations
 milestone: M2
 based_on: cd47bf9
-status: planned
+status: done
 ---
 
 # BMX-23 — Plan: package init with lazy exports

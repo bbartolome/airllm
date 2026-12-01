@@ -51,11 +51,11 @@ The package file `air_llm/airllm/bonsai_mlx/__init__.py` was to be created by wh
 
 ## Acceptance criteria
 Split by revision on 2026-12-01: the criterion `::test_every_export_resolves_when_its_module_exists` moved unchanged to BMX-24. See plans/DECISIONS.md, BMX-23.
-- [ ] `linux-local` `T tests/test_bonsai_package_init.py::test_import_is_lazy` runs a subprocess that imports `airllm.bonsai_mlx` by file path with `importlib.util` and asserts that no key of `sys.modules` starts with `mlx` and none starts with `airllm.bonsai_mlx.`.
-- [ ] `linux-local` `::test_export_table` asserts `__all__` equals the sorted list of the 32 names of **Scope**, and that `_EXPORTS` maps each to the submodule given there.
-- [ ] `linux-local` `::test_name_resolves_to_its_module` puts a fake module with an attribute `BonsaiConfig` into `sys.modules["airllm.bonsai_mlx.config"]` with `monkeypatch.setitem` and asserts `airllm.bonsai_mlx.BonsaiConfig` is that attribute; the same for `sample_next` with a fake `sampling` module.
-- [ ] `linux-local` `::test_unknown_name` asserts `AttributeError` for `airllm.bonsai_mlx.nope`.
-- [ ] `linux-local` `git status --short` shows only the two files of this unit.
+- [x] `linux-local` `T tests/test_bonsai_package_init.py::test_import_is_lazy` runs a subprocess that imports `airllm.bonsai_mlx` by file path with `importlib.util` and asserts that no key of `sys.modules` starts with `mlx` and none starts with `airllm.bonsai_mlx.`.
+- [x] `linux-local` `::test_export_table` asserts `__all__` equals the sorted list of the 32 names of **Scope**, and that `_EXPORTS` maps each to the submodule given there.
+- [x] `linux-local` `::test_name_resolves_to_its_module` puts a fake module with an attribute `BonsaiConfig` into `sys.modules["airllm.bonsai_mlx.config"]` with `monkeypatch.setitem` and asserts `airllm.bonsai_mlx.BonsaiConfig` is that attribute; the same for `sample_next` with a fake `sampling` module.
+- [x] `linux-local` `::test_unknown_name` asserts `AttributeError` for `airllm.bonsai_mlx.nope`.
+- [x] `linux-local` `git status --short` shows only the two files of this unit.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/__init__.py` (new)
