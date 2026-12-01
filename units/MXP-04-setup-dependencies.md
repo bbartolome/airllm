@@ -31,9 +31,9 @@ unblocks: ["Deferred Apple manual Intel install error (DAM-05)", MXP-07, MXP-08]
 - The test reads the file with `ast` because importing `setup.py` would call `setuptools.setup`.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_setup_requirements.py::test_mlx_marker` finds one requirement that starts with `mlx` and asserts that `packaging.requirements.Requirement` parses it, that its marker evaluates to True for `{"sys_platform": "darwin", "platform_machine": "arm64"}` and to False for `{"sys_platform": "darwin", "platform_machine": "x86_64"}` and for `{"sys_platform": "linux", "platform_machine": "aarch64"}`.
-- [ ] `linux-local` `T tests/test_setup_requirements.py::test_psutil_and_numpy_declared` asserts both names are in the list.
-- [ ] `linux-local` `T tests/test_setup_requirements.py::test_existing_requirements_kept` asserts that the eight entries listed in **Why** are still in the list, unchanged.
+- [x] `linux-local` `T tests/test_setup_requirements.py::test_mlx_marker` finds one requirement that starts with `mlx` and asserts that `packaging.requirements.Requirement` parses it, that its marker evaluates to True for `{"sys_platform": "darwin", "platform_machine": "arm64"}` and to False for `{"sys_platform": "darwin", "platform_machine": "x86_64"}` and for `{"sys_platform": "linux", "platform_machine": "aarch64"}`.
+- [x] `linux-local` `T tests/test_setup_requirements.py::test_psutil_and_numpy_declared` asserts both names are in the list.
+- [x] `linux-local` `T tests/test_setup_requirements.py::test_existing_requirements_kept` asserts that the eight entries listed in **Why** are still in the list, unchanged.
 
 ## Files
 - `air_llm/setup.py`

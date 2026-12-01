@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:packaging
 milestone: M5
 based_on: 1238f2a
-status: planned
+status: done
 ---
 
 # MXP-04 — Plan: setup.py dependencies
