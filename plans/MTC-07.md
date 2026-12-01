@@ -5,7 +5,7 @@ module: mac-torch-compat
 phase: phase:torch-guards
 milestone: M7
 based_on: de58956
-status: draft
+status: planned
 ---
 
 # MTC-07 — Plan: inference example through AutoModel
@@ -21,8 +21,8 @@ Summary: the script stops importing `AirLLMLlama2` and calls `AutoModel.from_pre
 | D1 | Fix the script (F10), do not document it as Linux-only. | Unit MTC-07, Decisions, first bullet; `modules/mac-torch-compat.md`, "Chosen behaviour" (F10: "Fix the script"); `plans/DECISIONS.md` OP6, RESOLVED (lines 41 and 87) |
 | D2 | `AutoModel.from_pretrained(model_id)` replaces the class `AirLLMLlama2`. No `backend` keyword is passed. | Unit MTC-07, Decisions, second bullet; README lines 474 and 481 ("instead of AirLLMLlama2"; CHECKED, see C-13) |
 | D3 | The branch is chosen by the `platform` argument (default `sys.platform`), not by the backend. | Unit MTC-07, Decisions; `modules/mac-torch-compat.md` lines 32 to 33 |
-| D4 | `main` loads no model. Module level holds only imports and constants. The guard is `if __name__ == "__main__": print(main())`. | Unit MTC-07, Decisions (last bullet) and Scope (second bullet); `modules/mac-torch-compat.md` line 34 |
-| D5 | The darwin branch: the tokenizer call with `return_tensors="np"` and the other tokenizer arguments of today; `model.generate(input_ids, max_new_tokens=20)`; return the value. No `.to()`, no `use_cache`, no `return_dict_in_generate`. | Unit MTC-07, Scope (third bullet) and AC 2 |
+| D4 | `main` loads no model. Module level holds only imports and constants. The guard is `if __name__ == "__main__": print(main())`. | Unit MTC-07, Decisions (last bullet) and Scope (second bullet); `modules/mac-torch-compat.md` line 34. The `def main(...)` line is the Scope's text verbatim, default model id inline |
+| D5 | The darwin branch: the tokenizer call with `return_tensors="np"` and the other tokenizer arguments of today; `input_ids = input_tokens['input_ids']`; `text = model.generate(input_ids, max_new_tokens=20)`; `return text`. No `.to()`, no `use_cache`, no `return_dict_in_generate`. | Unit MTC-07, Scope (third bullet) and AC 2 |
 | D6 | Other platforms: today's torch calls (`return_tensors="pt"`, `.to(model.device)`, `use_cache=True`, `return_dict_in_generate=True`, decode `sequences[0]`), with `max_new_tokens=20` in place of today's 2. | Unit MTC-07, Scope (fourth bullet); today's value is script line 24. The change is listed as O1 |
 | D7 | `main` returns `str` on both branches. | Unit MTC-07, Scope (second bullet) |
 | D8 | The commented lines that name `AirLLMLlama2` (script lines 7 and 8) are removed too. | Planner decision. AC 4 is `grep -c "AirLLMLlama2"`, which counts comment lines; the name is on lines 1, 5 and 8 today (CHECKED, C-1) |
@@ -30,7 +30,7 @@ Summary: the script stops importing `AirLLMLlama2` and calls `AutoModel.from_pre
 | D10 | The test file imports `airllm` by its top-level name and loads the script by path. The script's `from airllm import AutoModel` then binds the class of that same module object, so the patch reaches it. | Planner decision. Precedent: `air_llm/tests/test_default_device.py` line 5 (`import airllm.utils as utils`) and the other `test_bonsai_*` files (C-9). `air_llm/tests/test_automodel.py` uses `..airllm`, which is a second module object and would not be patched |
 | D11 | The darwin branch receives numpy ids. `_coerce_to_mlx_array` turns them into an MLX array (see C-6). | Unit MTC-07, Decisions; `air_llm/airllm/airllm_llama_mlx.py` lines 204 to 217 (CHECKED by reading; not run on a Mac, see A-4) |
 | D12 | The test file needs neither MLX nor a Mac: no `importorskip`, both branches run on fakes, and the platform is an argument. | Unit MTC-07, AC 1 to 4 (`linux-local`); `modules/mac-torch-compat.md` line 70 (platform-dependent code tested through arguments) |
-| D13 | A compile test is added to the four acceptance tests. | Brief ("an example script is tested by compiling it and by static assertions on its text"). It is not one of the unit's criteria |
+| D13 | One extra test is added to the four acceptance tests: it compiles the script and asserts on its text (the `from airllm import AutoModel` line, the Scope's `def main(...)` line, the `__main__` guard, no word `backend`). | Brief ("an example script is tested by compiling it and by static assertions on its text"); unit Scope, first and second bullets. It is not one of the unit's criteria |
 
 ## 2. Facts checked and assumed
 
@@ -52,8 +52,10 @@ Checked by reading the files, or by `grep -n`, at `de58956`. No test was run.
 - **C-12** `units/MTC-08-readme-torch-backend.md` lists MTC-07 in `blocked_by`, but its Scope names no example and the README has no mention of `inference_example.py` (grep). MTC-08 needs nothing from this unit.
 - **C-13** `README.md` lines 474 and 481 hold "instead of AirLLMLlama2" (`from airllm import AutoModel`). The unit cites lines 449 and 456, which are stale (O3). The statement itself is correct.
 - **C-14** `docs/apple-silicon-limitations.md` line 53: the F10 row (`inference_example.py` line 1). The docs are a requirement source; this unit does not change them (not in its Files list).
-- **C-15** Git: `HEAD` is `de58956`; `git status --short` is empty at planning time. `plans/MTC-02.md` and `plans/MTC-06.md` were committed by other units after the first read (commits `f769277`, `db7b818`, `dfa482c`, `de58956`); none of those commits names this unit's two files.
+- **C-15** Git: `HEAD` is `de58956`; `git status --short` is empty at planning time. Re-checked by the reviser at `46afada`: `git diff --stat de58956 46afada` touches only `airllm_lora.py`, `test_lora_default_device.py` (MTC-06; no `airllm` stub, imports the real package) and `plans/`/`units/` files of MTC-06 and MTC-07; every line cited in C-1 to C-13 is unchanged. `plans/MTC-02.md` and `plans/MTC-06.md` were committed by other units after the first read (commits `f769277`, `db7b818`, `dfa482c`, `de58956`); none of those commits names this unit's two files.
 - **C-16** `air_llm/tests/test_kimi_k3_split.py` lines 25 to 28, `test_lora_data.py` lines 12 to 15, `test_qwen3_8_split.py` and `test_qwen38_flash_next_split.py` and `test_streamed_lora.py` install a stub package named `airllm` in `sys.modules` when it is not loaded yet (O4).
+
+- **C-17** Reviser dry run: the two code blocks of section 4 were copied to a temporary directory outside the repository (with a symlink to `air_llm/airllm`) and run with the venv command T: `5 passed`; `grep -c AirLLMLlama2` on the copied script printed `0`. Nothing in the repository was changed by this run.
 
 ### 2.2 Read from the docs, not run
 
@@ -92,8 +94,6 @@ import sys
 from airllm import AutoModel
 
 MAX_LENGTH = 128
-# model_id: a Hugging Face repo id, or the path of a local model directory
-DEFAULT_MODEL_ID = "garage-bAInd/Platypus2-70B-instruct"
 
 input_text = [
         'What is the capital of United States?',
@@ -101,7 +101,8 @@ input_text = [
     ]
 
 
-def main(platform: str = sys.platform, model_id: str = DEFAULT_MODEL_ID) -> str:
+# model_id: a Hugging Face repo id, or the path of a local model directory
+def main(platform: str = sys.platform, model_id: str = "garage-bAInd/Platypus2-70B-instruct") -> str:
     model = AutoModel.from_pretrained(model_id)
 
     if platform == "darwin":
@@ -112,7 +113,9 @@ def main(platform: str = sys.platform, model_id: str = DEFAULT_MODEL_ID) -> str:
             truncation=True,
             max_length=MAX_LENGTH,
             padding=True)
-        return model.generate(input_tokens['input_ids'], max_new_tokens=20)
+        input_ids = input_tokens['input_ids']
+        text = model.generate(input_ids, max_new_tokens=20)
+        return text
 
     # The PyTorch classes.
     input_tokens = model.tokenizer(input_text,
@@ -135,12 +138,14 @@ if __name__ == "__main__":
 
 Points the implementer must keep:
 
+- The `def main(...)` line is the signature of the unit's Scope, character for character, with the default model id written inline (no module constant). The extra test checks this line (D13).
+- The darwin branch uses the Scope's names: `text = model.generate(input_ids, max_new_tokens=20)`, then `return text`.
 - `main` calls `AutoModel.from_pretrained(model_id)` with no other argument (D2). The darwin test checks this.
 - Both branches call `model.tokenizer` with the same arguments except `return_tensors` (D5, D6).
 - No name `AirLLMLlama2` anywhere in the file, comments included (D8).
 - The module has no call that loads a model at import (D4).
 
-**Step 2. Write `air_llm/tests/test_inference_example.py`.** The whole file, with eight short helpers and five tests:
+**Step 2. Write `air_llm/tests/test_inference_example.py`.** The whole file, with five short helpers and five tests:
 
 ```python
 """inference_example.py: no import side effect, both branches of main(), the text of the script."""
@@ -245,11 +250,19 @@ def test_no_legacy_class_name():
     assert "AirLLMLlama2" not in SCRIPT.read_text(encoding="utf-8")
 
 
-def test_script_compiles():
-    compile(SCRIPT.read_text(encoding="utf-8"), str(SCRIPT), "exec")
+def test_script_compiles_and_text():
+    text = SCRIPT.read_text(encoding="utf-8")
+    compile(text, str(SCRIPT), "exec")
+    assert "from airllm import AutoModel\n" in text
+    assert (
+        'def main(platform: str = sys.platform, '
+        'model_id: str = "garage-bAInd/Platypus2-70B-instruct") -> str:'
+    ) in text
+    assert 'if __name__ == "__main__":\n    print(main())' in text
+    assert "backend" not in text
 ```
 
-Each fake is a plain object, so the file needs no MLX, no torch model and no network. Only the first test is about the import; the second and third are about the branches; the fourth is AC 4 as a text check; the fifth is the compile check of D13.
+Each fake is a plain object, so the file needs no MLX, no torch model and no network. Only the first test is about the import; the second and third are about the branches; the fourth is AC 4 as a text check; the fifth is the compile and text check of D13.
 
 **Step 3. Run.** `T tests/test_inference_example.py` must print `5 passed` with no skip. Then, from the repository root, `grep -c "AirLLMLlama2" air_llm/inference_example.py` must print `0` (AC 4 as written in the unit; the test in step 2 checks the same thing). Then run `T tests` once (optional but recommended): the new file passes in the full run, and the step 0 count of `test_automodel.py` has not dropped (O4 explains why the order is safe).
 
@@ -265,7 +278,7 @@ All in `air_llm/tests/test_inference_example.py`, tag `linux-local`, run with T.
 | 2 | `test_darwin_branch` | `main("darwin")` returns `"ok"`; the tokenizer got `return_tensors="np"`; the first positional argument of `generate` is the same object as the fake's `input_ids` (`is`); `max_new_tokens` is 20; `from_pretrained` got no keyword (so no `backend`) | Platform by argument (D12); no MLX |
 | 3 | `test_torch_branch` | `main("linux")` returns `"decoded"`; the tokenizer got `return_tensors="pt"`; `.to` was called with the fake `device`; `generate` got the moved object; decode got `[7]` | None |
 | 4 | `test_no_legacy_class_name` | `"AirLLMLlama2"` is not in the text of the file (comments included). Same as the unit's `grep -c` | Static text |
-| extra (D13) | `test_script_compiles` | `compile()` of the file succeeds | Static text |
+| extra (D13) | `test_script_compiles_and_text` | `compile()` of the file succeeds; the text holds `from airllm import AutoModel`, the Scope's `def main(...)` line, the guard `if __name__ == "__main__":` + `print(main())`, and no `backend` | Static text |
 
 The run criterion of step 3 (the file passes with no skip) is the unit's demo of M7 for the darwin branch with a fake model (`units/README.md` line 27).
 
@@ -288,13 +301,13 @@ The run criterion of step 3 (the file passes with no skip) is the unit's demo of
 - **O2. The two branches may return different text.** The MLX `generate` decodes the tokens it yields (C-5); the torch branch decodes `sequences[0]`, which includes the prompt. Not checked (A-6). Decided: keep each branch as the unit says. The tests check the types and the calls, not the text. DAM-10 records the real output on a Mac.
 - **O3. Stale line citations in the unit.** The unit cites README lines 449 and 456; the lines are 474 and 481 (C-13). Its other citations (script lines 1, 23, 28; the F10 row) are current. The planner did not change the unit; the orchestrator may correct it.
 - **O4. Test tree and stub packages.** The test uses the top-level `airllm` (D10). Five test modules (C-16) replace `sys.modules["airllm"]` with a stub that has no `AutoModel` when they are the first to import `airllm`. In a full run pytest collects in name order and `test_base_requires_safetensors.py` (line 3) imports the real package before any of them, so the stub is never installed. The file is safe when run alone (step 3), in the full suite, and after any file that imports the real package first. It fails only if one of the five stub modules is collected before it and no real import came earlier (for example `T tests/test_kimi_k3_split.py tests/test_inference_example.py`). Decided: no change to those five files (out of scope). The planner records the risk; the implementer does not run that order.
-- **O5. The file also runs on macOS CI.** `tests-macos.yml` line 44 runs the whole `tests` directory with real MLX, so the file is collected there. Its tests use fakes and pass the platform as an argument, so they are expected to pass on darwin. Not verified. If the macOS run fails, the fix is a `skipif` in the test file, not a change to the script. DAM-10 is the real Mac check.
+- **O5. The file also runs on macOS CI.** `tests-macos.yml` line 44 runs the whole `tests` directory with real MLX, so the file is collected there. Its tests use fakes and pass the platform as an argument, so they are expected to pass on darwin. Not verified. On a Mac without MLX, `conftest.py` (`modules_to_ignore`, regex `_TOP_LEVEL_AIRLLM`) ignores the file, because it has a top-level `import airllm`; that is the intended guard, not a failure. If the macOS run fails, the fix is a `skipif` in the test file, not a change to the script. DAM-10 is the real Mac check.
 - **O6. Default model architecture.** `garage-bAInd/Platypus2-70B-instruct` is assumed to be `LlamaForCausalLM` (A-2). If it were not, on a Mac `AutoModel` would raise before the darwin branch runs. The unit keeps the default, so the planner keeps it. DAM-10 uses a small Llama checkpoint.
-- **O7. Comments and the input list.** The commented `'I like'` entry and the input list stay (D9). The module-level names (`MAX_LENGTH`, `DEFAULT_MODEL_ID`, `input_text`) are plain constants; the unit does not name them.
+- **O7. Comments and the input list.** The commented `'I like'` entry and the input list stay (D9). The module-level names (`MAX_LENGTH`, `input_text`) are plain constants; the unit does not name them. The default model id is not a module constant: it stays inline in the `def main(...)` line, as the Scope writes it.
 - **O8. Comment lines naming the class.** Removed (D8), because AC 4 counts comment lines as written.
 
 ## Review parts
 
 The plan is small, so it has one part.
 
-- **Part 1 (all of it).** Steps 0 to 4 of section 4 (baseline, rewrite of `inference_example.py`, the new test file, the run, the tree check) and the five tests of section 5 (`test_import_has_no_side_effect`, `test_darwin_branch`, `test_torch_branch`, `test_no_legacy_class_name`, `test_script_compiles`).
+- **Part 1 (all of it).** Steps 0 to 4 of section 4 (baseline, rewrite of `inference_example.py`, the new test file, the run, the tree check) and the five tests of section 5 (`test_import_has_no_side_effect`, `test_darwin_branch`, `test_torch_branch`, `test_no_legacy_class_name`, `test_script_compiles_and_text`).
