@@ -37,3 +37,19 @@ The real pack is on the planning host, and one component at a time fits in its 3
 ## Files
 - `air_llm/tests/test_bonsai_real_pack_smoke.py` (new)
 - `units/BMX-21-real-pack-cpu-smoke.md` (the `## Result` section only)
+
+## Result
+
+Date: 2026-12-01 (host read at 20:35 UTC).
+
+No run was attempted. `test_real_pack_cpu_smoke` was not run with `BONSAI_REAL_SMOKE=1`, and `scripts/bonsai_check.py` was not run on the real pack. The reason: this container is too small for the full 27B forward pass, so it is forbidden here. The unit closes as "not feasible on this host" for criterion 1 under its A5 clause.
+
+Host (Linux aarch64, read from `uname -sm` and `/proc/meminfo`):
+- CPUs (`nproc`): 6
+- `MemTotal`: 4,010,616 kB (about 3.9 GB)
+- `MemAvailable`: 1,829,688 kB (about 1.8 GB), shared with other agents
+- `SwapTotal`: 4,194,300 kB; `SwapFree`: 1,595,916 kB (about 2.5 GB of swap in use)
+
+The time and memory estimates are unmeasured: about 28 to 40 min and a peak of 1.6 to 2.0 GB. Both are above the test's RAM guard (2800 MiB, the same as the `peak_rss_mb` bound) and exceed the free RAM here, so no run is made.
+
+A run on a larger host can fill this section later with its JSON report and decoded text, without a contract change. No JSON report and no decoded text are recorded, since no run took place.
