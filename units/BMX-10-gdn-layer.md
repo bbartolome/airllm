@@ -50,14 +50,14 @@ A Gated DeltaNet layer wraps the recurrence of BMX-09: it projects the input to 
 - The order of `b` and `a`: `b` feeds `beta`, `a` feeds the decay. Source: `language.py` lines 1173 to 1174 and 1232 to 1239; `gated_delta.py` line 581.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_gdn.py::test_normalization_matches_numpy` checks step 6 through a small exposed helper or by calling the layer with patched projections: `k` has L2 norm 1 and `q` has L2 norm `1 / sqrt(Dk)` per head, within `1e-3`.
-- [ ] `linux-local` `T tests/test_bonsai_gdn.py::test_matches_numpy_single_token` runs one token through a layer built with the I3 sizes and random parameters, and compares with a NumPy re-computation of steps 2 to 8 (taking the four projection outputs and `out_proj` from the module): max error `<= 1e-3` relative.
-- [ ] `linux-local` `T tests/test_bonsai_gdn.py::test_state_shapes_and_dtypes` asserts that after a 5-token prefill the state is `(window, rec)` with `window.shape == (1, 3, 1792)` and `rec.shape == (1, 6, 256, 64)`, `rec.dtype == mx.float32`.
-- [ ] `linux-local` `T tests/test_bonsai_gdn.py::test_prefill_equals_prefill_plus_decode` asserts that the output at position 5 of a 6-token prefill equals a 5-token prefill plus one decode call, and that the two final states are equal: `<= 1e-3` relative.
-- [ ] `linux-local` `T tests/test_bonsai_gdn.py::test_token_by_token_equals_prefill` runs 70 tokens once (chunked path) and one at a time (step path): outputs equal `<= 1e-3` relative.
-- [ ] `linux-local` `T tests/test_bonsai_gdn.py::test_causal` asserts that changing token 4 does not change the outputs at positions 0 to 3.
-- [ ] `linux-local` `T tests/test_bonsai_gdn.py::test_parameter_names` asserts the flattened parameter names equal the local names of I1 for a GDN layer under `linear_attn.` (18 names).
-- [ ] `linux-local` `T tests/test_bonsai_gdn.py::test_filled_state_with_long_input_raises` asserts `ValueError`.
+- [x] `linux-local` `T tests/test_bonsai_gdn.py::test_normalization_matches_numpy` checks step 6 through a small exposed helper or by calling the layer with patched projections: `k` has L2 norm 1 and `q` has L2 norm `1 / sqrt(Dk)` per head, within `1e-3`.
+- [x] `linux-local` `T tests/test_bonsai_gdn.py::test_matches_numpy_single_token` runs one token through a layer built with the I3 sizes and random parameters, and compares with a NumPy re-computation of steps 2 to 8 (taking the four projection outputs and `out_proj` from the module): max error `<= 1e-3` relative.
+- [x] `linux-local` `T tests/test_bonsai_gdn.py::test_state_shapes_and_dtypes` asserts that after a 5-token prefill the state is `(window, rec)` with `window.shape == (1, 3, 1792)` and `rec.shape == (1, 6, 256, 64)`, `rec.dtype == mx.float32`.
+- [x] `linux-local` `T tests/test_bonsai_gdn.py::test_prefill_equals_prefill_plus_decode` asserts that the output at position 5 of a 6-token prefill equals a 5-token prefill plus one decode call, and that the two final states are equal: `<= 1e-3` relative.
+- [x] `linux-local` `T tests/test_bonsai_gdn.py::test_token_by_token_equals_prefill` runs 70 tokens once (chunked path) and one at a time (step path): outputs equal `<= 1e-3` relative.
+- [x] `linux-local` `T tests/test_bonsai_gdn.py::test_causal` asserts that changing token 4 does not change the outputs at positions 0 to 3.
+- [x] `linux-local` `T tests/test_bonsai_gdn.py::test_parameter_names` asserts the flattened parameter names equal the local names of I1 for a GDN layer under `linear_attn.` (18 names).
+- [x] `linux-local` `T tests/test_bonsai_gdn.py::test_filled_state_with_long_input_raises` asserts `ValueError`.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/gdn.py` (new)

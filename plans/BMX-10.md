@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:layers
 milestone: M3
 based_on: ce38e19
-status: planned
+status: done
 ---
 
 # BMX-10 — Plan: GDN layer
