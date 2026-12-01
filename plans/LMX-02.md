@@ -4,8 +4,8 @@ unit: units/LMX-02-rope-theta-from-rope-parameters.md
 module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
-based_on: 1376069
-status: draft
+based_on: 827a022
+status: planned
 ---
 
 # LMX-02 — Plan: rope_theta from rope_parameters
@@ -62,7 +62,7 @@ The main finding behind the unit: on transformers 5.24.1 (the version in the Lin
 - **C-12** Other units and their files: MXP-06 (`.github/workflows/tests-linux.yml`, `air_llm/tests/test_ci_workflow_linux.py`) and MXP-07 (`.github/workflows/tests-macos.yml`, `air_llm/tests/test_ci_workflow_macos.py`) read from their Files sections. MXP-04 and MXP-08 mention `airllm_llama_mlx.py` only in text (line numbers). BMX-01 and BMX-07 plans mention `config.rope_parameters` for the Bonsai config only. None of these changes the two files of this plan. MXP-01 (done) changes `test_mlx_input_types.py`, not `test_mlx_rope_theta.py`.
 - **C-13** The earlier plans for files of this unit: `plans/LMX-01.md` (done) C-9 and OP-a (the same finding, which C-10 confirms), and its section 7 (LMX-01 tests stay green with LMX-02 in either order). `plans/MXP-01.md` (done) line 262 (LMX-02 relies on the mock path, unchanged by MXP-01).
 - **C-14** Docs, read: `docs/apple-silicon-limitations.md` row L1 (line 124): "The config for Llama 3.1 8B sets the top-level value, so this is not needed for that checkpoint." Section 5.4 (line 103): "`rope_theta` is read only from the top level of the config. Newer transformers versions store it in `rope_parameters`. Without it, the code uses 10000." `docs/apple-silicon-review.md` (lines 28 to 36): no `rope_theta` row; line 35 is about `rope_scaling` (LMX-03).
-- **C-15** Tree state. `git rev-parse --short HEAD` is `1376069`. `git diff --stat 3481eb9 HEAD` touches none of the files this plan changes or reads (`plans/BMX-22.md`, `plans/DECISIONS.md` one line for MXP-07 and BMX-21 reviews). `git status --short` is empty at planning time.
+- **C-15** Tree state. `git rev-parse --short HEAD` was `1376069` at planning time and is `827a022` at review time; `git diff --stat 1376069 827a022` touches only `.github/workflows/tests-macos.yml`, `air_llm/tests/test_ci_workflow_macos.py`, `plans/BMX-22.md`, `plans/DECISIONS.md`, `plans/LMX-02.md`, `plans/MXP-07.md` and `units/MXP-07-ci-macos-workflow.md`, none of which this plan changes or depends on. At planning time: `git diff --stat 3481eb9 HEAD` touches none of the files this plan changes or reads (`plans/BMX-22.md`, `plans/DECISIONS.md` one line for MXP-07 and BMX-21 reviews). `git status --short` is empty at planning time.
 
 ### 2.2 Assumed (not run)
 
@@ -88,7 +88,7 @@ Not changed: `air_llm/tests/mlx_llama_fixtures.py`, `air_llm/tests/test_mlx_llam
 
 ## 4. Procedure
 
-The implementer works in the worktree of `unit/LMX-02`, with `VENV="${AIRLLM_VENV:-$HOME/.venvs/airllm-bonsai}"`. T is `cd air_llm && PYTHONDONTWRITEBYTECODE=1 "$VENV/bin/python" -m pytest -q -rs -p no:cacheprovider <path>`.
+The implementer works in the worktree of `unit/LMX-02`, with `VENV="${AIRLLM_VENV:-$HOME/.venvs/airllm-bonsai}"`. T is `cd air_llm && PYTHONDONTWRITEBYTECODE=1 "$VENV/bin/python" -m pytest -q -rs -p no:cacheprovider <path>` (the T of `units/README.md` line 98 plus `-rs`, which only prints skip reasons).
 
 **Step 0. Baseline.** Run `T tests --deselect tests/test_automodel.py` and `T tests/test_mlx_rope_theta.py --noconftest`. Record the counts. Expected for the second: `3 passed`.
 
@@ -166,7 +166,7 @@ Leave line 71 (`sconfig = sanitize_config(params)`) and everything else as it is
 
 **Step 4. Regression.** `T tests/test_mlx_llama_generate.py` gives `6 passed` (LMX-01 tests; their fixture writes a top-level 10000.0, so the new branch is not used and no warning is raised). `T tests --deselect tests/test_automodel.py` gives the Step 0 result plus 5 passed and no new failure.
 
-**Step 5. One check, not committed.** Using the venv Python with `-I` from `/tmp`, with configs in a temp directory outside the repository, check through `AutoConfig` and `get_model_args_from_config`:
+**Step 5. One check, not committed.** Using the venv Python with `-I -B` from `/tmp`, with configs in a temp directory outside the repository, check through `AutoConfig` and `get_model_args_from_config`. `airllm` is not installed in the venv and `-I` ignores `PYTHONPATH` and the current directory, so the script first runs `sys.path.insert(0, "<worktree>/air_llm")` and then `from airllm.airllm_llama_mlx import get_model_args_from_config` (`-B` writes no `__pycache__`; this import was checked by the reviser against the main tree: it works and writes nothing):
 - a config whose `rope_parameters` holds `rope_theta` 500000.0 and has no top-level key gives `args.rope_theta == 500000.0`, with no warning;
 - a config with no `rope_theta` key at all gives `10000.0`, with no warning from this code (transformers already put 10000.0 in `rope_parameters`; OP-1);
 - print `type(config.rope_parameters)`, which must be `dict` (OP-7).
@@ -202,7 +202,7 @@ The existing test `test_missing_theta_falls_back_to_10000` (lines 76 to 79) pins
 The plan is small, so it has one part.
 
 **Part 1: rope_theta from `rope_parameters`, warning on the fallback.**
-- Steps: Step 1 (tests, red run), Step 2 (code), Step 3 (green), Step 4 (regression), Step 5 (manual check, not committed), Step 6 (tree).
+- Steps: Step 0 (baseline), Step 1 (tests, red run), Step 2 (code), Step 3 (green), Step 4 (regression), Step 5 (manual check, not committed), Step 6 (tree).
 - Tests: AC1 to AC5 of section 5, plus the extra test.
 - The reviewer checks that the diff adds one import to each file and changes only lines 67 to 69 of the source; that the new branch reads `rope_parameters` with `isinstance(..., dict)` and never writes to it; that `warnings` is the only new name; that the mock path has no new `mlx` use (`--noconftest` passes); and that the 10000 fallback and the warning happen together and nothing is raised.
 
@@ -214,7 +214,7 @@ The plan is small, so it has one part.
 - the new tests are methods added after `test_explicit_10000_stays_10000`; LMX-03 and LMX-04 add their own methods without changing these;
 - the `import warnings` line: if a later unit (LMX-03 or LMX-06) lands first and adds `import warnings` itself, the second copy is removed by whichever unit merges second. The line is harmless if duplicated.
 
-**LMX-03 (chain; `blocked_by` LMX-01 and LMX-02).** Its Scope says `get_model_args_from_config` copies `config.rope_scaling` when present, else `config.rope_parameters` when `rope_type` is `llama3`. On transformers 5.24.1 `config.rope_scaling` is the same dict as `rope_parameters` (C-10), and it always holds a `rope_theta` key and `rope_type` `default` for a plain checkpoint. So LMX-03 must test `rope_type` for the scaling, not the presence of the dict. Its criterion `::test_rope_scaling_is_copied` ("`None` for one that does not [set it]") fails on 5.24.1 otherwise. LMX-02 only reads that dict and does not change it, so LMX-03 sees the value that transformers stores. This is for LMX-03's planner.
+**LMX-03 (chain; `blocked_by` LMX-01 and LMX-02).** Its Scope says `get_model_args_from_config` copies `config.rope_scaling` when present, else `config.rope_parameters` when `rope_type` is `llama3`. On transformers 5.24.1 `config.rope_scaling` is the same dict as `rope_parameters` (C-10), and it always holds a `rope_theta` key and `rope_type` `default` for a plain checkpoint. So with a real `AutoConfig` on 5.24.1, "copies `config.rope_scaling` when present" copies a `default` dict for a plain checkpoint, not `None`. LMX-03's criterion `::test_rope_scaling_is_copied` uses a test double (`SimpleNamespace`) and is not affected, and its constructor branch acts only on `rope_type` `llama3`, so the result is plain RoPE either way; LMX-03's planner should still decide on `rope_type`, not on the presence of the dict. LMX-02 only reads that dict and does not change it, so LMX-03 sees the value that transformers stores. LMX-02's new tests set `rope_type` `default` or no `rope_parameters`, so LMX-03's warning for an unsupported `rope_type` is not raised by them, and `test_missing_theta_warns` keeps exactly one `UserWarning` in either merge order.
 
 **LMX-04 (chain).** Adds `attention_bias` and `mlp_bias` copies to the same function. No overlap with LMX-02's three statements.
 
