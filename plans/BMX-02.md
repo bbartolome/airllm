@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:foundations
 milestone: M2
 based_on: 3b89e84
-status: planned
+status: done
 ---
 
 # BMX-02 — Plan: tiny pack fixture

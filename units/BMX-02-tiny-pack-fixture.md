@@ -46,15 +46,15 @@ The real pack is 8.6 GB and needs Metal for a useful run. Every code unit must b
 - `real_pack_dir()` resolves the repository root as `Path(__file__).resolve().parents[2]`.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_key_set` reads the header of the built file with `safetensors.safe_open(framework="numpy")` and asserts the key set equals the set computed from I1 for 8 layers (6 GDN layers × 32 keys + 2 attention layers × 32 keys + 4 + 4 + 1 = 265 language keys) plus the 2 decoys.
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_dtypes_and_shapes` asserts for layer 0, layer 3, `embed`, `norm` and `lm_head` every dtype and shape of I1, for example `layers.0.linear_attn.in_proj_qkv.weight` is `uint32 (1792, 32)`, `…scales` is `float16 (1792, 4)`, `…signs` is `float32 (512,)`, `layers.0.linear_attn.conv1d.weight` is `float32 (1792, 4, 1)`, `layers.3.self_attn.q_proj.weight` is `uint32 (1024, 32)`, `embed weight` is `uint32 (248320, 32)`.
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_config_json_shape` asserts the top-level fields listed in **Scope**, 52 module records (6 × 6 + 2 × 7 + 2), exactly one with `embedding: true`, and that `signs` holds only `-1` and `+1`.
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_deterministic` builds twice with `seed=0` and asserts equal SHA-256 of `model.safetensors`; `seed=1` differs.
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_swap_lm_head_rows` asserts rows `a` and `b` are exchanged in the three tensors, every other tensor is bitwise equal, and the source pack is unchanged.
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_dequantize_np` checks `dequantize_np` on a hand-made case: one row, 128 inputs, codes `0, 1, 2, 3` repeating, scale 0.5, bias -1.0 gives `-1.0, -0.5, 0.0, 0.5` repeating.
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_tokenizer_loads` loads the tiny pack with `AutoTokenizer.from_pretrained` and asserts `eos_token_id == 248046`, `decode([1, 77777, 2]) == "a b"`, and that the `apply_chat_template` call of **Decisions** returns `[[1, 2, 3]]`.
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_size_and_time` asserts the built directory is under 120 MB and the build takes under 30 s.
-- [ ] `linux-local` `T tests/test_bonsai_fixtures.py::test_fixtures_do_not_import_mlx` (subprocess, as in BMX-01).
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_key_set` reads the header of the built file with `safetensors.safe_open(framework="numpy")` and asserts the key set equals the set computed from I1 for 8 layers (6 GDN layers × 32 keys + 2 attention layers × 32 keys + 4 + 4 + 1 = 265 language keys) plus the 2 decoys.
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_dtypes_and_shapes` asserts for layer 0, layer 3, `embed`, `norm` and `lm_head` every dtype and shape of I1, for example `layers.0.linear_attn.in_proj_qkv.weight` is `uint32 (1792, 32)`, `…scales` is `float16 (1792, 4)`, `…signs` is `float32 (512,)`, `layers.0.linear_attn.conv1d.weight` is `float32 (1792, 4, 1)`, `layers.3.self_attn.q_proj.weight` is `uint32 (1024, 32)`, `embed weight` is `uint32 (248320, 32)`.
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_config_json_shape` asserts the top-level fields listed in **Scope**, 52 module records (6 × 6 + 2 × 7 + 2), exactly one with `embedding: true`, and that `signs` holds only `-1` and `+1`.
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_deterministic` builds twice with `seed=0` and asserts equal SHA-256 of `model.safetensors`; `seed=1` differs.
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_swap_lm_head_rows` asserts rows `a` and `b` are exchanged in the three tensors, every other tensor is bitwise equal, and the source pack is unchanged.
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_dequantize_np` checks `dequantize_np` on a hand-made case: one row, 128 inputs, codes `0, 1, 2, 3` repeating, scale 0.5, bias -1.0 gives `-1.0, -0.5, 0.0, 0.5` repeating.
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_tokenizer_loads` loads the tiny pack with `AutoTokenizer.from_pretrained` and asserts `eos_token_id == 248046`, `decode([1, 77777, 2]) == "a b"`, and that the `apply_chat_template` call of **Decisions** returns `[[1, 2, 3]]`.
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_size_and_time` asserts the built directory is under 120 MB and the build takes under 30 s.
+- [x] `linux-local` `T tests/test_bonsai_fixtures.py::test_fixtures_do_not_import_mlx` (subprocess, as in BMX-01).
 
 ## Files
 - `air_llm/tests/bonsai_fixtures.py` (new)
