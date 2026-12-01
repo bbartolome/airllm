@@ -35,13 +35,13 @@ The MLX persister casts every tensor to float16 when it saves (`air_llm/airllm/p
 - The dtype checks are needed because `load_weights(strict=True)` does not check dtypes (V8).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_loader.py::test_every_tensor_is_bitwise_equal` loads every component of `tiny_pack_dir` and compares each array (dtype and bytes, through `np.array`) with the tensor read by `safetensors.safe_open(framework="numpy")`.
-- [ ] `linux-local` `T tests/test_bonsai_loader.py::test_stored_dtypes` asserts for `layers.0`: `linear_attn.in_proj_qkv.weight` is `mx.uint32`, `…scales` and `…biases` are `mx.float16`, `…signs`, `linear_attn.A_log`, `linear_attn.conv1d.weight` and `input_layernorm.weight` are `mx.float32`.
-- [ ] `linux-local` `T tests/test_bonsai_loader.py::test_reads_only_the_component` wraps `_read_tensor` with a counter and asserts that `load("layers.3")` reads exactly the 32 full keys of `index.keys_for("layers.3")`, and that `open` reads none.
-- [ ] `linux-local` `T tests/test_bonsai_loader.py::test_vision_decoys_are_never_loaded` asserts no component returns a key that contains `vision_tower`.
-- [ ] `linux-local` `T tests/test_bonsai_loader.py::test_bad_signs_raise` rewrites one `signs` tensor of a copy of the tiny pack with a `0.5` and asserts `ValueError` naming that key; `test_bad_dtype_raises` stores one packed `weight` as `float16` and asserts `ValueError`.
-- [ ] `linux-local` `T tests/test_bonsai_loader.py::test_missing_file` asserts `FileNotFoundError` for a directory without `model.safetensors`.
-- [ ] `linux-local (pack)` `T tests/test_bonsai_loader.py::test_real_pack_layer0` loads `layers.0` of the real pack and asserts 32 arrays, a total of 109,990,784 bytes (`sum(a.nbytes)`), `linear_attn.in_proj_qkv.weight` is `uint32 (10240, 320)`, `linear_attn.conv1d.weight` is `float32 (10240, 4, 1)`, `linear_attn.A_log` is `float32 (48,)`, and `mlp.down_proj.signs` is `float32 (17408,)`.
+- [x] `linux-local` `T tests/test_bonsai_loader.py::test_every_tensor_is_bitwise_equal` loads every component of `tiny_pack_dir` and compares each array (dtype and bytes, through `np.array`) with the tensor read by `safetensors.safe_open(framework="numpy")`.
+- [x] `linux-local` `T tests/test_bonsai_loader.py::test_stored_dtypes` asserts for `layers.0`: `linear_attn.in_proj_qkv.weight` is `mx.uint32`, `…scales` and `…biases` are `mx.float16`, `…signs`, `linear_attn.A_log`, `linear_attn.conv1d.weight` and `input_layernorm.weight` are `mx.float32`.
+- [x] `linux-local` `T tests/test_bonsai_loader.py::test_reads_only_the_component` wraps `_read_tensor` with a counter and asserts that `load("layers.3")` reads exactly the 32 full keys of `index.keys_for("layers.3")`, and that `open` reads none.
+- [x] `linux-local` `T tests/test_bonsai_loader.py::test_vision_decoys_are_never_loaded` asserts no component returns a key that contains `vision_tower`.
+- [x] `linux-local` `T tests/test_bonsai_loader.py::test_bad_signs_raise` rewrites one `signs` tensor of a copy of the tiny pack with a `0.5` and asserts `ValueError` naming that key; `test_bad_dtype_raises` stores one packed `weight` as `float16` and asserts `ValueError`.
+- [x] `linux-local` `T tests/test_bonsai_loader.py::test_missing_file` asserts `FileNotFoundError` for a directory without `model.safetensors`.
+- [x] `linux-local (pack)` `T tests/test_bonsai_loader.py::test_real_pack_layer0` loads `layers.0` of the real pack and asserts 32 arrays, a total of 109,990,784 bytes (`sum(a.nbytes)`), `linear_attn.in_proj_qkv.weight` is `uint32 (10240, 320)`, `linear_attn.conv1d.weight` is `float32 (10240, 4, 1)`, `linear_attn.A_log` is `float32 (48,)`, and `mlp.down_proj.signs` is `float32 (17408,)`.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/loader.py` (new)

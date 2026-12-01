@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:foundations
 milestone: M2
 based_on: f630999
-status: planned
+status: done
 ---
 
 # BMX-04 — Plan: component loader
