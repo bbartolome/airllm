@@ -5,15 +5,15 @@ unit: units/BMX-14-streaming-forward.md
 module: bonsai-mlx
 phase: phase:generation
 milestone: M4
-based_on: 00b79b5
-status: draft
+based_on: c4510d1
+status: planned
 ---
 
 # BMX-14 — Plan: Streaming forward
 
-This plan implements `units/BMX-14-streaming-forward.md`. It changes two files: `air_llm/airllm/bonsai_mlx/model.py` (adds `make_cache`, `forward` and two small private helpers after the `__init__` of BMX-13, and the imports they need) and one new test file `air_llm/tests/test_bonsai_forward.py`. `air_llm/tests/conftest.py` is not changed, because seed 0 passes (section 2, P-4). Nothing else changes.
+This plan implements `units/BMX-14-streaming-forward.md`. It changes two files: `air_llm/airllm/bonsai_mlx/model.py` (adds `make_cache`, one small private helper `_report` and `forward` after the `__init__` of BMX-13, and the imports they need) and one new test file `air_llm/tests/test_bonsai_forward.py`. `air_llm/tests/conftest.py` is not changed, because seed 0 passes (section 2, P-4). Nothing else changes.
 
-The plan was checked on `00b79b5` with a clean tree. A version of the forward code of section 4, step 1 was run as a scratch probe on the tiny pack before this plan was written (P-2 to P-7). That version lacks the `mx.eval` after the norm and the memory reports (see the notes after step 1). The probe ran outside the repository and wrote nothing into it.
+The plan was drafted on `00b79b5` with a clean tree and revised on `c4510d1` (the only change in between is MXP-05: `air_llm/airllm/__init__.py`, `_platform_guard.py`, `test_platform_guard.py`, none used here). A version of the forward code of section 4, step 1 was run as a scratch probe on the tiny pack before this plan was written (P-2 to P-7). That version lacks the `mx.eval` after the norm and the memory reports (see the notes after step 1). The probe ran outside the repository and wrote nothing into it.
 
 Section 1 lists the decisions and where each comes from. Section 2 lists the facts checked and assumed. Section 8 settles the open points. The unit's criteria are not changed.
 
@@ -52,7 +52,7 @@ Section 1 lists the decisions and where each comes from. Section 2 lists the fac
 - **C-8 Arithmetic on the real pack's manifest.** The I1 table gives 6 packed modules per GDN layer (`in_proj_qkv`, `in_proj_z`, `out_proj`, `mlp.gate_proj`, `mlp.up_proj`, `mlp.down_proj`) and 7 per attention layer (`q_proj`, `k_proj`, `v_proj`, `o_proj`, and the three MLP modules). The pack has 48 GDN and 16 attention layers (`full_attention_interval` 4). That gives 48 × 6 + 16 × 7 = 400, plus `embed_tokens` and `lm_head` = 402, which is the count of V15 and of I2. So `lm_head` is packed. The Hadamard block of the pack (1024) divides every input width the forward uses: 5120, 17408, 6144 and 10240 (`hidden`, `intermediate`, `value_dim`, `conv_dim`). The tiny pack uses block 512 and the widths 512, 1024, 1536 and 1792 (I3).
 - **C-9 Citations of the unit.** `air_llm/airllm/airllm_llama_mlx.py`: the streaming loop is lines 343 to 362 (`del l`, `gc.collect()` at lines 358 and 359, `mx.eval(x)` at line 353); `x = self.norm(x)` at line 369; `y = self.output(x[:, -1])` at line 383; `model_generate` starts at line 304. `mlx-vlm/mlx_vlm/models/qwen3_5/language.py` line 1474 (`return self.norm(h)`); `mlx-vlm/mlx_vlm/models/base.py` lines 64 to 80 (`project_logits`). `docs/apple-silicon-limitations.md`: section 5.1 header (line 62), "No cache is cleared" (line 72), rows F12 (55), F13 (56), N8 (227), N9 (228), N10 (229), B9 (230), B14 (240), B15 (241). All cited lines were read.
 - **C-10 The MLX functions.** The unit cites "V1 probe" for `mx.clear_cache` and `mx.get_peak_memory`. `units/README.md` row V1 does not state either function. The evidence is probe P-1 of this plan.
-- **C-11 Git and tree.** `git status --short` is empty at `00b79b5`. `air_llm/tests/test_bonsai_forward.py` does not exist. No other plan with `status: planned` or `draft` names `model.py`, `conftest.py` or `test_bonsai_forward.py`: `plans/MXP-05.md` (status `planned`) changes `air_llm/airllm/__init__.py`, `_platform_guard.py` and `test_platform_guard.py` only. Every other plan is `status: done`.
+- **C-11 Git and tree.** `git status --short` is empty at `00b79b5` and at `c4510d1`. `air_llm/tests/test_bonsai_forward.py` does not exist. No other plan with `status: planned` or `draft` names `model.py`, `conftest.py` or `test_bonsai_forward.py`: `plans/MXP-05.md` (now `status: done`, merged at `b9acc23`) changed `air_llm/airllm/__init__.py`, `_platform_guard.py` and `test_platform_guard.py` only. Every other plan is `status: done`. BMX-15, the next unit on `model.py`, has no plan and no `unit/BMX-15` branch yet.
 
 **Probes (run by the planner, not by the implementer).** A scratch script in `/tmp/bmx14-probe/` (outside the repository), run with `$HOME/.venvs/airllm-bonsai/bin/python -I -B` with `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1`, mlx 0.32.5 on Linux CPU. The script loaded `airllm.bonsai_mlx` by path from `air_llm/`, built the tiny pack with `build_tiny_pack` into `/tmp`, and ran the forward of section 4, step 1 without its two additions (the `mx.eval` after the norm and the `_report` calls). The tiny pack is 8 layers with the I3 sizes; the 8.6 GB weight file was not touched.
 
@@ -68,7 +68,7 @@ Section 1 lists the decisions and where each comes from. Section 2 lists the fac
 
 - **A-1** The implementer's code is the code of section 4, step 1. The test run decides.
 - **A-2** The file runs in under 120 s. The estimate is about 0.5 s per forward and about 25 forward calls, plus one model construction per test (the tokenizer load, about 1 s each). Criterion 8 decides.
-- **A-3** A module deleted with `del` is freed at once: no reference cycle holds an `nn.Module`. Criterion 5 decides, with `gc.collect()` called by the test itself.
+- **A-3** A module deleted with `del` is freed at once: no reference cycle holds an `nn.Module`. Criterion 5 decides, with `gc.collect()` called by the test itself. Revision probe (scratch, outside the repository): after one 5-token prefill with the code of step 1 and `gc.collect()`, `gc.get_objects()` held 0 `BonsaiDecoderLayer` or `HadamardQuantizedLinear` objects, and `vars(model)` held `hf_token`, `show_memory_util`, `profiling_mode`, `max_seq_len`, `model_local_path`, `config`, `weights`, `tokenizer`, none a module.
 - **A-4** On Metal, `mx.eval`, `mx.clear_cache` and the ops of the layers give the same results within the tolerances. Not run here; DAM-02 is the check.
 - **A-5** The real pack's forward is correct for its 64 layers. Not run; BMX-21 (CPU smoke) and DAM-02 (Mac comparison) decide. No test here reads the real pack.
 
@@ -85,7 +85,7 @@ The implementer works in the tree of `unit/BMX-14`, with `VENV="${AIRLLM_VENV:-$
 
 **Step 0. Baseline.** From `air_llm/`, run `T tests -rs` (the check command of `units/README.md`). Record passed, failed and skipped. The step 4 run must equal the baseline plus the nine new passes (section 5).
 
-**Step 1. `air_llm/airllm/bonsai_mlx/model.py`.** Replace the import block of BMX-13 with the block below (the BMX-13 imports are kept, in the same order, with the new ones inserted). Keep `__init__` exactly as it is. Add the four members after `__init__`, in this order: `make_cache`, `_report`, `forward`.
+**Step 1. `air_llm/airllm/bonsai_mlx/model.py`.** Replace the import block of BMX-13 with the block below (the BMX-13 imports are kept, in the same order, with the new ones inserted). Keep `__init__` exactly as it is. Add the three members after `__init__`, in this order: `make_cache`, `_report`, `forward`.
 
 ```python
 import warnings
@@ -186,7 +186,7 @@ All tests are `linux-local`: CPU backend, the tiny pack through the read-only fi
 | AC2 | `test_decode_step_equals_longer_prefill` | `1 passed` | Prefill of `[1..5]`, then `forward([[6]])` on that cache, against a new cache prefilled with `[1..6]`: equal argmax; `max|diff| <= 1e-3 * max|logit|` (P-3: 5.7e-6 against 6.8e-3) |
 | AC3 | `test_three_decode_steps_equal_prefill` | `1 passed` | Prefill of `[1..5]`, then single tokens 6, 7, 8 one call each, against a prefill of `[1..8]`: the same bar and equal argmax on the last logits (P-3: 9.1e-6 against 6.5e-3) |
 | AC4 | `test_component_load_order` | `1 passed` | `monkeypatch.setattr(model.weights, "load", recorder)`, where `recorder` appends the component and calls the original; one `forward([[1, 2, 3]])`; the list equals `["embed"] + [f"layers.{i}" for i in range(8)] + ["norm", "lm_head"]` |
-| AC5 | `test_no_module_survives` | `1 passed` | After `forward`, no value of `vars(model)` and of `vars(model.weights)` is an `nn.Module`; then `gc.collect()`; no object of `gc.get_objects()` is a `BonsaiDecoderLayer`. Added to the same test, as the same kind of check: no object is a `HadamardQuantizedEmbedding` or a `HadamardQuantizedLinear` (A-3) |
+| AC5 | `test_no_module_survives` | `1 passed` | After `forward`, no value of `vars(model)` and of `vars(model.weights)` is an `nn.Module`, and no such value that is a `list`, `tuple` or `dict` holds one (elements, and dict values) — the "or holds one" of the criterion; then `gc.collect()`; no object of `gc.get_objects()` is a `BonsaiDecoderLayer`. Added to the same test, as the same kind of check: no object is a `HadamardQuantizedEmbedding` or a `HadamardQuantizedLinear` (A-3). The class test is `issubclass(type(o), ...)`, not `isinstance(o, ...)`: `isinstance` reads `__class__` and, over `gc.get_objects()`, touches torch's deprecated lazy attributes (a `FutureWarning` seen in the revision probe) |
 | AC6 | `test_greedy_tokens_are_distinct` | `1 passed` | Prefill of `[[1, 2, 3]]`, the argmax of each step fed back, 8 tokens in total (the argmax of the prefill and 7 decode steps; OP-1); every logit array finite at each step; the 8 tokens pairwise different; none in `EOS_IDS`. P-4: `[101706, 113111, 86095, 133902, 136822, 12013, 218110, 108171]` |
 | AC7 | `test_invalid_inputs` | `1 passed` | `ValueError` for `mx.zeros((2, 3), dtype=mx.int32)`; for `mx.array([1, 2, 3])`; for `mx.zeros((1, 0), dtype=mx.int32)` (added, Scope step 1: `L >= 1`); for `L == 2` on a filled cache (prefill `[[1, 2]]`, then `[[3, 4]]`); and, added, for a position past the limit: a new cache with `cache.offset = 4096` (the tiny `max_position_embeddings`), then `forward(mx.array([[1]]), cache)` |
 | AC8 | the whole file, `time` of the command of step 3 | real time `< 120 s` | The implementer reports the measured time; A-2 |
@@ -197,10 +197,10 @@ Nine test functions (AC1 to AC7, X1, X2). The file has no skip: `-rs` must show 
 
 ## 6. Agreement with the downstream units and the shared files
 
-**6.1 Shared file `air_llm/airllm/bonsai_mlx/model.py`: BMX-13 (done), BMX-14 (this unit), BMX-15 (planned chain).** `blocked_by` fixes the order: BMX-15 is blocked by BMX-14, so BMX-14 merges first. The plan still checks that each change is correct without the other:
+**6.1 Shared file `air_llm/airllm/bonsai_mlx/model.py`: BMX-13 (done), BMX-14 (this unit), BMX-15 (not yet planned).** The README row calls this a chain and `blocked_by` fixes the order: BMX-15 is blocked by BMX-14, so BMX-15 is planned on a tree that already has this unit's `model.py`. The plan still checks both merge orders:
 
 - **BMX-14 without BMX-15.** Its tests never read `generation_defaults`, `generate_ids` or `generate`. BMX-14 only reads `self.config`, `self.weights`, `self.show_memory_util` and `self.model_local_path`, all set by BMX-13 (D8 to D11 of `plans/BMX-13.md`).
-- **BMX-15 after BMX-14.** BMX-15 (`units/BMX-15-generate-eos-stop.md`, Scope) adds the import of `load_generation_defaults` and `sample_next` to the import block, one statement `self.generation_defaults = load_generation_defaults(self.model_local_path, self.config.eos_token_id)` as the last statement of `__init__` (so it sits above this unit's `make_cache`), and `generate_ids` and `generate` after `forward`. Those additions use only `make_cache()` and `forward()` of this unit. Its import lines go after this unit's import block, so the two change sets touch different lines.
+- **BMX-15 after BMX-14.** BMX-15 (`units/BMX-15-generate-eos-stop.md`, Scope) adds the import of `load_generation_defaults` and `sample_next` to the import block, one statement `self.generation_defaults = load_generation_defaults(self.model_local_path, self.config.eos_token_id)` as the last statement of `__init__` (so it sits above this unit's `make_cache`), and `generate_ids` and `generate` after `forward`. Those additions use only `make_cache()` and `forward()` of this unit. Both units add lines to the import block; if the two were ever developed from the same base, a textual merge would meet there and keeps both sets of imports. No line of this unit is changed by BMX-15, and BMX-15's `__init__` statement and new methods sit outside the lines this unit adds.
 - **BMX-15 alone (if this unit is ever dropped).** Its statement needs only the BMX-13 attributes; its methods would need `forward`, so they are not correct without this unit. That is why the blocker is needed, not the file order.
 
 **6.2 Downstream consumers.**
@@ -214,14 +214,16 @@ Nine test functions (AC1 to AC7, X1, X2). The file has no skip: `-rs` must show 
 - **BMX-21** (real-pack smoke) runs `scripts/bonsai_check.py`, which calls `forward` through BMX-20. It is the first run of this code on the 27B pack and is opt-in.
 - **BMX-24** imports the names of `model.py` by identity. This unit adds members only and keeps the class name and the module.
 - **BMX-13's tests** (`test_bonsai_model_init.py`) are not affected: the constructor is unchanged, and AC7 of BMX-13 compares the parameters of `__init__` only.
-- **MXP-05** (planned) changes `air_llm/airllm/__init__.py` and two other files. No file in common.
+- **MXP-05** (done) changed `air_llm/airllm/__init__.py` and two other files. No file in common.
 - **LMX-06** (parallel) changes the Llama files only.
 
 **6.3 Shared fixture `air_llm/tests/conftest.py`.** Not changed here. BMX-02 (done) appended `tiny_pack_dir` with `seed=0`. BMX-14 would change that seed only if AC6 failed; P-4 shows it passes. If the implementer's run disagrees with P-4, the first candidate is seed 1 (P-4 passes). That change is one token in `conftest.py` (BMX-02, D12), and it is safe: BMX-02's nine tests pass for any seed (`plans/BMX-02.md`, section 6), BMX-04's assertions do not depend on the seed (`plans/BMX-04.md`, A-4), and BMX-10 and BMX-11 use their own seeds or assert no value. The implementer records the seed in `units/BMX-14-streaming-forward.md` if it changes.
 
 ## 7. Review parts
 
-One part (two files, one new). The reviewer checks: that `forward` follows section 4, step 1 in order (validation, embedding, the layers with `del` and `mx.clear_cache()`, the norm, the head, the offset); that no file besides the two of section 3 changed; that AC4 checks the order exactly; that AC5 checks both the `nn.Module` attributes and the garbage-collected objects; that AC6 counts 8 tokens with 7 decode steps; that no test is skipped; and that the grep of step 5 prints nothing.
+One part: the plan is small (one modified file, one new file), and every test needs both files.
+
+- **Part 1 — streaming forward and its tests.** Steps 0 to 6 (section 4). Tests: AC1 `test_prefill_logits`, AC2 `test_decode_step_equals_longer_prefill`, AC3 `test_three_decode_steps_equal_prefill`, AC4 `test_component_load_order`, AC5 `test_no_module_survives`, AC6 `test_greedy_tokens_are_distinct`, AC7 `test_invalid_inputs`, AC8 (the timed run of the whole file, step 3), X1 `test_make_cache_is_empty`, X2 `test_show_memory_util_prints_one_line_per_component`. The reviewer checks: that `forward` follows section 4, step 1 in order (validation, embedding, the layers with `del` and `mx.clear_cache()`, the norm, the head, the offset); that no file besides the two of section 3 changed; that AC4 checks the order exactly; that AC5 checks the attributes, the containers they hold, and the garbage-collected objects; that AC6 counts 8 tokens with 7 decode steps; that no test is skipped; and that the grep of step 5 prints nothing.
 
 ## 8. Open points
 
@@ -243,4 +245,4 @@ All are settled by the planner with the simplest option. None needs a person.
 
 Checked by reading, grep or probe: the unit, its blockers and its parallel units (C-1); the waves and the shared-file table (C-2); the module (C-3); the decisions file in its current state (C-4); the code of the blocks, loader, cache, hadamard, attention, GDN and `__init__` (C-5); the fixtures (C-6); the downstream units and the DAM units (C-7); the packed-module count of the pack (C-8); the cited lines of the Llama class, mlx-vlm and the docs (C-9); and the MLX functions (C-10). The probes P-1 to P-7 ran the forward of section 4 on the tiny pack and gave: the shapes and dtypes of criterion 1, the decode and three-step bars with wide margins (criteria 2 and 3), the 8 distinct non-EOS greedy tokens at seed 0 (criterion 6), the tuple evaluation, and the psutil import.
 
-Assumed, not run: that the implementer's code equals the probe's (A-1); the run time (A-2); that `del` frees the modules (A-3); Metal (A-4); and the real pack (A-5). Each of these has a criterion or a later unit that decides.
+Assumed, not run: that the implementer's code equals the probe's (A-1); the run time (A-2); that `del` frees the modules (A-3; the revision probe saw no survivor); Metal (A-4); and the real pack (A-5). Each of these has a criterion or a later unit that decides.
