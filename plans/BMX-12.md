@@ -5,8 +5,8 @@ unit: units/BMX-12-sampler-and-eos-defaults.md
 module: bonsai-mlx
 phase: phase:generation
 milestone: M4
-based_on: 8cb658d
-status: draft
+based_on: 3057b8d
+status: planned
 ---
 
 # BMX-12 — Plan: sampler and generation defaults
@@ -30,7 +30,7 @@ Eight findings come first. Section 8 records each open point and the choice made
 
 | # | Decision | Source | Status |
 |---|---|---|---|
-| D1 | Greedy is the default of `sample_next` (`temperature=0.0`). `do_sample` from `generation_config.json` is data only; no code in `sampling.py` uses it as a default. | OP1 (`plans/DECISIONS.md` line 25 to 27 and the OPEN entry, line 42); Navigator entry line 53; module "Cross-cutting decisions" (line 300); BMX-15 Decisions (OP1) | OPEN in DECISIONS, followed here |
+| D1 | Greedy is the default of `sample_next` (`temperature=0.0`). `do_sample` from `generation_config.json` is data only; no code in `sampling.py` uses it as a default. | OP1 (`plans/DECISIONS.md` line 25 and the OPEN entry, line 42; line 53 states the same behaviour); module I7 (line 258 to 271) and "Cross-cutting decisions" (line 300); BMX-15 Decisions (OP1) | OP1 is OPEN in DECISIONS; this plan neither settles it nor depends on its settlement (OP-M) |
 | D2 | Names, fields and signatures exactly as I7: `GenerationDefaults` (frozen dataclass with `eos_token_ids`, `do_sample`, `temperature`, `top_k`, `top_p`), `load_generation_defaults(pack_dir, config_eos_token_id=None)`, `sample_next(logits, *, temperature=0.0, top_k=0, top_p=1.0)`. | `modules/bonsai-mlx.md` lines 258 to 271 (I7); unit Scope | CHECKED (read) |
 | D3 | EOS: an existing `eos_token_id` (int or list) is kept in file order; otherwise start from `config_eos_token_id` and append 248046 when absent; otherwise `(248046,)`. | Unit Scope; reference `qwen3_5/config.py` line 8 (`QWEN_CHAT_EOS_TOKEN_ID = 248046`) and lines 23 to 43 | CHECKED (C-5); unit wins on the `None` case (OP-J) |
 | D4 | Sampler order: validate; `temperature == 0` gives `argmax`; otherwise divide in float32, then top-k, then top-p (Hugging Face order), then `mx.random.categorical`. | Unit Scope steps 1 to 5; unit Decisions (HF order) | CHECKED by probe P-2 |
@@ -47,7 +47,7 @@ Eight findings come first. Section 8 records each open point and the choice made
 
 - **C-1 Unit history.** `git log -- units/BMX-12-sampler-and-eos-defaults.md` gives e725026 (created), 26ba761 (`parallel_with` changed) and a2a4339 (`blocked_by` gained BMX-23; `parallel_with` now has LMX-03 and MTC-04 in place of LMX-01 and LMX-02; the `__init__.py` line of **Files** removed). `git show a2a4339` shows these three edits. No revision note in the body. Finding 1.
 - **C-2 Blockers.** `status: done` in `plans/BMX-23.md` (line 9) and `plans/MXP-01.md` (line 9). `air_llm/tests/conftest.py` loads the real `mlx.core` and `mlx.nn` in a `try` block at lines 9 to 14, which the tests need.
-- **C-3 Tree at 8cb658d.** `git status --short` is empty. `air_llm/airllm/bonsai_mlx/` has no `sampling.py`. `air_llm/tests/` has no `test_bonsai_sampling.py`. `__init__.py` maps the three names to `"sampling"` (lines 40 to 43, comment `# sampling.py (BMX-12)`).
+- **C-3 Tree at 3057b8d** (revision; the draft was written at 8cb658d, and the only commits since are BMX-11's code and docs, which add `block.py`, `cache.py` and `test_bonsai_block.py`). `air_llm/airllm/bonsai_mlx/` has no `sampling.py`. `air_llm/tests/` has no `test_bonsai_sampling.py`. `__init__.py` maps the three names to `"sampling"` (lines 40 to 43, comment `# sampling.py (BMX-12)`).
 - **C-4 The real pack's generation file.** `.models/Ternary-Bonsai-2.5-27B-mlx-2bit/generation_config.json` (178 bytes) was read: `bos_token_id` 248044, `do_sample` true, `eos_token_id` `[248046, 248044]`, `pad_token_id` 248044, `temperature` 1.0, `top_k` 20, `top_p` 0.95. This equals the unit's literal. `model.safetensors` (8.6 GB) was not opened; `ls -la` gave its size only.
 - **C-5 Reference.** `/Users/bbartolome/workspace/mlx-vlm/mlx_vlm/models/qwen3_5/config.py`: line 8 `QWEN_CHAT_EOS_TOKEN_ID = 248046`; lines 23 to 43 `resolve_qwen_eos_token_id`. An explicit argument is returned as given (lines 24 and 25). A text `eos_token_id` of `None` returns `None` (lines 32 and 33). A list is kept in order and 248046 is appended when absent (lines 35 to 43).
 - **C-6 The Llama class.** `air_llm/airllm/airllm_llama_mlx.py` lines 185 to 189: `sample(logits, temperature=0)` returns `argmax` at 0 and `categorical(logits * (1 / temperature))` otherwise; `top_k` and `top_p` are not used. Lines 290 to 302: `generate(self, x, temperature=0, max_new_tokens=None, **kwargs)` runs to `max_new_tokens` with no EOS test and returns the decoded string (line 302). This is the "greedy by default" the unit describes.
@@ -55,7 +55,7 @@ Eight findings come first. Section 8 records each open point and the choice made
 - **C-8 Downstream text.** BMX-15 (blocked by BMX-12 and BMX-14): Scope lines 20 to 30 (the `__init__` line, the EOS rule, the sampling defaults, `tok = int(sample_next(logits, ...).item())`); its tests at lines 49 to 58 (default EOS tuple, `do_sample is True`, `sample_next` called with `temperature=1.0, top_k=20, top_p=0.95`). BMX-20 line 40 takes the EOS set from `generation_defaults.eos_token_ids`. BMX-22 line 23 states greedy by default and the pack values for `do_sample=True`. DAM-02 compares greedy output. BMX-18 line 39 lists `tests/test_bonsai_sampling.py` in its closure.
 - **C-9 BMX-24.** `units/BMX-24-package-exports-resolve.md` line 28 (identity with `is`) and line 33 (for each submodule file that exists, `getattr(airllm.bonsai_mlx, name)` is `getattr(<submodule>, name)`). No plan for BMX-24 exists yet.
 - **C-10 Symmetry of `parallel_with`.** BMX-01, BMX-03, BMX-05, BMX-07 and BMX-09 each list BMX-12 (line 9). LMX-03 (line 9) and MTC-04 (line 9) list "Bonsai MLX sampler and generation defaults (BMX-12)". BMX-12 lists exactly these seven, which is wave 2 in `units/README.md` line 149. BMX-23 lists BMX-12 in `unblocks` (line 10); BMX-15 lists it in `blocked_by`.
-- **C-11 Other plans and units that could touch the same files.** `grep -rn` over `units/`, `modules/`, `plans/` and `air_llm/` for `sampling`, `sample_next`, `GenerationDefaults`, `generation_defaults`, `load_generation_defaults` and `generation_config` finds, besides BMX-12 and this module, only: BMX-01, BMX-02, BMX-05, BMX-13 (their plans and notes), BMX-15, BMX-17 (`PACK_FILES`, line 19), BMX-20, BMX-23 (the mapping), BMX-24 (its test file, `tests/test_bonsai_package_init.py`) and the fixtures. No unit other than BMX-12 creates or changes `sampling.py` or `test_bonsai_sampling.py`. The only plan with `status: planned` is `plans/BMX-11.md`; its revision at 8cb658d changes only its own plan, and its three files (`block.py`, `cache.py`, `test_bonsai_block.py`) do not overlap with this unit.
+- **C-11 Other plans and units that could touch the same files.** `grep -rn` over `units/`, `modules/`, `plans/` and `air_llm/` for `sampling`, `sample_next`, `GenerationDefaults`, `generation_defaults`, `load_generation_defaults` and `generation_config` finds, besides BMX-12 and this module, only: BMX-01, BMX-02, BMX-05, BMX-13 (their plans and notes), BMX-15, BMX-17 (`PACK_FILES`, line 19), BMX-20, BMX-23 (the mapping), BMX-24 (its test file, `tests/test_bonsai_package_init.py`) and the fixtures. No unit other than BMX-12 creates or changes `sampling.py` or `test_bonsai_sampling.py`. At 3057b8d no plan other than this one has `status: draft` or `status: planned` (BMX-11 is now done; its three files `block.py`, `cache.py`, `test_bonsai_block.py` do not overlap with this unit). No plan exists yet for any downstream unit (BMX-15, BMX-17, BMX-20, BMX-22, BMX-24, DAM-02). The table "Files that more than one unit changes" of `units/README.md` (lines 161 to 185) lists neither `sampling.py` nor `test_bonsai_sampling.py`, and states that `bonsai_mlx/__init__.py` is changed by BMX-23 only.
 - **C-12 The Linux venv (probe P-1).** `mlx` 0.32.5, device `cpu`, `metal` False. `mx.argmax(x, axis=-1)` and `mx.random.categorical(x)` on `(1, V)` both give shape `(1,)` and dtype `uint32`. A categorical draw from logits that are `-inf` except the maximum picked only the maximum in 200 draws. Sorting with `argsort(-x)` and un-sorting with `argsort(order)` gives a round-trip error of 0.0. Two runs of 20 categorical draws after `mx.random.seed(123)` are equal. `argsort` and `softmax` over `(1, 248320)` took 0.028 s. The exclusive cumulative sum of `(0.5, 0.3, 0.15, 0.05)` is `(0, 0.5, 0.8, 0.95)`. Run with `python -I` and `PYTHONDONTWRITEBYTECODE=1`, no file written under the repository.
 - **C-13 A scratch copy of the step 1 code (probe P-2).** The code of section 4, step 1 was written to a temporary directory under `/tmp`, and a probe script in the same directory ran with `python -I` against the criteria as written. The probe checked 21 items, and all returned True: the pack literal; the three fallback cases, the file `eos_token_id` 7 case and the empty-list case; the missing-file defaults; `do_sample is True` as a bool; greedy at `temperature=0`, `top_k=1` and the default call; the `(1,)` shape; top-k support; top-p support at 0.85 (subset form) and at 1e-6; seed reproducibility; the four `ValueError` cases with the default temperature for the top-p ones; and the large-vocabulary call (0.035 s). The directory was deleted. The repository was not touched.
 
@@ -78,10 +78,10 @@ Not changed: `air_llm/airllm/bonsai_mlx/__init__.py` (BMX-23 owns it and already
 
 ### 3.1 Files that other units touch, and both merge orders
 
-No unit other than BMX-12 changes `sampling.py` or `test_bonsai_sampling.py` (C-11). The shared points are these.
+No unit other than BMX-12 changes `sampling.py` or `test_bonsai_sampling.py` (C-11; they are not in the shared-file table of `units/README.md`). No other draft or planned plan exists. The shared points are these.
 
 - **`air_llm/airllm/bonsai_mlx/__init__.py`.** Owner BMX-23 (done). BMX-12 adds nothing. The three names resolve to `sampling` before and after `sampling.py` exists.
-- **`air_llm/tests/test_bonsai_package_init.py`.** BMX-24 appends one test (unit line 33; no plan yet). If BMX-12 merges first, BMX-24's identity check runs for the three names and passes, because D6 makes them module-level objects. If BMX-24 merges first, the check skips these names until `sampling.py` exists. The existing tests do not import the real `sampling` module: line 27 lists the names and lines 59 to 64 monkeypatch a fake `sampling` module. Both orders pass.
+- **`air_llm/tests/test_bonsai_package_init.py`.** BMX-24 appends one test (unit line 33; no plan yet). If BMX-12 merges first, BMX-24's identity check runs for the three names and passes, because D6 makes them module-level objects. If BMX-24 merges first, the check skips these names until `sampling.py` exists. The existing tests do not import the real `sampling` module: line 27 lists the names and lines 59 to 64 monkeypatch a fake `sampling` module into `sys.modules`. That test still passes once the real file exists, because `__getattr__` resolves through `importlib.import_module`, which returns the `sys.modules` entry, and never stores the name on the package (`__init__.py` lines 53 to 59). Both orders pass.
 - **`air_llm/airllm/bonsai_mlx/model.py`.** BMX-15 imports the names of I7 and sets `generation_defaults` (line 20 of its unit). BMX-15 is blocked by BMX-12, so the order is fixed. BMX-12 does not touch `model.py`.
 
 ## 4. Procedure
@@ -172,12 +172,12 @@ Rules for the file: it imports nothing of this package (D7); it has no `mx.compi
 
 1. `test_pack_generation_config(tmp_path)`: write the literal with `json.dumps` to `tmp_path / "generation_config.json"`; assert `load_generation_defaults(tmp_path) == GenerationDefaults(eos_token_ids=(248046, 248044), do_sample=True, temperature=1.0, top_k=20, top_p=0.95)`.
 2. `test_eos_fallback(tmp_path)`: an empty directory with `config_eos_token_id=248044` gives `(248044, 248046)`; with `None` gives `(248046,)`; with `None`, the other four fields equal `(False, 1.0, 0, 1.0)` (OP-A); a file with `{"eos_token_id": 7}` gives `(7,)`; a file with `{"eos_token_id": []}` and `config_eos_token_id=248044` gives `(248044, 248046)` (OP-C).
-3. `test_greedy`: `mx.random.seed(0)`, `x = mx.random.normal((1, 50))`; `sample_next(x, temperature=0)` equals `mx.argmax(x, axis=-1)`; `sample_next(x, temperature=1, top_k=1)` equals the argmax over 50 calls.
+3. `test_greedy`: `mx.random.seed(0)`, `x = mx.random.normal((1, 50))`; `sample_next(x, temperature=0)` has shape `(1,)` and its `.item()` equals `mx.argmax(x, axis=-1).item()`; `sample_next(x, temperature=1, top_k=1).item()` equals the same argmax in each of 50 calls.
 4. `test_top_k_support`: `mx.random.seed(0)`, `x = mx.random.normal((1, 50))`; `top5` is the set of the five largest indices; 300 draws with `temperature=1, top_k=5`; assert every draw is in `top5` and at least two different tokens occur.
 5. `test_top_p_support`: `p = mx.log(mx.array([[0.5, 0.3, 0.15, 0.05]]))`; `mx.random.seed(0)`; 300 draws with `temperature=1.0, top_p=0.85`; assert `set(draws) == {0, 1, 2}` (OP-D). Then 50 draws with `top_p=1e-6`; assert `set == {0}`.
 6. `test_seed_is_reproducible`: `mx.random.seed(123)`, 20 draws with `temperature=1.0, top_k=20, top_p=0.95` on a seeded `(1, 1000)` logit array; reseed with 123 and repeat; the two lists are equal.
 7. `test_invalid_arguments`: `pytest.raises(ValueError)` for `temperature=-1`; `top_k=-1`; `top_p=0` and `top_p=1.5`, each with the default temperature (OP-B).
-8. `test_large_vocab`: `mx.random.seed(0)`, `x = mx.random.normal((1, 248320))`; time `sample_next(x, temperature=1.0, top_k=20, top_p=0.95)` with `time.perf_counter`; assert `isinstance(int(r.item()), int)`, `0 <= value < 248320`, and the elapsed time `< 2.0`.
+8. `test_large_vocab`: `mx.random.seed(0)`, `x = mx.random.normal((1, 248320))`, then `mx.eval(x)` so the timer does not include building the input. Start `time.perf_counter()`, call `r = sample_next(x, temperature=1.0, top_k=20, top_p=0.95)` and `value = r.item()` **inside** the timed region (MLX is lazy: without `.item()` or `mx.eval` the call only builds the graph; measured on the planning host at revision: 0.0001 s for the call alone, 0.035 s with `.item()`). Assert `r.shape == (1,)`, `mx.issubdtype(r.dtype, mx.integer)`, `isinstance(value, int)`, `0 <= value < 248320`, and the elapsed time `< 2.0`.
 
 **Step 3. Run the new file.** From `air_llm/`: `T tests/test_bonsai_sampling.py -rs`. Expect `8 passed` and no skip line.
 
@@ -199,13 +199,13 @@ All eight carry the tag `linux-local`. None needs the pack, a fixture or the net
 | AC | Test (`T tests/test_bonsai_sampling.py::...`) | Expected | Notes |
 |---|---|---|---|
 | AC1 | `test_pack_generation_config` | `1 passed` | Literal of the unit; equality of the whole dataclass |
-| AC2 | `test_eos_fallback` | `1 passed` | Four fallback cases from the unit; the missing-file fields and the empty list are added (OP-A, OP-C) |
+| AC2 | `test_eos_fallback` | `1 passed` | The three cases of the unit (no file with 248044, no file with `None`, file with 7); the missing-file fields and the empty list are added (OP-A, OP-C) |
 | AC3 | `test_greedy` | `1 passed` | `temperature=0` and `top_k=1, temperature=1` both equal `argmax` |
 | AC4 | `test_top_k_support` | `1 passed` | 300 draws inside the top five; at least two distinct tokens |
 | AC5 | `test_top_p_support` | `1 passed` | Equality of the observed set with `{0, 1, 2}` (OP-D); `{0}` at `top_p=1e-6` |
 | AC6 | `test_seed_is_reproducible` | `1 passed` | Two runs of 20 draws after seed 123 |
 | AC7 | `test_invalid_arguments` | `1 passed` | Four `ValueError`s, with validation before the greedy branch (OP-B) |
-| AC8 | `test_large_vocab` | `1 passed` | Vocabulary 248320; measured 0.035 s in P-2, limit 2 s |
+| AC8 | `test_large_vocab` | `1 passed` | Vocabulary 248320; the timed region includes `.item()` (step 2, test 8); measured 0.035 s, limit 2 s |
 
 ## 6. Agreement with the downstream units and the shared files
 
@@ -233,7 +233,7 @@ All eight carry the tag `linux-local`. None needs the pack, a fixture or the net
 
 One part: the plan is two new files and one module.
 
-- **Part 1. Sampler, defaults and tests.** Steps 0 to 7 with the eight tests of AC1 to AC8. The reviewer checks that only the two files of section 3 changed; that `sampling.py` imports nothing of this package and no `mlx_vlm`; that `sample_next` validates before the greedy branch; that `load_generation_defaults` returns `bool`, `int`, `float` and a tuple; that the file's `do_sample` is never a default; that `test_top_p_support` asserts set equality; that no test reads the pack or the network; and that the three controls of step 5 fail as stated.
+- **Part 1. Sampler, defaults and tests.** Steps 0 to 7 (including the controls of step 5) with the eight tests of AC1 to AC8. The reviewer checks that only the two files of section 3 changed; that `sampling.py` imports nothing of this package and no `mlx_vlm`; that `sample_next` validates before the greedy branch; that `load_generation_defaults` returns `bool`, `int`, `float` and a tuple; that the file's `do_sample` is never a default; that `test_top_p_support` asserts set equality; that `test_large_vocab` evaluates the result inside the timed region; that no test reads the pack or the network; and that the three controls of step 5 fail as stated.
 
 ## 8. Open points
 
@@ -251,10 +251,10 @@ All are decided by the planner with the simplest option that keeps the criteria 
 - **OP-J. Reference difference for a missing text EOS.** The reference returns `None` (C-5, lines 32 and 33); the unit returns `(248046,)`. Decided: the unit governs. Reason: the unit states the rule, and BMX-15 needs a non-empty default.
 - **OP-K. Path type.** `pack_dir` may be a `str` or a `Path`; the loader wraps it in `Path`. Reason: BMX-15 passes `model_local_path`, which is a `Path` (I8).
 - **OP-L. No `linux-local (pack)` case.** The unit tags every criterion `linux-local`, so no test reads the real pack. The real file's content was checked by reading it (C-4). Reason: the criteria are as written; a pack test can be added later without changing the code.
-- **OP-M. OP1 stays OPEN.** This plan does not close it. If the owner later decides that the file's `do_sample` is a default, `sample_next`'s defaults and BMX-15's step 6 change; the loader's data contract (`do_sample` returned as read) does not.
+- **OP-M. OP1 stays OPEN.** This plan does not close it and does not depend on how it is closed. `sample_next` has no `do_sample` argument; its default `temperature=0.0` is fixed by I7 in `modules/bonsai-mlx.md`, and the loader returns the file's `do_sample` as data. Whether a caller-less `generate` samples is decided only in BMX-15 (its Scope step 6), which reads `generation_defaults.do_sample` or not. Any settlement of OP1 changes BMX-15 at most, not `sampling.py` or its tests.
 
 ## 9. Summary of checked and assumed
 
-Checked by reading, grep or probe: the unit and its one committed change (C-1); the blockers (C-2); the tree at 8cb658d (C-3); the real pack's generation file, read and not the weights (C-4); the reference EOS function (C-5); the Llama class's greedy sampler and `generate` (C-6); the docs (C-7); the downstream text of BMX-15, BMX-20, BMX-22, DAM-02 and BMX-18 (C-8); the BMX-24 identity test (C-9); the symmetry of `parallel_with` (C-10); the other plans and units that name the same symbols (C-11); the MLX behaviour the sampler relies on (C-12, probe P-1); and a scratch copy of the step 1 code against the criteria, 21 items, all true (C-13, probe P-2).
+Checked by reading, grep or probe: the unit and its one committed change (C-1); the blockers (C-2); the tree at 3057b8d (C-3); the real pack's generation file, read and not the weights (C-4); the reference EOS function (C-5); the Llama class's greedy sampler and `generate` (C-6); the docs (C-7); the downstream text of BMX-15, BMX-20, BMX-22, DAM-02 and BMX-18 (C-8); the BMX-24 identity test (C-9); the symmetry of `parallel_with` (C-10); the other plans and units that name the same symbols (C-11); the MLX behaviour the sampler relies on (C-12, probe P-1); and a scratch copy of the step 1 code against the criteria, 21 items, all true (C-13, probe P-2).
 
 Assumed or not run: the hand-derived inclusive-rule result (A-1); the `-inf` categorical behaviour for every seed and the cross-process seed behaviour (A-2, A-3); the boundary cases of section 8 (A-4); and the full-suite baseline (A-5).
