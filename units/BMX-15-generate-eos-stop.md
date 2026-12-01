@@ -43,19 +43,19 @@ Add to `AirLLMBonsaiMlx` in `air_llm/airllm/bonsai_mlx/model.py`:
 - The EOS tests use `swap_lm_head_rows` (BMX-02): with greedy tokens `s[0..7]` of the tiny pack (pairwise different and not EOS, proven by BMX-14), the pack `swap(tiny, s[3], 248046)` must give exactly `s[0..2]`.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_runs_to_max_new_tokens_without_eos` asserts `generate_ids([[1, 2, 3]], max_new_tokens=6, eos_token_id=[])` returns 6 ints, equal to feeding the argmax of `forward` back 6 times.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_stops_at_eos_248046` builds `swap_lm_head_rows(tiny, dst, s[3], 248046)` (with `s` from the test above) and asserts `generate_ids([[1, 2, 3]], max_new_tokens=8)` on it returns exactly `s[:3]`.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_stops_at_eos_248044` does the same with 248044 and `s[2]`, and asserts the result is `s[:2]`.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_default_eos_comes_from_generation_config` asserts `model.generation_defaults.eos_token_ids == (248046, 248044)` on the tiny pack.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_custom_eos` asserts `generate_ids(..., eos_token_id=s[1])` on the unswapped pack returns `s[:1]`.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_input_forms` asserts equal results for a nested list, a 1-D list, a NumPy `int64` array, an `mx.array`, and a torch tensor (`pytest.importorskip("torch")`).
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_invalid_inputs` asserts `ValueError` for a `(2, 3)` batch, an empty prompt, and `max_new_tokens=0`.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_ignored_kwargs_warn` asserts one `UserWarning` whose text contains `attention_mask` and `streamer` when both are passed.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_sampling_is_seeded` asserts two calls with `do_sample=True, seed=7, max_new_tokens=4, eos_token_id=[]` return equal lists, and that `mx.random.categorical` is not called when `do_sample` is False (patch `sample_next` to record its `temperature`: it is 0).
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_pack_do_sample_is_not_a_default` asserts `model.generation_defaults.do_sample is True` on the tiny pack and that a call without `do_sample` still passes `temperature=0` to `sample_next`.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_sampling_uses_pack_defaults` patches `sample_next` and asserts it is called with `temperature=1.0, top_k=20, top_p=0.95` when `do_sample=True`.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_generate_returns_text` asserts `generate([[1, 2, 3]], max_new_tokens=3)` returns a `str`.
-- [ ] `linux-local` `T tests/test_bonsai_generate.py::test_no_extra_forward` counts `forward` calls: 6 for `max_new_tokens=6` without EOS (1 prefill and 5 decode steps).
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_runs_to_max_new_tokens_without_eos` asserts `generate_ids([[1, 2, 3]], max_new_tokens=6, eos_token_id=[])` returns 6 ints, equal to feeding the argmax of `forward` back 6 times.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_stops_at_eos_248046` builds `swap_lm_head_rows(tiny, dst, s[3], 248046)` (with `s` from the test above) and asserts `generate_ids([[1, 2, 3]], max_new_tokens=8)` on it returns exactly `s[:3]`.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_stops_at_eos_248044` does the same with 248044 and `s[2]`, and asserts the result is `s[:2]`.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_default_eos_comes_from_generation_config` asserts `model.generation_defaults.eos_token_ids == (248046, 248044)` on the tiny pack.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_custom_eos` asserts `generate_ids(..., eos_token_id=s[1])` on the unswapped pack returns `s[:1]`.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_input_forms` asserts equal results for a nested list, a 1-D list, a NumPy `int64` array, an `mx.array`, and a torch tensor (`pytest.importorskip("torch")`).
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_invalid_inputs` asserts `ValueError` for a `(2, 3)` batch, an empty prompt, and `max_new_tokens=0`.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_ignored_kwargs_warn` asserts one `UserWarning` whose text contains `attention_mask` and `streamer` when both are passed.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_sampling_is_seeded` asserts two calls with `do_sample=True, seed=7, max_new_tokens=4, eos_token_id=[]` return equal lists, and that `mx.random.categorical` is not called when `do_sample` is False (patch `sample_next` to record its `temperature`: it is 0).
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_pack_do_sample_is_not_a_default` asserts `model.generation_defaults.do_sample is True` on the tiny pack and that a call without `do_sample` still passes `temperature=0` to `sample_next`.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_sampling_uses_pack_defaults` patches `sample_next` and asserts it is called with `temperature=1.0, top_k=20, top_p=0.95` when `do_sample=True`.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_generate_returns_text` asserts `generate([[1, 2, 3]], max_new_tokens=3)` returns a `str`.
+- [x] `linux-local` `T tests/test_bonsai_generate.py::test_no_extra_forward` counts `forward` calls: 6 for `max_new_tokens=6` without EOS (1 prefill and 5 decode steps).
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/model.py`
