@@ -36,6 +36,10 @@ setuptools.setup(
         'huggingface-hub',
         'scipy',
         'sentencepiece',
+        # MLX is the Apple silicon backend. Linux users install mlx[cpu] themselves.
+        'mlx>=0.32.4; sys_platform == "darwin" and platform_machine == "arm64"',
+        'psutil',
+        'numpy',
         # 'bitsandbytes' is optional (used only for --compression); we fall back gracefully when absent.
         # 'compressed-tensors' is optional too: only checkpoints stored in that format (Kimi K3's
         # MXFP4 weights) need it, and transformers raises a clear error naming it when it is missing.
