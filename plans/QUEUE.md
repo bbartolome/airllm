@@ -1,28 +1,28 @@
 # Queue of candidate units
 
-Written by the scout. Nothing is done yet: `plans/MXP-01.md` is `planned` and `plans/MXP-02.md` is `draft`, so no unit is `done`. Units with a plan file (MXP-01, MXP-02) are left out. DAM units (`deferred: true`) are left out.
+Written by the scout. Done so far: `MXP-01` (`plans/MXP-01.md` is `done`). `plans/MXP-02.md` is `planned`, so MXP-02 is not done. Units with a plan file (MXP-01, MXP-02) are left out. DAM units (`deferred: true`) are left out.
 
-First milestone not complete: **M1** (MXP-01 is planned, MXP-02 is draft, MXP-03 has no plan). M1 demo: the check command prints `0 failed` offline, gated by MXP-01 … MXP-03.
+First milestone not complete: **M1** (MXP-02 is planned, MXP-03 has no plan). M1 demo: the check command prints `0 failed` offline, gated by MXP-01 … MXP-03.
 
 Order: M1 first. Then M2 to M6 by the shortest dependency path to each demo (M2 gates BMX-04 and BMX-06; M3 gate BMX-11; M4 demo BMX-18), with M6 (LMX, independent) interleaved at its README wave positions. MXP-05 is an M5 unit, but it is a hard blocker of BMX-16 on the M4 path, so it is placed before BMX-16. M5 units follow M4. M7 (MTC) comes last, per `modules/mac-torch-compat.md` ("Ordering").
 
-"Available now" means every `blocked_by` unit is `done`. Nothing is done, so only units with an empty `blocked_by` are available.
+"Available now" means every `blocked_by` unit is `done`. Only MXP-01 is done, so the units whose only blocker is MXP-01 are available now.
 
 | # | Unit | Milestone | Available now | Reason |
 |---|---|---|---|---|
 | 1 | MXP-03 | M1 | yes | No blockers. M1 demo gate (offline `test_automodel`) |
 | 2 | LMX-07 | M6 | yes | No blockers. Wave 0, interleaved (no BMX dependency) |
-| 3 | BMX-23 | M2 | no | Blocked by MXP-01 (planned, not done). Owner of the package file; on the path to BMX-04 |
-| 4 | BMX-02 | M2 | no | Blocked by MXP-01. On the path to the M2 demo gate BMX-04 |
-| 5 | BMX-03 | M2 | no | Blocked by BMX-23, MXP-01. On the path to BMX-04 |
-| 6 | LMX-01 | M6 | no | Blocked by MXP-01. Wave 1 |
-| 7 | LMX-02 | M6 | no | Blocked by MXP-01. Wave 1 |
+| 3 | BMX-23 | M2 | yes | Blocked by MXP-01 (done). Owner of the package file; on the path to BMX-04 |
+| 4 | BMX-02 | M2 | yes | Blocked by MXP-01 (done). On the path to the M2 demo gate BMX-04 |
+| 5 | BMX-03 | M2 | no | Blocked by BMX-23 (not done). On the path to BMX-04 |
+| 6 | LMX-01 | M6 | yes | Blocked by MXP-01 (done). Wave 1 |
+| 7 | LMX-02 | M6 | yes | Blocked by MXP-01 (done). Wave 1 |
 | 8 | BMX-04 | M2 | no | Blocked by BMX-02, BMX-03. M2 demo gate (component loader) |
-| 9 | BMX-05 | M2 | no | Blocked by BMX-23, MXP-01. On the path to the M2 gate BMX-06 |
+| 9 | BMX-05 | M2 | no | Blocked by BMX-23 (not done). On the path to the M2 gate BMX-06 |
 | 10 | BMX-06 | M2 | no | Blocked by BMX-05. M2 demo gate (packed embedding) |
-| 11 | BMX-01 | M2 | no | Blocked by BMX-23, MXP-01. Foundations phase gate; needed by BMX-08, BMX-10, BMX-13 |
-| 12 | BMX-07 | M3 | no | Blocked by BMX-23, MXP-01. On the path to BMX-11 via BMX-08 |
-| 13 | BMX-09 | M3 | no | Blocked by BMX-23, MXP-01. On the path to BMX-11 via BMX-10 |
+| 11 | BMX-01 | M2 | no | Blocked by BMX-23 (not done). Foundations phase gate; needed by BMX-08, BMX-10, BMX-13 |
+| 12 | BMX-07 | M3 | no | Blocked by BMX-23 (not done). On the path to BMX-11 via BMX-08 |
+| 13 | BMX-09 | M3 | no | Blocked by BMX-23 (not done). On the path to BMX-11 via BMX-10 |
 | 14 | LMX-03 | M6 | no | Blocked by LMX-01, LMX-02. Wave 2 |
 | 15 | BMX-08 | M3 | no | Blocked by BMX-01, BMX-05, BMX-07. Needed by BMX-11 |
 | 16 | BMX-10 | M3 | no | Blocked by BMX-01, BMX-05, BMX-09. Needed by BMX-11 |
@@ -30,7 +30,7 @@ Order: M1 first. Then M2 to M6 by the shortest dependency path to each demo (M2 
 | 18 | BMX-11 | M3 | no | Blocked by BMX-04, BMX-08, BMX-10. M3 demo gate (layers) |
 | 19 | LMX-05 | M6 | no | Blocked by LMX-04. Wave 4 |
 | 20 | BMX-13 | M4 | no | Blocked by BMX-01, BMX-04. Critical path to BMX-18 |
-| 21 | BMX-12 | M4 | no | Blocked by BMX-23, MXP-01. Needed by BMX-15 |
+| 21 | BMX-12 | M4 | no | Blocked by BMX-23 (not done). Needed by BMX-15 |
 | 22 | BMX-14 | M4 | no | Blocked by BMX-06, BMX-11, BMX-13. Critical path to BMX-18 |
 | 23 | LMX-06 | M6 | no | Blocked by LMX-05. Wave 5. Needed by MTC-09 |
 | 24 | MXP-05 | M5 | yes | No blockers. Hard blocker of BMX-16 (M4 path), so placed here |
@@ -41,8 +41,8 @@ Order: M1 first. Then M2 to M6 by the shortest dependency path to each demo (M2 
 | 29 | LMX-08 | M6 | no | Blocked by LMX-07. Wave 6 |
 | 30 | MXP-04 | M5 | yes | No blockers. Packaging; needed by MXP-07 |
 | 31 | MXP-08 | M5 | yes | No blockers. Docs; needed by BMX-22 |
-| 32 | MXP-06 | M5 | no | Blocked by MXP-01, MXP-02, MXP-03. Linux CI workflow |
-| 33 | MXP-07 | M5 | no | Blocked by MXP-01 … MXP-04. macOS CI workflow |
+| 32 | MXP-06 | M5 | no | Blocked by MXP-02 (planned, not done), MXP-03. Linux CI workflow |
+| 33 | MXP-07 | M5 | no | Blocked by MXP-02 (planned, not done), MXP-03, MXP-04. macOS CI workflow |
 | 34 | BMX-19 | M5 | no | Blocked by BMX-14. Parity on the tiny pack |
 | 35 | BMX-20 | M5 | no | Blocked by BMX-15. Check script; needed by BMX-21 |
 | 36 | BMX-21 | M5 | no | Blocked by BMX-20. Opt-in CPU smoke |
