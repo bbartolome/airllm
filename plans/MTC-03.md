@@ -4,7 +4,7 @@ title: "Torch base class requires the safetensors persister"
 unit: units/MTC-03-base-class-requires-safetensors.md
 module: mac-torch-compat
 based_on: 8d8ea8c938a0686656b552ad53b1c7c03d38571b
-status: planned
+status: done
 ---
 
 # MTC-03 — Plan: base class requires safetensors
