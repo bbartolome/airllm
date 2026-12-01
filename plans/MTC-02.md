@@ -55,6 +55,7 @@ The checks ran in two copies outside the repository. `/tmp/mtc02-probe/tree` is 
 - **C-14** Readers of the text of `airllm/__init__.py` in `air_llm/tests/`: `test_bonsai_automodel.py` (lines 268 to 273, BMX-16), `test_platform_guard.py` (MXP-05), `test_qwen3_8_split.py` (line 111), `test_qwen38_flash_next_split.py` (line 183). `test_bonsai_package_init.py` reads `bonsai_mlx/__init__.py`, not this file. Only the last two need a change (C-9).
 - **C-15** Other units that name the files of this plan (grep of the `Files` sections of `units/*.md`). `air_llm/airllm/__init__.py` is named by MXP-05, BMX-16 and MTC-02 only. `air_llm/airllm/_exports.py` and `air_llm/tests/test_package_exports.py` are named by MTC-02 only (`units/README.md` line 183). The two split tests are named by no `Files` list; they appear only in criteria runs and notes (LMX-01, LMX-07, LMX-08, MTC-01, MXP-01).
 - **C-16** `scripts/apple_silicon_check.py` lines 225 to 236: on darwin the export check prints PASS only when `AirLLMBaseModel` is False, and otherwise WARN with the text "the base class is exported on macOS. The doc needs an update." DAM-01 (`units/DAM-01-apple-host-and-suite.md` line 34) says INFO and WARN do not change the exit status.
+- **C-18** Reviser re-run (copy `/tmp/mtc02-rev`, `git archive HEAD air_llm scripts .github` at `f39beea`, deleted afterwards; code blocks taken verbatim from this plan). (a) New test file against HEAD's `__init__.py`: 2 failed, 4 passed; `test_darwin_branch_imports_torch_classes` fails with `AttributeError: module 'airllm' has no attribute 'AirLLMBaseModel'` in the child (the stubbed darwin branch runs, so the failure is the missing export, not `_scproxy`/`psutil`), and `test_both_branches_call_the_export` fails. (b) With step 3: `tests/test_package_exports.py tests/test_bonsai_automodel.py tests/test_platform_guard.py` gives 24 passed (6 + 14 + 4); `diff` against HEAD shows 37 removed and 4 added lines. (c) Full offline suite with `scripts/` and `.github/` present, before step 4: 2 failed (exactly the two split tests of C-9), 279 passed, 10 skipped. (d) After step 4: `tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py tests/test_kimi_k3_split.py tests/test_package_exports.py` gives 36 passed in one run (the C-10 order case).
 - **C-17** The F rows of `docs/apple-silicon-limitations.md`: F1 (line 44; `__init__.py` lines 8 to 10 and `auto_model.py` lines 65 to 74 are cited), F9 (line 52; LoRA classes not exported on macOS; default `cuda:0`), F10 (line 53; `inference_example.py` line 1). The docs do not mention `AirLLMBaseModel` (grep).
 
 ### 2.2 Read from the units and docs, not run
@@ -71,7 +72,7 @@ The checks ran in two copies outside the repository. `/tmp/mtc02-probe/tree` is 
 - **A1** On a real Mac the four stub modules of R-1 are not needed, and they are harmless there: the child replaces the real modules (`_scproxy`, `psutil`, `ctypes.macholib`) only inside its own process. Not run on macOS.
 - **A2** On a real Mac the darwin branch imports the torch and LoRA classes (the unit's own assumption; DAM-10 step 1 proves it).
 - **A3** The stubs of R-1 are pinned to the versions in the venv (transformers 5.24.1, torch 2.15.0+cpu, psutil 7.2.2). Another version may need one more stub. The fix would be in the test file (O-1).
-- **A4** The fifteen copy-only failures of C-9 are absent in the repository, where `scripts/` and `.github/` exist. The full suite was not run in the repository, so this is assumed, not observed.
+- **A4** (now checked by C-18 (c)) The fifteen copy-only failures of C-9 disappear when `scripts/` and `.github/` are present: the reviser's copy with both directories had only the two split-test failures before step 4.
 
 ## 3. Files to change
 
@@ -335,7 +336,12 @@ Regression, not a criterion: `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests` m
 
 ## 7. Review parts
 
-One part; the plan is small. The reviewer checks: `_exports.py` has the three substitutions and the warning text; `__init__.py` equals section 4, step 3 (4 added and 37 removed lines against HEAD, C-12); the two split-test edits are the only changes in those files; the six tests of `test_package_exports.py` match section 5; mutations A and B fail as in C-8; the criteria commands give the counts of section 5.
+One part; the plan is small. Each step and each test is in exactly this part.
+
+**Part 1 (all of it).**
+- Steps: 1 (start state), 2 (`_exports.py`), 3 (`__init__.py`), 4 (the two split-test lines; subject to O-2), 5 (`test_package_exports.py`), 6 (criteria runs), 7 (mutations A and B), 8 (tree check), 9 (hand-over), 10 (host checks, outside the unit; nothing to review but that nothing was attempted).
+- Tests: AC1 `test_linux_exports_unchanged`, AC2 `test_export_function_fills_a_namespace`, AC3 `test_from_import_works`, AC4 `test_failing_optional_class_warns`, AC5 `test_darwin_branch_imports_torch_classes`, AC6 `test_both_branches_call_the_export`, AC7 `tests/test_bonsai_automodel.py tests/test_platform_guard.py`, and the regression run `T tests` (no `failed`).
+- The reviewer checks: `_exports.py` has the three substitutions and the warning text and tuple of HEAD; `__init__.py` equals step 3 (4 added and 37 removed lines against HEAD, C-12); the two split-test edits are the only changes in those files; the six tests match section 5; mutations A and B fail as in C-8; the criteria commands give the counts of section 5.
 
 ## 8. Agreement with the other units
 
@@ -364,6 +370,7 @@ One part; the plan is small. The reviewer checks: `_exports.py` has the three su
 
 - **O-1 (for the Navigator, optional).** R-1 chose option L, the literal order with four stubs. Option P (pre-import, no stubs) passes too (C-5) and is simpler, but it is against "before anything else". The stubs are tied to the venv's versions (A3). If the owner prefers P, the change is in the child string of `test_package_exports.py` only.
 - **O-2 (unit change, for the orchestrator or the unit reviser).** `units/MTC-02-export-torch-classes-on-macos.md` lists three files. Two more must be listed: `air_llm/tests/test_qwen3_8_split.py` and `air_llm/tests/test_qwen38_flash_next_split.py` (one line each, step 4). Without them the full suite has two failures (C-9). The unit's stale line numbers (C-2) and the `auto_model.py` line numbers (lines 77 and 78 are now 128 and 129) should be replaced by content anchors. The planner does not edit the unit.
+  - Reviser's finding: none of the allowed unit changes adds files. A split can only move scope the unit already has, and these two edits are not in MTC-02's Scope or Files; a new subunit owning them would be a Files growth by another name. The plan cannot avoid the edits honestly: the tests check the class name in the package's export text, which the unit's Scope moves to `_exports.py` (with the tuple fixed there by K2 and the Scope); putting the names back into `__init__.py` (for example in a comment) would only satisfy the text check. Without the edit, the full suite fails exactly these two tests (C-18 (c)). Referred to the Navigator. Until settled, step 4 and the two extra lines of step 8 stand as written.
 - **O-3 (for DAM-01).** `scripts/apple_silicon_check.py` (lines 225 to 236) expects `AirLLMBaseModel` to be absent on darwin. After MTC-02 the check prints WARN ("the base class is exported on macOS. The doc needs an update."). The exit status is unchanged (DAM-01 line 34). Either the DAM-01 step is changed to expect the present name, or the WARN stays. Not decided here; outside this unit's Files.
 - **O-4 (note).** The unit's criterion 1 says "asserts that `airllm` has ..."; the test runs that check in a subprocess (R-3). This is how the criterion is implemented, not a change to what it asserts.
 
