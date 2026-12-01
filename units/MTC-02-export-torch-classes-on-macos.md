@@ -48,3 +48,7 @@ On macOS the package exports only `AirLLMLlamaMlx` and `AutoModel` (`air_llm/air
 - `air_llm/airllm/_exports.py` (new)
 - `air_llm/airllm/__init__.py`
 - `air_llm/tests/test_package_exports.py` (new)
+- `air_llm/tests/test_qwen3_8_split.py`
+- `air_llm/tests/test_qwen38_flash_next_split.py`
+
+Added by Navigator decision on 2026-12-01 (one line each: the test also searches the text of _exports.py; assertions unchanged). See plans/DECISIONS.md, MTC-02.
