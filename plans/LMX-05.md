@@ -5,12 +5,12 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 6855574
-status: draft
+status: planned
 ---
 
 # LMX-05 — Plan: mask dtype, 1-D input, max_new_tokens default
 
-This plan implements `units/LMX-05-generate-input-handling.md`. It changes three files: `air_llm/airllm/airllm_llama_mlx.py` (one import, `_coerce_to_mlx_array`, the head of `generate`, one line moved in `model_generate`), `air_llm/tests/test_mlx_llama_generate.py` (one test replaced in place, five tests and three helpers appended) and `air_llm/tests/test_mlx_input_types.py` (one test added to the class). No other file changes. The plan is `linux-local` only. Its blocker LMX-04 is done (`plans/LMX-04.md`, `status: done`), and the tree is clean at planning time.
+This plan implements `units/LMX-05-generate-input-handling.md`. It changes three files: `air_llm/airllm/airllm_llama_mlx.py` (one import, `_coerce_to_mlx_array`, the head of `generate`, one line moved in `model_generate`), `air_llm/tests/test_mlx_llama_generate.py` (one test replaced in place, four tests and three helpers appended) and `air_llm/tests/test_mlx_input_types.py` (one test added to the class). No other file changes. The plan is `linux-local` only. Its blocker LMX-04 is done (`plans/LMX-04.md`, `status: done`), and the tree is clean at planning time.
 
 Main findings:
 
@@ -28,7 +28,7 @@ Main findings:
 | D4 | The default is `max_new_tokens=20`. It is the value the README quick start passes. | Unit LMX-05, Decisions bullet 2; `README.md` line 134 (CHECKED, `max_new_tokens=20,`) |
 | D5 | The check is `isinstance(v, numbers.Integral) and not isinstance(v, bool) and v >= 1`, with the message wording of the Bonsai class. A numpy integer is accepted; `True`, `0`, `-1`, `None`, `2.5` and `"3"` are refused. | Unit LMX-05, Scope L11 ("a value that is not an int >= 1"); `air_llm/airllm/bonsai_mlx/model.py` lines 121 to 123 (read, the same rule in the other class) |
 | D6 | The check runs first in `generate`, before any coercion and before the loop. `model_generate` is a generator (`def` on line 378, first `yield` on line 473), so no persister call runs before the first `next()`. The `ValueError` therefore comes before any shard is read. | Unit LMX-05, AC 6 ("no shard was read"); reading of `airllm_llama_mlx.py` lines 364 to 378 and 473 |
-| D7 | Batch size above 1 gets a one-line guard in `generate`, after the coercion: `if x.shape[0] != 1: raise ValueError`. The unit allows it "only if that costs one line in generate", and it does. Without it, batch 2 runs the whole prefill and the first decode and fails only at `t.item()` in the final decode step. | Unit LMX-05, Out of scope bullet 1; planner choice (the simpler option that the unit allows) |
+| D7 | Batch size above 1 gets no guard and no test. The unit allows a `ValueError` "only if that costs one line in `generate`, otherwise nothing". A guard is an `if` plus a `raise`, two lines in this file's style, so the plan takes "otherwise nothing". Batch 2 still fails as today (at `t.item()`, a `ValueError` from mlx, after the decode). | Unit LMX-05, Out of scope bullet 1; reviser correction (the draft added a two-line guard and an extra test) |
 | D8 | The one-dimensional test compares the generated text (as AC 3 says) and also the token ids and the shape of `x` that reach `model_generate`. | Unit LMX-05, AC 3; `plans/LMX-01.md`, D10 and its downstream note on LMX-05 (line 188) |
 | D9 | The mask and residual tests wrap `TransformerBlock.__call__` on the class with `monkeypatch`. The wrapper records the dtype of `x`, the dtype of the mask, the dtype of the cache keys, and whether the output is finite. The cache check implements the expectation of DAM-06 step 1 on Linux. | Unit LMX-05, Decisions bullet 4 (the wrapper); `units/DAM-06-llama-section-10-points.md` line 20 ("expected after LMX-05: both float16"); probe C-8 (the wrapper records the values) |
 | D10 | `test_missing_max_new_tokens_raises_today` is replaced in place by `test_default_max_new_tokens`, by name, as LMX-01 planned. | `plans/LMX-01.md`, D8; `units/README.md` line 180 |
@@ -55,16 +55,16 @@ Main findings:
 - **C-11 Bonsai validation, read.** `air_llm/airllm/bonsai_mlx/model.py` lines 121 to 123: `numbers.Integral`, `bool` refused, `>= 1`, message `max_new_tokens must be an int >= 1, found {max_new_tokens!r}`. The rule of D5 is the same.
 - **C-12 Quick start, read.** `README.md` lines 134 to 139: `max_new_tokens=20,` in the example.
 - **C-13 Downstream units, read.** `units/LMX-06-constructor-checks-cleanup.md` in full (constructor, `sentencepiece` import, `_layer_weights` at the two `['layers']` sites, its Demo on line 43 asks for "a 1-D prompt and without `max_new_tokens`"). `units/MTC-09-mlx-llama-requires-mlx-persister.md` in full (one `require("mlx")` in the constructor, before the split). `units/DAM-06-llama-section-10-points.md` lines 1 to 30 (step 1: cache dtypes, "expected after LMX-05: both float16"). `parallel_with` lines of BMX-11, BMX-13 and BMX-24 (read by grep, D15).
-- **C-14 Other plans.** `plans/*.md` with a status other than `done`: only `plans/BMX-22.md` (`blocked`), which names none of the three files (grep). No draft or planned plan of another unit changes them. The plans of LMX-01 (D8 line 27, D10 line 29, the note on LMX-05 at line 188), LMX-02 (line 221), LMX-03 (line 303), LMX-04 (section 7, line 182) and MXP-08 (line 205) were read for what they say about LMX-05. `plans/MXP-01.md` (D9 and D10, line 260) names LMX-05 for `test_mlx_input_types.py`.
+- **C-14 Other plans.** `plans/*.md` with a status other than `done`: `plans/BMX-22.md` (`status: planned` at review time; its Files are `README.md` and `air_llm/tests/test_bonsai_readme_example.py`, none of the three files) and this plan. No draft or planned plan of another unit changes them. The plans of LMX-01 (D8 line 27, D10 line 29, the note on LMX-05 at line 188), LMX-02 (line 221), LMX-03 (line 303), LMX-04 (section 7, line 182) and MXP-08 (line 205) were read for what they say about LMX-05. `plans/MXP-01.md` (D9 and D10, line 260) names LMX-05 for `test_mlx_input_types.py`.
 - **C-15 Tree.** HEAD `6855574`; `git status --short` is empty at planning time.
 
 ### 2.2 Assumed (not run)
 
-- **A-1** The implementer's run gives the red states of section 5 for AC 3, AC 4, AC 5 (the default case), AC 6 and the batch test. Only the mask and residual failures were probed (C-8), and the others are read from the code (the `IndexError` at line 383, the `TypeError` at line 371 that the existing test pins, and the `.item()` failure of batch 2).
-- **A-2** `mx.isfinite` exists in mlx 0.32.5 (used by the residual test). Not probed.
+- **A-1** The implementer's run gives the red states of section 5 for AC 3, AC 4, AC 5 (the default case) and AC 6. Only the mask and residual failures were probed (C-8), and the others are read from the code (the `IndexError` at line 383 and the `TypeError` at line 371 that the existing test pins).
+- **A-2** (checked by the reviser, venv, `python -I` in `/tmp`) `mx.isfinite` exists. The float16 causal mask holds `-inf` above the diagonal (`isfinite(mask).all()` is `False`), so the finiteness check is applied to the layer outputs only, as written; the diagonal keeps every softmax row finite.
 - **A-3** The whole-suite counts of Step 0 are not known to the planner. Step 0 records them.
-- **A-4** `numbers.Integral` accepts numpy integers (numpy registers them). Not probed.
-- **A-5** The batch-2 input fails only at `t.item()` after the full decode. Read from the code, not run.
+- **A-4** (checked by the reviser) `isinstance(np.int64(3), numbers.Integral)` is `True`.
+- **A-5** Removed (the batch guard and its test were dropped, D7). The reviser checked that `.item()` on a two-element mlx array raises `ValueError`.
 
 ## 3. Files to change
 
@@ -73,12 +73,12 @@ Exactly three files. The implementer changes no other file. The orchestrator com
 1. `air_llm/airllm/airllm_llama_mlx.py` (changed, four places):
    - (a) `import numbers` after `import math` (line 7).
    - (b) `_coerce_to_mlx_array` (lines 266 to 279) gets the body of step 2 (b).
-   - (c) The head of `generate` (lines 364 to 366) gets the default, the check and the batch guard. The loop and the `return` are unchanged.
+   - (c) The head of `generate` (lines 364 to 366) gets the default and the check. The loop and the `return` are unchanged.
    - (d) In `model_generate`, the line `mask = mask.astype(self.tok_embeddings.weight.dtype)` (line 391) is deleted and re-inserted after `self.tok_embeddings.update(update_weights['tok_embeddings'])` (line 397).
    - Not changed: the mask creation (line 383), the constructor (lines 307 to 339), the `['layers']` sites (lines 422 and 512), `TransformerBlock`, `Attention`, `FeedForward`, `RMSNorm`, `sample`.
 2. `air_llm/tests/test_mlx_llama_generate.py` (changed):
    - (a) In place, lines 70 to 74: `test_missing_max_new_tokens_raises_today` is replaced by `test_default_max_new_tokens` (step 1).
-   - (b) Appended after line 240: three helpers `_counted_loads`, `_recorded_generate` and `_prefill_records`, and five tests `test_mask_has_weight_dtype`, `test_residual_stream_stays_float16`, `test_one_dimensional_input`, `test_invalid_max_new_tokens`, `test_batch_above_one_raises`.
+   - (b) Appended after line 240: three helpers `_counted_loads`, `_recorded_generate` and `_prefill_records`, and four tests `test_mask_has_weight_dtype`, `test_residual_stream_stays_float16`, `test_one_dimensional_input`, `test_invalid_max_new_tokens`.
    - The file's top lines (imports, `PROMPT`, `SPLIT_FILES`, `LLAMA3_SCALING`, `tiny_dir`, `_ids`, the LMX-03 and LMX-04 helpers) are not changed.
 3. `air_llm/tests/test_mlx_input_types.py` (changed): one method `test_rank_one_gets_batch_axis_and_other_ranks_raise` added to `TestMlxInputTypes`, after `test_python_sequence_is_converted` (lines 38 to 46) and before `if __name__` (line 49). The skip condition of MXP-01 is not changed.
 
@@ -186,15 +186,6 @@ def test_invalid_max_new_tokens(tiny_dir, monkeypatch):
         with pytest.raises(ValueError):
             model.generate(PROMPT, max_new_tokens=bad)
     assert loads == []
-
-
-def test_batch_above_one_raises(tiny_dir, monkeypatch):
-    # Batch size 1 only (unit Out of scope): the ValueError comes before any shard is read
-    model = AirLLMLlamaMlx(str(tiny_dir))
-    loads = _counted_loads(monkeypatch)
-    with pytest.raises(ValueError):
-        model.generate(np.array([[1, 3, 4], [1, 3, 4]]), max_new_tokens=2)
-    assert loads == []
 ```
 
 (c) Add to `test_mlx_input_types.py`, in `TestMlxInputTypes`, after `test_python_sequence_is_converted`:
@@ -250,8 +241,6 @@ def _coerce_to_mlx_array(x):
                 or max_new_tokens < 1):
             raise ValueError(f"max_new_tokens must be an int >= 1, found {max_new_tokens!r}")
         x = _coerce_to_mlx_array(x)
-        if x.shape[0] != 1:
-            raise ValueError(f"batch size must be 1, found {x.shape[0]}")
         tokens = []
 ```
 
@@ -264,11 +253,11 @@ def _coerce_to_mlx_array(x):
 
 The creation `mask = nn.MultiHeadAttention.create_additive_causal_mask(x.shape[1])` (line 383) and the comment lines around it stay.
 
-**Step 3. Green.** From `air_llm/`: `T tests/test_mlx_llama_generate.py` gives `21 passed`; `T tests/test_mlx_input_types.py` gives `4 passed`; `T tests/test_mlx_rope_theta.py --noconftest` and `T tests/test_mlx_rope_theta.py` each give `14 passed`. No skip.
+**Step 3. Green.** From `air_llm/`: `T tests/test_mlx_llama_generate.py` gives `20 passed`; `T tests/test_mlx_input_types.py` gives `4 passed`; `T tests/test_mlx_rope_theta.py --noconftest` and `T tests/test_mlx_rope_theta.py` each give `14 passed`. No skip.
 
-**Step 4. Regression.** `T tests --deselect tests/test_automodel.py` gives the Step 0 result plus 6 new passing tests: 5 appended to the generate file and 1 added to the input file. The generate file goes from 16 tests to 21 (one replaced in place, five appended). No new failure.
+**Step 4. Regression.** `T tests --deselect tests/test_automodel.py` gives the Step 0 result plus 5 new passing tests: 4 appended to the generate file and 1 added to the input file. The generate file goes from 16 tests to 20 (one replaced in place, four appended). No new failure.
 
-**Step 5. Mutation (optional, as LMX-03 and LMX-04 did).** Put the cast back before the update: `test_mask_has_weight_dtype` and `test_residual_stream_stays_float16` fail. Remove the `mx.expand_dims` line: `test_one_dimensional_input` and `test_rank_one_gets_batch_axis_and_other_ranks_raise` fail. Remove the batch guard: `test_batch_above_one_raises` fails. Revert each.
+**Step 5. Mutation (optional, as LMX-03 and LMX-04 did).** Put the cast back before the update: `test_mask_has_weight_dtype` and `test_residual_stream_stays_float16` fail. Remove the `mx.expand_dims` line: `test_one_dimensional_input` and `test_rank_one_gets_batch_axis_and_other_ranks_raise` fail. Revert each.
 
 **Step 6. Tree.** `git status --short` lists exactly these three lines, and nothing else from this unit:
 
@@ -282,7 +271,7 @@ No `__pycache__` or `.pytest_cache` may appear (`PYTHONDONTWRITEBYTECODE=1` and 
 
 ## 5. One test for each acceptance criterion
 
-All tests are `linux-local`. Counts: `test_mlx_llama_generate.py` has 16 tests before this unit and 21 after; `test_mlx_input_types.py` has 3 and 4; `test_mlx_rope_theta.py` has 14 and 14.
+All tests are `linux-local`. Counts: `test_mlx_llama_generate.py` has 16 tests before this unit and 20 after; `test_mlx_input_types.py` has 3 and 4; `test_mlx_rope_theta.py` has 14 and 14.
 
 | AC | Test | Before Step 2 | After Step 2 |
 |---|---|---|---|
@@ -293,7 +282,6 @@ All tests are `linux-local`. Counts: `test_mlx_llama_generate.py` has 16 tests b
 | 5 | `T tests/test_mlx_llama_generate.py::test_default_max_new_tokens` | fails: `TypeError` at `len(tokens) >= None`, the behaviour that the existing `test_missing_max_new_tokens_raises_today` pins and that passes at baseline (C-7) | passes: a `str`, and 20 tokens |
 | 6 | `::test_invalid_max_new_tokens` | fails: `0` returns a `str` and `None` raises `TypeError`; loads are counted (read) | passes: `ValueError` for each bad value, no load |
 | 7 | `T tests/test_mlx_rope_theta.py --noconftest` | 14 passed (C-7) | 14 passed |
-| extra | `::test_batch_above_one_raises` (D7) | fails: the batch runs and loads shards before the `.item()` error (read) | passes: `ValueError`, no load |
 
 ## 6. Review parts
 
@@ -301,9 +289,9 @@ The plan is small, so it has one part.
 
 **Part 1: input handling, mask dtype and the default.**
 - Steps: Step 0 (baseline), Step 1 (tests and red run), Step 2 (code), Step 3 (green), Step 4 (regression), Step 5 (mutation, optional), Step 6 (tree).
-- Tests: AC 1 to AC 7 of section 5 and the batch test.
+- Tests: AC 1 to AC 7 of section 5 (seven tests, one per criterion).
 - The reviewer checks:
-  - The diff of `airllm_llama_mlx.py` has four hunks: the import, `_coerce_to_mlx_array`, the head of `generate`, and the moved cast. The mask creation line (383) and the `['layers']` lines (422 and 512) do not change.
+  - The diff of `airllm_llama_mlx.py` has four hunks: the import, `_coerce_to_mlx_array`, the head of `generate` (default and check only, no batch guard), and the moved cast. The mask creation line (383) and the `['layers']` lines (422 and 512) do not change.
   - The cast now comes after `self.tok_embeddings.update(...)` and before the first use of `mask`.
   - The validation of `max_new_tokens` runs before `_coerce_to_mlx_array` and before the loop, so no load happens on a bad value.
   - The two test files only gain lines, except the replacement at lines 70 to 74 (one function).
