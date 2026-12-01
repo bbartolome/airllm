@@ -5,12 +5,12 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 1653bcb
-status: draft
+status: planned
 ---
 
 # LMX-03 — Plan: llama3 rope_scaling
 
-This plan implements `units/LMX-03-llama3-rope-scaling.md`. It changes three files: `air_llm/airllm/airllm_llama_mlx.py` (the scaling dict, the frequency function, one line in `get_model_args_from_config`, and the RoPE branch of `Attention.__init__`), `air_llm/tests/test_mlx_rope_theta.py` (six tests) and `air_llm/tests/test_mlx_llama_generate.py` (five tests). No other file changes. The plan is `linux-local` only. Both blockers are done: `plans/LMX-01.md` and `plans/LMX-02.md` are `status: done`.
+This plan implements `units/LMX-03-llama3-rope-scaling.md`. It changes three files: `air_llm/airllm/airllm_llama_mlx.py` (the scaling dict, the frequency function, one line in `get_model_args_from_config`, and the RoPE branch of `Attention.__init__`), `air_llm/tests/test_mlx_rope_theta.py` (five tests) and `air_llm/tests/test_mlx_llama_generate.py` (six tests). No other file changes. The plan is `linux-local` only. Both blockers are done: `plans/LMX-01.md` and `plans/LMX-02.md` are `status: done`.
 
 The main finding behind the plan: on transformers 5.24.1 `config.rope_scaling` is a property that returns `config.rope_parameters`, so it is always a dict. A plain checkpoint gives `{"rope_type": "default", "rope_theta": ...}`, not `None` (probe P-2). Copying "`config.rope_scaling` when present", as the unit's Scope literally says, would therefore copy a dict for every checkpoint. This plan copies only a dict whose `rope_type` is `llama3` (decision D14, open point OP-2).
 
@@ -32,7 +32,7 @@ The main finding behind the plan: on transformers 5.24.1 `config.rope_scaling` i
 | D12 | Test environment `linux-local`: the venv `$HOME/.venvs/airllm-bonsai`, mlx 0.32.5 with `mlx[cpu]`, transformers 5.24.1. Command T as in `units/README.md` line 98. | `units/README.md` lines 82 to 98 and V13 |
 | D13 | `plans/DECISIONS.md` has no entry that names LMX-03 (searched). The entries that touch this module are OP2 (lines 8 and 9, module stays, no BMX unit depends on an LMX unit) and S2 (lines 10 and 11, the 10000 fallback is kept with a warning, which LMX-02 implements). The "Unit changes" section (line 36) records nothing for this unit. | `plans/DECISIONS.md` (read in full) |
 | D14 | **Planner choice.** `get_model_args_from_config` copies the scaling dict only when its `rope_type` is `llama3`. A dict whose `rope_type` is `default`, or absent, gives `None`. A dict with another `rope_type` gives `None` and one `UserWarning`. Reason: on transformers 5.x the dict is always present (P-2), so this is the only reading that makes the unit's AC 2 ("`None` for one that does not [set rope_scaling]") hold for a real `LlamaConfig`. The constructor branch is the same in either reading, because it acts only on `llama3`. | Probe P-2; unit LMX-03 AC 2; LMX-01 plan section 7 and LMX-02 plan section 7 (both ask that LMX-03 branch on `rope_type`, not on presence) |
-| D15 | **Planner choice.** The `UserWarning` for an unsupported `rope_type` is emitted in `get_model_args_from_config` (through the helper `_rope_scaling_from_config`), not in `Attention`. `Attention` is silent. Reason: the config is read only there, and the test then runs on the mock path without `mlx`. The unit's bullet does not name a place. | Unit LMX-03, Scope bullet 4; decision D6 |
+| D15 | **Planner choice.** The `UserWarning` for an unsupported `rope_type` is emitted in `get_model_args_from_config` (through the helper `_rope_scaling_from_config`), not in `Attention`. `Attention` is silent. Reason: the config is read only there, so the warning is given once per model load, not once per layer (`Attention` is built for every layer in `model_generate`). The unit's bullet does not name a place. The AC 6 test is in `test_mlx_llama_generate.py`, because the unit's AC 6 starts with `::` after AC 5, which names that file (the `::` convention of the units: it continues the last named file, as in LMX-01 and LMX-02). It calls `get_model_args_from_config` on a `SimpleNamespace` config, so it needs no checkpoint. | Unit LMX-03, Scope bullet 4 and AC 3 to AC 6; decision D6 |
 | D16 | **Planner choice.** When the dict has no `original_max_position_embeddings`, the helper copies `config.max_position_embeddings` into the copy (not into the config). transformers does the same with `setdefault` (`modeling_rope_utils.py` line 843, read; probe P-2 shows 256 filled for a 256 maximum). The helper reads the attribute with `getattr`, because the test double `_base_config` has no `max_position_embeddings` attribute. | `modeling_rope_utils.py` line 843; probe P-2; `air_llm/tests/test_mlx_rope_theta.py` lines 57 to 68 |
 | D17 | **Planner choice.** The `type` key is read as a fallback for `rope_type` (transformers 4.x dict layout). It is not tested (see OP-4). | Assumed, A-2 |
 | D18 | **Planner choice.** The tiny checkpoint of AC 5 uses `original_max_position_embeddings` 128, not 8192, which is above its `max_position_embeddings` of 256 and makes transformers log a message. With head dimension 16 and base 10000, 128 gives all three regimes: pairs 0 and 1 are unchanged, pair 2 is interpolated, pairs 3 to 7 are divided by 8. This answers the open point of `plans/LMX-01.md` section 8 (OP-a and section 7). | Probe P-1 style arithmetic on the formula (D1); `plans/LMX-01.md` section 7 (the tiny `max_position_embeddings` 256 note) |
@@ -85,11 +85,11 @@ Exactly three files. The implementer changes no other file. The orchestrator com
    - Not changed: `sanitize_config`, the LMX-02 block (lines 68 to 81), the other fields of `ModelArgs`, `RMSNorm`, `TransformerBlock`, `AirLLMLlamaMlx`, `model_generate`.
 2. `air_llm/tests/test_mlx_rope_theta.py` (changed):
    - (a) one module-level constant `LLAMA3_SCALING`, between `_base_config` (ends line 68) and the class (line 71);
-   - (b) six new methods appended to `TestMlxRopeTheta` after `test_no_warning_when_present` (line 123), before the blank lines and `if __name__`.
+   - (b) five new methods appended to `TestMlxRopeTheta` after `test_no_warning_when_present` (line 123), before the blank lines and `if __name__`.
    - The eight existing tests are not changed.
 3. `air_llm/tests/test_mlx_llama_generate.py` (changed):
    - (a) one module-level constant `LLAMA3_SCALING` (the same value as in item 2, which the file does not import from the other test module), after `SPLIT_FILES` (line 23);
-   - (b) two helpers `_llama3_args` and `_numpy_rope`, and five new test functions, appended after `test_persister_patch_is_undone` (line 80).
+   - (b) two helpers `_llama3_args` and `_numpy_rope`, and six new test functions, appended after `test_persister_patch_is_undone` (line 80).
    - The six LMX-01 tests are not changed.
 
 Not changed: `air_llm/tests/mlx_llama_fixtures.py`, `plans/DECISIONS.md`, `units/`, `modules/`, `docs/`, `README.md`. This plan file is committed by the orchestrator.
@@ -114,7 +114,6 @@ Methods (each imports the product name it needs inside its body, D20):
 - `test_llama3_inv_freqs_match_transformers` (AC 1). Import `llama3_rope_inv_freqs`. Inside `try:` import `LlamaConfig` from `transformers` and `_compute_llama3_parameters` from `transformers.modeling_rope_utils`; on `ImportError`, `self.skipTest` with the message. Build `LlamaConfig(hidden_size=4096, num_attention_heads=32, max_position_embeddings=131072, rope_parameters={**LLAMA3_SCALING, "rope_theta": 500000.0})`. Then `ref, _ = _compute_llama3_parameters(cfg)`; `ref = ref.double().tolist()`; `ours = llama3_rope_inv_freqs(128, 500000.0, LLAMA3_SCALING)`; assert `max(abs(a - b) / abs(b) for a, b in zip(ours, ref)) <= 1e-6`. Also assert `len(ours) == 64`.
 - `test_llama3_freqs_fixed_points` (AC 1, the fallback). It does not import transformers. `ours[0]` is 1.0 (assert `assertAlmostEqual(ours[0], 1.0, places=12)`); `ours[-1] / (unscaled / 8.0)` is 1.0 to 9 places, where `unscaled = 1.0 / 500000.0 ** (126 / 128)`.
 - `test_rope_scaling_is_copied` (AC 2). `args = get_model_args_from_config(_base_config(rope_theta=500000, rope_scaling=dict(LLAMA3_SCALING)))`; assert `args.rope_scaling["rope_type"] == "llama3"`. Then `get_model_args_from_config(_base_config(rope_theta=500000)).rope_scaling` is `None`.
-- `test_unsupported_rope_type_warns` (AC 6). `_base_config(rope_theta=500000, rope_scaling={"rope_type": "yarn", "factor": 4.0, "original_max_position_embeddings": 8192})`, inside `warnings.catch_warnings(record=True)` with `simplefilter("always")`. Exactly one `UserWarning`, whose text contains `yarn`; `args.rope_scaling` is `None`. (`rope_theta` is set so that the LMX-02 warning does not add a second `UserWarning`.)
 - `test_rope_parameters_llama3_is_copied` (extra, not an AC). `_base_config(rope_theta=500000, rope_parameters=dict(LLAMA3_SCALING))` gives `args.rope_scaling["rope_type"] == "llama3"`.
 - `test_default_rope_type_is_none` (extra, not an AC). `_base_config(rope_theta=500000, rope_scaling={"rope_type": "default", "rope_theta": 500000.0})` gives `args.rope_scaling is None`, and no warning.
 
@@ -138,12 +137,13 @@ def _numpy_rope(x, offset, inv):
     return np.concatenate([x1 * c - x2 * s, x1 * s + x2 * c], axis=-1)
 ```
 
-Tests:
+Tests (each imports the product names it needs, `Attention`, `llama3_rope_inv_freqs`, `get_model_args_from_config`, inside its body, D20; the existing top-level imports of the file are not changed):
 
 - `test_llama3_rope_rotation_matches_numpy` (AC 3). `inv = llama3_rope_inv_freqs(16, 500000.0, LLAMA3_SCALING)`; `x = np.random.default_rng(0).standard_normal((1, 4, 6, 16)).astype(np.float32)`; `y = np.array(Attention(_llama3_args(LLAMA3_SCALING)).rope(mx.array(x), offset=5))`; `err = np.abs(y - _numpy_rope(x, 5, inv))`. Assert `err.max() <= 1e-4`, and `err[..., dims].max() <= 1e-4` where `dims = [i for i in range(8) if i >= 1] + [i + 8 for i in range(8) if i >= 1]`.
-- `test_wrong_inversion_is_detected` (AC 3). `wrong = nn.RoPE(16, traditional=False, freqs=mx.array(inv))` (the frequencies are not inverted; `import mlx.nn as nn` inside the body). Assert `np.abs(np.array(wrong(mx.array(x), offset=5)) - _numpy_rope(x, 5, inv)).max() > 0.1`.
+- `test_wrong_inversion_is_detected` (AC 3). The same `inv` and `x` as in the previous test (built again in this test). `wrong = nn.RoPE(16, traditional=False, freqs=mx.array(inv))` (the frequencies are not inverted; `import mlx.nn as nn` inside the body). Assert `np.abs(np.array(wrong(mx.array(x), offset=5)) - _numpy_rope(x, 5, inv)).max() > 0.1`.
 - `test_llama3_scaling_changes_generation_inputs` (AC 4). `x = mx.array(rng standard normal of shape (1, 4, 1, 16), float32)`; `a = Attention(_llama3_args(LLAMA3_SCALING)).rope(x, offset=200)`; `b = Attention(_llama3_args(None)).rope(x, offset=200)`. Assert `float(mx.max(mx.abs(a - b)).item()) > 1e-3`. The expected difference is about 0.18 times the input at pair 4 (OP-9).
 - `test_tiny_model_with_llama3_scaling_generates` (AC 5). `use_mlx_persister(monkeypatch)`; `path = build_tiny_llama(tmp_path / "tiny", config_overrides={"rope_scaling": {"rope_type": "llama3", "factor": 8.0, "low_freq_factor": 1.0, "high_freq_factor": 4.0, "original_max_position_embeddings": 128}})`; `model = AirLLMLlamaMlx(str(path))`; assert `model.model_args.rope_scaling["rope_type"] == "llama3"` (extra, so the config reached the class); `assert isinstance(model.generate(PROMPT, max_new_tokens=3), str)`.
+- `test_unsupported_rope_type_warns` (AC 6; D15). Imports `warnings` and `SimpleNamespace` inside the body. `cfg = SimpleNamespace(hidden_size=64, intermediate_size=128, num_attention_heads=4, num_key_value_heads=2, num_hidden_layers=2, vocab_size=128, rms_norm_eps=1e-5, rope_theta=10000.0, rope_scaling={"rope_type": "yarn", "factor": 4.0, "original_max_position_embeddings": 128})`. Inside `warnings.catch_warnings(record=True)` with `warnings.simplefilter("always")`, `args = get_model_args_from_config(cfg)`. Exactly one `UserWarning`, whose text contains `yarn`; `args.rope_scaling` is `None`. (`rope_theta` is set so that the LMX-02 warning does not add a second `UserWarning`.)
 - `test_llama3_rope_keeps_input_dtype` (extra, D9). `y = Attention(_llama3_args(LLAMA3_SCALING)).rope(mx.ones((1, 4, 6, 16)).astype(mx.float16), offset=5)`; assert `y.dtype == mx.float16`.
 
 Expected result before the code change (Step 1):
@@ -153,9 +153,9 @@ Expected result before the code change (Step 1):
 | `test_llama3_inv_freqs_match_transformers` | fails | `ImportError` of `llama3_rope_inv_freqs` |
 | `test_llama3_freqs_fixed_points` | fails | same |
 | `test_rope_scaling_is_copied` | fails | `AttributeError`: no `rope_scaling` on `args` |
-| `test_unsupported_rope_type_warns` | fails | no warning |
 | `test_rope_parameters_llama3_is_copied` | fails | `AttributeError` |
 | `test_default_rope_type_is_none` | fails | `AttributeError` |
+| `test_unsupported_rope_type_warns` (generate file) | fails | no warning |
 | `test_llama3_rope_rotation_matches_numpy` | fails | `ImportError` |
 | `test_wrong_inversion_is_detected` | fails | `ImportError` (passes after Step 2) |
 | `test_llama3_scaling_changes_generation_inputs` | fails | `TypeError`: `ModelArgs` has no `rope_scaling` |
@@ -243,7 +243,7 @@ def _rope_scaling_from_config(config):
 
 The other lines of `Attention.__init__` are not changed.
 
-**Step 3. Green.** `T tests/test_mlx_rope_theta.py` and `T tests/test_mlx_rope_theta.py --noconftest` each give `14 passed`, with no skip. `T tests/test_mlx_llama_generate.py` gives `11 passed`, with no skip. If `test_llama3_inv_freqs_match_transformers` skips, the report says so and the fixed-point test must pass.
+**Step 3. Green.** `T tests/test_mlx_rope_theta.py` and `T tests/test_mlx_rope_theta.py --noconftest` each give `13 passed`, with no skip. `T tests/test_mlx_llama_generate.py` gives `12 passed`, with no skip. If `test_llama3_inv_freqs_match_transformers` skips, the report says so and the fixed-point test must pass.
 
 **Step 4. Regression.** `T tests --deselect tests/test_automodel.py` gives the Step 0 result plus 11 passed and no new failure. `T tests/test_mlx_input_types.py` is unchanged.
 
@@ -261,7 +261,7 @@ No `__pycache__` or `.pytest_cache` may appear (`PYTHONDONTWRITEBYTECODE=1` and 
 
 ## 5. One test for each acceptance criterion
 
-All tests are `linux-local`. Counts: `test_mlx_rope_theta.py` has 8 tests before this unit and 14 after; `test_mlx_llama_generate.py` has 6 before and 11 after.
+All tests are `linux-local`. Counts: `test_mlx_rope_theta.py` has 8 tests before this unit and 13 after; `test_mlx_llama_generate.py` has 6 before and 12 after.
 
 | AC | Test | Before Step 2 | After Step 2 |
 |---|---|---|---|
@@ -272,12 +272,12 @@ All tests are `linux-local`. Counts: `test_mlx_rope_theta.py` has 8 tests before
 | AC 3 (negative) | `::test_wrong_inversion_is_detected` (error above 0.1) | fails (`ImportError`) | passes |
 | AC 4 | `::test_llama3_scaling_changes_generation_inputs` (difference above 1e-3 at position 200) | fails | passes |
 | AC 5 | `::test_tiny_model_with_llama3_scaling_generates` | fails | passes |
-| AC 6 | `T tests/test_mlx_rope_theta.py::TestMlxRopeTheta::test_unsupported_rope_type_warns` | fails (no warning) | passes: one `UserWarning` containing `yarn` |
-| AC 7 | `T tests/test_mlx_rope_theta.py --noconftest` | 8 passed (the eight existing) | 14 passed |
+| AC 6 | `T tests/test_mlx_llama_generate.py::test_unsupported_rope_type_warns` (the unit's `::` continues the file of AC 3 to AC 5; D15) | fails (no warning) | passes: one `UserWarning` containing `yarn` |
+| AC 7 | `T tests/test_mlx_rope_theta.py --noconftest` | 8 passed (the eight existing) | 13 passed |
 
 Extra tests, not criteria: `test_rope_parameters_llama3_is_copied`, `test_default_rope_type_is_none` (both in the rope test file, D14) and `test_llama3_rope_keeps_input_dtype` (in the generate file, D9). Each fails before Step 2 and passes after it.
 
-The eight existing rope tests stay green in every state, because the warnings of the new code do not fire for them (for `_base_config()` the `rope_scaling` attribute is missing, so `_rope_scaling_from_config` returns `None` with no warning). The LMX-01 tests stay green because the fixture's config has no scaling.
+The eight existing rope tests stay green in every state, because the warnings of the new code do not fire for them (for `_base_config()` the `rope_scaling` attribute is missing, so `_rope_scaling_from_config` returns `None` with no warning). The LMX-01 tests stay green because the fixture's config has no scaling (its `rope_type` is `default`, P-2, so the helper returns `None`).
 
 ## 6. Review parts
 
@@ -286,7 +286,7 @@ The plan is small, so it has one part.
 **Part 1: llama3 scaling in the frequencies, the config copy, the unsupported-type warning.**
 - Steps: Step 0 (baseline), Step 1 (tests and red run), Step 2 (code), Step 3 (green), Step 4 (regression), Step 5 (reviewer checks), Step 6 (tree).
 - Tests: AC 1 to AC 7 of section 5, plus the three extra tests.
-- The reviewer checks: the diff touches only the three files, and the code changes are exactly (a) to (e) of Step 2; `llama3_rope_inv_freqs`, `_rope_scaling_from_config` and `get_model_args_from_config` use no `mlx` (the mock path runs them, and `--noconftest` passes); a plain config and a config with `rope_type` `default` both give `rope_scaling` None; the `freqs` passed to `nn.RoPE` are `1.0 / f`, so an inverted or non-inverted list fails `test_wrong_inversion_is_detected`; the negative test really fails when the inversion is removed (a mutation check is optional, the implementer records it); `test_llama3_rope_keeps_input_dtype` passes; no test writes inside the repository.
+- The reviewer checks: the diff touches only the three files, and the code changes are exactly (a) to (e) of Step 2; `llama3_rope_inv_freqs`, `_rope_scaling_from_config` and `get_model_args_from_config` use no `mlx` (the mock path runs them, and `--noconftest` passes); a plain config and a config with `rope_type` `default` both give `rope_scaling` None; the `freqs` passed to `nn.RoPE` are `1.0 / f`; `test_llama3_rope_rotation_matches_numpy` fails when that inversion is removed from `Attention.__init__` (a mutation check is optional, the implementer records it), and `test_wrong_inversion_is_detected` shows that the comparison separates the two (error above 0.1); `test_llama3_rope_keeps_input_dtype` passes; no test writes inside the repository.
 
 ## 7. Agreement with the other units
 
@@ -306,7 +306,7 @@ The plan is small, so it has one part.
 
 **MTC-09 (chain, after LMX-06).** One `require("mlx")` call in the constructor. It does not touch `get_model_args_from_config` or `Attention`. Its new test file is not one of this plan's files.
 
-**LMX-01 and LMX-02 (done).** LMX-01's fixture writes a top-level `rope_theta` 10000.0 and no scaling, so the new code sees no `rope_scaling`; its six tests stay green (Step 3). LMX-02's eight tests stay green: the new branch raises no warning for them (section 5).
+**LMX-01 and LMX-02 (done).** LMX-01's fixture writes a top-level `rope_theta` 10000.0 and no scaling; on transformers 5.24.1 `config.rope_scaling` is then `{"rope_type": "default", "rope_theta": 10000.0}` (P-2), which the helper maps to `None` with no warning, so its six tests stay green (Step 3). LMX-02's eight tests stay green: the new branch raises no warning for them (section 5).
 
 **DAM-06 (deferred, `apple-manual`).** It compares logits before and after LMX-03 on a real Llama 3.1 checkpoint. This plan gives it the change it needs; the DAM unit needs no edit.
 
@@ -316,7 +316,7 @@ The plan is small, so it has one part.
 
 ## 8. Open points
 
-- **OP-1. Where the unsupported-type warning is emitted.** The unit does not name the place. The plan uses `get_model_args_from_config` (D15), because only there is the config read and the test runs on the mock path. `Attention` is silent.
+- **OP-1. Where the unsupported-type warning is emitted.** The unit does not name the place. The plan uses `get_model_args_from_config` (D15), because only there is the config read, once per model load (`Attention` is built once per layer, line 357). `Attention` is silent.
 - **OP-2. The copy rule differs from the literal Scope text.** The unit says "copies `config.rope_scaling` when present". On transformers 5.x that is always a dict (P-2), so the plan copies only `llama3` (D14). The constructor result is the same for plain checkpoints either way. The orchestrator may update the unit text; the planner does not edit units.
 - **OP-3. The mlx floor.** `air_llm/setup.py` line 40 requires `mlx>=0.32.4` on darwin arm64 (C-15). Whether 0.32.4 has `nn.RoPE(freqs=...)` is not checked (A-3). The guard of D19 turns an old mlx into a clear `RuntimeError`, but it runs only on a Mac with the old version. This unit does not change `setup.py` (not in its Files). The owner may raise the floor in a later packaging change, after a check of 0.32.4.
 - **OP-4. Other transformers versions.** `_compute_llama3_parameters` may not exist in 4.49 to 4.5x (A-1), and the `type` fallback of D17 is not tested (A-2). AC 1 skips in the first case; the second has no test.
@@ -325,7 +325,7 @@ The plan is small, so it has one part.
 - **OP-7. Docs drift.** See section 7. This plan changes no file under `docs/`.
 - **OP-8. The RuntimeError branch is untested.** Testing it needs a patched `nn.RoPE` signature. No AC asks for it, so it stays untested; the branch is three lines.
 - **OP-9. Thresholds.** AC 3 uses 1e-4 and AC 4 uses 1e-3 (the unit's values for AC 3; AC 4 gives no number, so the plan chooses 1e-3). The predicted difference at pair 4, position 200, is about 0.18 radians of angle, so 1e-3 has a wide margin (the arithmetic of D1 with base 500000, head dimension 16 and original length 8192).
-- **OP-10. Unit text versus test file.** The unit's AC 6 names no file, and its Files lists both test files. The plan puts AC 6 in `test_mlx_rope_theta.py` (D15). Both files are in the unit's Files, so this is allowed.
+- **OP-10. Test file of AC 6 (corrected in review).** The unit's AC 6 starts with `::` right after AC 5, so by the units' convention it continues `tests/test_mlx_llama_generate.py` (AC 3 names it; LMX-01 and LMX-02 use `::` the same way). The draft put it in `test_mlx_rope_theta.py`; the plan now puts it in `test_mlx_llama_generate.py` (D15). The warning itself is still emitted in `get_model_args_from_config`, which that test calls on a `SimpleNamespace` config.
 
 ## 9. Summary of checked and assumed
 
