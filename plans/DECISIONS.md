@@ -69,3 +69,4 @@ The owner delegated all open decisions to the Navigator, so that the implementat
   - Reason (YAGNI): as worded, the test fails on `feat/bonsai-mlx` between the BMX-05 merge (`hadamard.py` without `HadamardQuantizedEmbedding`) and the BMX-06 merge; no merge order avoids it. At BMX-23's own merge no submodule exists, so the test checks nothing, and nothing needs it there. No criterion text changed.
 - **BMX-23 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 8a2a9a0e8bee986bd10560f4ce938a24ac7aad5e.
 - **BMX-02 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 1c4b27983f4bcbccb58b4551ad124efba1a2121d.
+- **LMX-01 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: aef36133e9ff04300e79e865049800b8f7539408.
