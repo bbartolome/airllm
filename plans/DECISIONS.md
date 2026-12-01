@@ -122,3 +122,4 @@ The owner delegated all open decisions to the Navigator, so that the implementat
 - **MTC-02 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: fede7ec4333939d6126533ed22342c7551a3dffd.
 - **MTC-04 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 2dcbc586c628e08e6e83d49cdbc5f9a16a9ba052.
 - **LMX-03 review.** Code APPROVED by the Sonnet reviewer (one part), who also ran the plan's optional mutation (the positive AC 3 test fails when the inversion is removed). Patch id: 51c0353d95472d6a34b090a227a0336e8bfbf49a.
+- **MTC-05 review.** Code APPROVED by the Sonnet reviewer (one part), who re-ran four of the eight plan mutations. Patch id: bffa963e94bddd1ceaa1c3f62859bd340f7504f8.
