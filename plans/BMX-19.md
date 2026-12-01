@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: afb76a2
-status: blocked
+status: planned
 ---
 
 ## Blocked
