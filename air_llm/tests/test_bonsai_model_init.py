@@ -4,6 +4,7 @@ import time
 import warnings
 from pathlib import Path
 
+import huggingface_hub
 import pytest
 
 from airllm.bonsai_mlx.loader import BonsaiWeights
@@ -79,14 +80,24 @@ def test_ignored_arguments_warn(tiny_pack_dir):
     assert not [w for w in caught if str(w.message).startswith("AirLLMBonsaiMlx ignores")]
 
 
-def test_missing_files(tmp_path):
+def test_missing_files(tmp_path, monkeypatch):
     only_config = tmp_path / "pack"
     only_config.mkdir()
     (only_config / "config.json").write_text("{}")
     with pytest.raises(FileNotFoundError, match="model.safetensors"):
         resolve_pack_dir(only_config)
-    with pytest.raises(FileNotFoundError, match="not a local pack directory"):
+    empty = tmp_path / "hub_copy"
+    empty.mkdir()
+    calls = []
+
+    def fake(repo_id, **kwargs):
+        calls.append(repo_id)
+        return str(empty)
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", fake)
+    with pytest.raises(FileNotFoundError, match="config.json"):
         resolve_pack_dir("no/such-repo")
+    assert calls == ["no/such-repo"]
 
 
 def test_signature_matches_llama_class():
