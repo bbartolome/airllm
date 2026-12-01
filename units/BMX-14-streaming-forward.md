@@ -41,14 +41,14 @@ Add to `AirLLMBonsaiMlx` in `air_llm/airllm/bonsai_mlx/model.py`:
 - ASSUMED (A3): the tiny pack gives finite logits. The first criterion proves it.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_forward.py::test_prefill_logits` runs `forward` on `[[1, 2, 3, 4, 5]]` with a fresh cache on the tiny pack and asserts: shape `(1, 248320)`, dtype float32, all finite, `cache.offset == 5`, `cache.layers[0]` is a GDN state with shapes `(1, 3, 1792)` and `(1, 6, 256, 64)`, `cache.layers[3]` is a KV state with shapes `(1, 2, 5, 128)`.
-- [ ] `linux-local` `T tests/test_bonsai_forward.py::test_decode_step_equals_longer_prefill` asserts that prefill of `[1, 2, 3, 4, 5]` followed by `forward([[6]])` gives the same logits as a prefill of `[1, 2, 3, 4, 5, 6]`: same argmax, and max absolute difference `<= 1e-3 *` the max absolute logit.
-- [ ] `linux-local` `T tests/test_bonsai_forward.py::test_three_decode_steps_equal_prefill` does the same for three single-token steps against a prefill of 8 tokens.
-- [ ] `linux-local` `T tests/test_bonsai_forward.py::test_component_load_order` wraps `self.weights.load` and asserts one call per component per `forward`, in the order `embed`, `layers.0` … `layers.7`, `norm`, `lm_head`.
-- [ ] `linux-local` `T tests/test_bonsai_forward.py::test_no_module_survives` asserts that after `forward` no attribute of the model object is an `nn.Module` or holds one, and that `gc.get_objects()` contains no `BonsaiDecoderLayer` after `gc.collect()`.
-- [ ] `linux-local` `T tests/test_bonsai_forward.py::test_greedy_tokens_are_distinct` starts from the prompt `[[1, 2, 3]]` (the ids of `"a b c"`, the prompt BMX-15, BMX-18 and BMX-20 use), feeds the argmax back for 8 steps and asserts all logits are finite and the 8 tokens are pairwise different and none is 248046 or 248044 (precondition of the EOS tests of BMX-15 and BMX-18; when it fails, change the default `seed` of `tiny_pack_dir` in `conftest.py` in this unit and record the seed here).
-- [ ] `linux-local` `T tests/test_bonsai_forward.py::test_invalid_inputs` asserts `ValueError` for a `(2, 3)` input, for a 1-D input, and for `L == 2` on a filled cache.
-- [ ] `linux-local` The whole file runs in under 120 s on the planning host.
+- [x] `linux-local` `T tests/test_bonsai_forward.py::test_prefill_logits` runs `forward` on `[[1, 2, 3, 4, 5]]` with a fresh cache on the tiny pack and asserts: shape `(1, 248320)`, dtype float32, all finite, `cache.offset == 5`, `cache.layers[0]` is a GDN state with shapes `(1, 3, 1792)` and `(1, 6, 256, 64)`, `cache.layers[3]` is a KV state with shapes `(1, 2, 5, 128)`.
+- [x] `linux-local` `T tests/test_bonsai_forward.py::test_decode_step_equals_longer_prefill` asserts that prefill of `[1, 2, 3, 4, 5]` followed by `forward([[6]])` gives the same logits as a prefill of `[1, 2, 3, 4, 5, 6]`: same argmax, and max absolute difference `<= 1e-3 *` the max absolute logit.
+- [x] `linux-local` `T tests/test_bonsai_forward.py::test_three_decode_steps_equal_prefill` does the same for three single-token steps against a prefill of 8 tokens.
+- [x] `linux-local` `T tests/test_bonsai_forward.py::test_component_load_order` wraps `self.weights.load` and asserts one call per component per `forward`, in the order `embed`, `layers.0` … `layers.7`, `norm`, `lm_head`.
+- [x] `linux-local` `T tests/test_bonsai_forward.py::test_no_module_survives` asserts that after `forward` no attribute of the model object is an `nn.Module` or holds one, and that `gc.get_objects()` contains no `BonsaiDecoderLayer` after `gc.collect()`.
+- [x] `linux-local` `T tests/test_bonsai_forward.py::test_greedy_tokens_are_distinct` starts from the prompt `[[1, 2, 3]]` (the ids of `"a b c"`, the prompt BMX-15, BMX-18 and BMX-20 use), feeds the argmax back for 8 steps and asserts all logits are finite and the 8 tokens are pairwise different and none is 248046 or 248044 (precondition of the EOS tests of BMX-15 and BMX-18; when it fails, change the default `seed` of `tiny_pack_dir` in `conftest.py` in this unit and record the seed here).
+- [x] `linux-local` `T tests/test_bonsai_forward.py::test_invalid_inputs` asserts `ValueError` for a `(2, 3)` input, for a 1-D input, and for `L == 2` on a filled cache.
+- [x] `linux-local` The whole file runs in under 120 s on the planning host.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/model.py`

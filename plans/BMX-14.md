@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 based_on: c4510d1
-status: planned
+status: done
 ---
 
 # BMX-14 — Plan: Streaming forward
