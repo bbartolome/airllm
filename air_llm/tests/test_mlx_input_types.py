@@ -1,8 +1,17 @@
-import sys
+import importlib.util
 import unittest
 
 
-@unittest.skipUnless(sys.platform == "darwin", "MLX is only available on macOS")
+def _mlx_core_importable() -> bool:
+    try:
+        spec = importlib.util.find_spec("mlx.core")
+    except ModuleNotFoundError:  # mlx itself is missing
+        return False
+    # The mock of test_mlx_rope_theta.py has a spec but no loader (C-g)
+    return spec is not None and spec.loader is not None
+
+
+@unittest.skipUnless(_mlx_core_importable(), "mlx.core is not installed")
 class TestMlxInputTypes(unittest.TestCase):
     def test_torch_tensor_is_converted_for_embedding_lookup(self):
         import mlx.core as mx
