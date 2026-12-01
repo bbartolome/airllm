@@ -34,9 +34,9 @@ The repository has no test job; `.github/workflows/` holds only `release.yml` an
 - The test file is `tests/test_ci_workflow_linux.py`. MXP-07 has its own file, so the two units share nothing.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_ci_workflow_linux.py::test_linux_workflow_parses` loads the file and asserts: one job; `runs-on` is `ubuntu-latest`; a step whose `run` contains `python -m pytest tests`; that step's `working-directory` is `air_llm` or its `run` contains `cd air_llm`; the env has `HF_HUB_OFFLINE` set to `1`.
-- [ ] `linux-local` `T tests/test_ci_workflow_linux.py::test_linux_install_list_has_mlx_cpu` asserts that some `run` string contains `mlx[cpu]`.
-- [ ] `linux-local` The exact test command of the workflow, copied into a shell with the venv's Python and the two offline variables, exits 0 (needs MXP-01, MXP-02, MXP-03 merged).
+- [x] `linux-local` `T tests/test_ci_workflow_linux.py::test_linux_workflow_parses` loads the file and asserts: one job; `runs-on` is `ubuntu-latest`; a step whose `run` contains `python -m pytest tests`; that step's `working-directory` is `air_llm` or its `run` contains `cd air_llm`; the env has `HF_HUB_OFFLINE` set to `1`.
+- [x] `linux-local` `T tests/test_ci_workflow_linux.py::test_linux_install_list_has_mlx_cpu` asserts that some `run` string contains `mlx[cpu]`.
+- [x] `linux-local` The exact test command of the workflow, copied into a shell with the venv's Python and the two offline variables, exits 0 (needs MXP-01, MXP-02, MXP-03 merged).
 
 ## Files
 - `.github/workflows/tests-linux.yml` (new)

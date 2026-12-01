@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:ci
 milestone: M5
 based_on: 0be01b8
-status: planned
+status: done
 ---
 
 # MXP-06 — Plan: Linux test workflow
