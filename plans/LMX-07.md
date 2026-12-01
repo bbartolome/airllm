@@ -5,7 +5,7 @@ module: llama-mlx
 phase: phase:split
 milestone: M6
 based_on: e151301
-status: planned
+status: done
 ---
 
 # LMX-07 — Plan: single-file split

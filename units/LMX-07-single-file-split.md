@@ -30,11 +30,11 @@ For a single-file checkpoint, the split loads the whole weight file again for ev
 - This runs on Linux with the default safetensors persister; no MLX is needed.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_split_single_file.py::test_whole_file_is_never_loaded` builds a single-file checkpoint with an embedding, 3 layers, a norm and a head in a temp directory, patches `airllm.utils.load_file` to raise, runs `split_and_save_layers`, and asserts it succeeds.
-- [ ] `linux-local` `::test_shards_have_exactly_their_keys` asserts each saved shard holds exactly the keys with its layer prefix and that every tensor equals the source tensor.
-- [ ] `linux-local` `::test_each_key_is_read_once` wraps `safetensors.safe_open` to count `get_tensor` calls per key: every key of the file is read exactly once in total.
-- [ ] `linux-local` `::test_bin_checkpoint_is_loaded_once` builds a single-file `pytorch_model.bin`, wraps `torch.load` with a counter, and asserts 2 calls at most: the single-file `.bin` branch already loads the file once at line 607 to list its keys, and the data load is the second. (The sharded index files are JSON, read at lines 592 to 593 and 596 to 597, and are not involved.)
-- [ ] `linux-local` `T tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py tests/test_check_space.py` still pass.
+- [x] `linux-local` `T tests/test_split_single_file.py::test_whole_file_is_never_loaded` builds a single-file checkpoint with an embedding, 3 layers, a norm and a head in a temp directory, patches `airllm.utils.load_file` to raise, runs `split_and_save_layers`, and asserts it succeeds.
+- [x] `linux-local` `::test_shards_have_exactly_their_keys` asserts each saved shard holds exactly the keys with its layer prefix and that every tensor equals the source tensor.
+- [x] `linux-local` `::test_each_key_is_read_once` wraps `safetensors.safe_open` to count `get_tensor` calls per key: every key of the file is read exactly once in total.
+- [x] `linux-local` `::test_bin_checkpoint_is_loaded_once` builds a single-file `pytorch_model.bin`, wraps `torch.load` with a counter, and asserts 2 calls at most: the single-file `.bin` branch already loads the file once at line 607 to list its keys, and the data load is the second. (The sharded index files are JSON, read at lines 592 to 593 and 596 to 597, and are not involved.)
+- [x] `linux-local` `T tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py tests/test_check_space.py` still pass.
 
 ## Files
 - `air_llm/airllm/utils.py`
