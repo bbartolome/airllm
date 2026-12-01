@@ -34,3 +34,10 @@ Source: a Navigator consultation at planning time. The user did not ask for it: 
 ## Unit changes
 
 None yet. The round-2 plan changes will be recorded here when they are committed.
+
+## 2026-12-01 (implementation run, start)
+
+- **Open items carried into the implementation run.**
+  - **OP6 (F1, F3, F9, F10): OPEN.** No units. `airllm_base.py` and `airllm_lora.py` stay untouched. The owner has not confirmed this deviation.
+  - **OP1 (generate sampling default): OPEN.** `generate` is greedy by default. The class must not read `do_sample: true` from the pack's `generation_config.json` as a default; only the caller's argument counts.
+  - All round-1 entries above are PROVISIONAL. The implementation Navigator may re-open one with evidence, through `navigator:pair`.
