@@ -27,8 +27,8 @@ unblocks: [MXP-06, MXP-07]
 - The skip is on each test method, not on the module, so a future CPU-only test in the file still runs.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_compression.py -rs` gives 0 failed and 2 skipped, and both skip lines show the reason `needs CUDA`.
-- [ ] `linux-local` `git diff --stat` shows only `air_llm/tests/test_compression.py`.
+- [x] `linux-local` `T tests/test_compression.py -rs` gives 0 failed and 2 skipped, and both skip lines show the reason `needs CUDA`.
+- [x] `linux-local` `git diff --stat` shows only `air_llm/tests/test_compression.py`.
 
 ## Files
 - `air_llm/tests/test_compression.py`

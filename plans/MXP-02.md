@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:test-base
 milestone: M1
 based_on: 73666e60609ec1cc0463f7262c92f0b185287948
-status: planned
+status: done
 ---
 
 # MXP-02 — Plan: CUDA test skips
