@@ -63,6 +63,13 @@ def _is_bonsai_repo(repo_id, kwargs) -> bool:
         return False
 
 
+def _refuse_torch_for_bonsai(backend) -> None:
+    if backend == "torch":
+        raise ValueError(
+            'the Bonsai pack runs only on MLX: pass backend=None or backend="mlx" for this checkpoint'
+        )
+
+
 class AutoModel:
     def __init__(self):
         raise EnvironmentError(
@@ -93,11 +100,19 @@ class AutoModel:
 
     @classmethod
     def from_pretrained(cls, pretrained_model_name_or_path, *inputs, **kwargs):
+        # The keyword is consumed here, first, so that no model class receives it.
+        backend = kwargs.pop("backend", None)
+        # Checked before any file is read and before any lookup runs.
+        if backend not in (None, "mlx", "torch"):
+            raise ValueError(f'backend must be None, "mlx" or "torch", not {backend!r}')
+
         # The Bonsai pack is routed first, before any architecture lookup.
         if _is_local_bonsai_pack(pretrained_model_name_or_path):
+            _refuse_torch_for_bonsai(backend)
             return _bonsai_class()(pretrained_model_name_or_path, *inputs, **kwargs)
 
-        if is_on_mac_os:
+        # backend="torch" skips the MLX gate on every system and takes the generic path below.
+        if is_on_mac_os and backend != "torch":
             # Check this before AirLLMLlamaMlx downloads and splits the whole checkpoint, otherwise an
             # unsupported model only fails (or gives garbage) after that is done.
             bonsai = False
@@ -112,7 +127,9 @@ class AutoModel:
             if arch and arch not in MLX_ARCHITECTURES:
                 raise ValueError(
                     f"{arch} is not supported on macOS yet. The macOS backend (MLX) only runs "
-                    f"Llama-style models: {', '.join(sorted(MLX_ARCHITECTURES))}."
+                    f"Llama-style models: {', '.join(sorted(MLX_ARCHITECTURES))}. "
+                    'To use the PyTorch classes on the MPS device instead, pass backend="torch" '
+                    "(experimental)."
                 )
             return AirLLMLlamaMlx(pretrained_model_name_or_path, *inputs, **kwargs)
 
@@ -124,7 +141,13 @@ class AutoModel:
             if not bonsai:
                 raise  # the original exception object
         if bonsai:
+            _refuse_torch_for_bonsai(backend)
             return _bonsai_class()(pretrained_model_name_or_path, *inputs, **kwargs)
+        if backend == "mlx":
+            raise ValueError(
+                'backend="mlx" needs macOS and a Llama-style model; on this system use '
+                'backend=None or backend="torch"'
+            )
         module = importlib.import_module(module)
         class_ = getattr(module, class_name)
         return class_(pretrained_model_name_or_path, *inputs, **kwargs)
