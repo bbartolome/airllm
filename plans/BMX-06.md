@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:packed-modules
 milestone: M2
 based_on: fa9f0de
-status: planned
+status: done
 ---
 
 # BMX-06 — Plan: packed embedding

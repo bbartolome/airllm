@@ -36,10 +36,10 @@ The token embedding of the pack is also packed. A lookup dequantizes the selecte
 - NumPy reference in the test: `E = dequantize(rows)`; `out = (E.reshape(-1, block) @ (H / sqrt(block))).reshape(E.shape) * signs`.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_embedding_matches_numpy` fills a `HadamardQuantizedEmbedding(1024, 300, 512)` with random packed data and compares the rows for indices `[[7, 0, 299]]` with the NumPy reference: max error `<= 2e-3`, output shape `(1, 3, 1024)`, dtype float16.
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_embedding_reads_only_selected_rows` asserts that the lookup of 3 indices on a `(248320, 512)` table finishes with a process RSS growth under 200 MB (measured with `psutil` before and after, the table itself created before the first measurement).
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_embedding_then_forward_rotation` asserts that `hadamard_transform(emb(idx), block, signs)` equals the plain dequantized rows within `2e-3` (the forward rotation undoes the inverse one).
-- [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_as_linear` asserts `as_linear(x)` equals a `HadamardQuantizedLinear` with the same parameters.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_embedding_matches_numpy` fills a `HadamardQuantizedEmbedding(1024, 300, 512)` with random packed data and compares the rows for indices `[[7, 0, 299]]` with the NumPy reference: max error `<= 2e-3`, output shape `(1, 3, 1024)`, dtype float16.
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_embedding_reads_only_selected_rows` asserts that the lookup of 3 indices on a `(248320, 512)` table finishes with a process RSS growth under 200 MB (measured with `psutil` before and after, the table itself created before the first measurement).
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_embedding_then_forward_rotation` asserts that `hadamard_transform(emb(idx), block, signs)` equals the plain dequantized rows within `2e-3` (the forward rotation undoes the inverse one).
+- [x] `linux-local` `T tests/test_bonsai_hadamard.py::test_as_linear` asserts `as_linear(x)` equals a `HadamardQuantizedLinear` with the same parameters.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/hadamard.py`
