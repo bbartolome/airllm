@@ -35,12 +35,12 @@ Bonsai tests need the real `mlx`. `tests/test_mlx_rope_theta.py` installs a mock
 - `HAS_MLX` is a module constant of the conftest. Other test files do not import it; they use `pytest.importorskip("mlx.core")`.
 
 ## Acceptance criteria
-- [ ] `linux-local` With the real MLX installed, the mock is not active after collection: `T tests/test_conftest_guards.py::test_real_mlx_is_loaded_before_collection` asserts that `sys.modules["mlx.core"]` has the attribute `hadamard_transform`.
-- [ ] `linux-local` Order does not matter: `T tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py` gives 6 passed, 0 skipped.
-- [ ] `linux-local` The mock path still works: `T tests/test_mlx_rope_theta.py --noconftest` gives 3 passed.
-- [ ] `linux-local` `T tests/test_conftest_guards.py::test_modules_to_ignore_on_darwin_without_mlx` builds a temp directory with three files (one with `from airllm.utils import x` at the top, one with the import indented, one named `test_mlx_rope_theta.py` with a top-level import) and asserts the result is the first file only for `("darwin", False)`, and `[]` for `("darwin", True)` and `("linux", False)`.
-- [ ] `linux-local` `T tests/test_conftest_guards.py::test_ignore_list_matches_repo` asserts that `modules_to_ignore("darwin", False, <tests dir>)` contains the ten files named in **Decisions** and does not contain `test_mlx_rope_theta.py`, `test_mlx_input_types.py` or `test_streaming_gpu.py`.
-- [ ] `linux-local` `T tests --deselect tests/test_automodel.py` reports no skip with the reason "MLX is only available on macOS".
+- [x] `linux-local` With the real MLX installed, the mock is not active after collection: `T tests/test_conftest_guards.py::test_real_mlx_is_loaded_before_collection` asserts that `sys.modules["mlx.core"]` has the attribute `hadamard_transform`.
+- [x] `linux-local` Order does not matter: `T tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py` gives 6 passed, 0 skipped.
+- [x] `linux-local` The mock path still works: `T tests/test_mlx_rope_theta.py --noconftest` gives 3 passed.
+- [x] `linux-local` `T tests/test_conftest_guards.py::test_modules_to_ignore_on_darwin_without_mlx` builds a temp directory with three files (one with `from airllm.utils import x` at the top, one with the import indented, one named `test_mlx_rope_theta.py` with a top-level import) and asserts the result is the first file only for `("darwin", False)`, and `[]` for `("darwin", True)` and `("linux", False)`.
+- [x] `linux-local` `T tests/test_conftest_guards.py::test_ignore_list_matches_repo` asserts that `modules_to_ignore("darwin", False, <tests dir>)` contains the ten files named in **Decisions** and does not contain `test_mlx_rope_theta.py`, `test_mlx_input_types.py` or `test_streaming_gpu.py`.
+- [x] `linux-local` `T tests --deselect tests/test_automodel.py` reports no skip with the reason "MLX is only available on macOS".
 
 ## Files
 - `air_llm/tests/conftest.py` (new)

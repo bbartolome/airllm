@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:test-base
 milestone: M1
 based_on: 36ffe515781af45c11f2dfc326f6503f8c838789
-status: planned
+status: done
 ---
 
 # MXP-01 — Plan: conftest and MLX test guards
