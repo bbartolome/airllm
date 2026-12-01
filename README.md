@@ -213,8 +213,17 @@ Limits of the MLX backend:
 
 * The MLX backend, which is the default on a Mac, runs only `LlamaForCausalLM`, `MistralForCausalLM` and the Ternary-Bonsai pack. Other architectures raise a `ValueError` after `config.json` is fetched and before any weights are downloaded.
 * For Llama and Mistral checkpoints, decoding is greedy only; the `temperature` argument is accepted and not used.
-* No compression: the `compression` argument is not supported on the MLX backend.
+* No compression: the `compression` argument is not supported on the MLX backend. For the PyTorch backend, see [PyTorch backend on macOS (experimental)](#pytorch-backend-on-macos-experimental).
 * Mistral checkpoints whose `config.json` sets a `head_dim` that differs from `hidden_size / num_attention_heads` (for example Mistral-Nemo) are not supported.
+
+### PyTorch backend on macOS (experimental)
+
+`AutoModel.from_pretrained(repo, backend="torch")` uses the PyTorch classes on the MPS device instead of MLX. The default of `AutoModel` on a Mac stays MLX. This route is experimental: it is not verified on Apple silicon until `units/DAM-09` has a result.
+
+* The PyTorch classes can also be imported by name on a Mac, for example `from airllm import AirLLMBaseModel`. Importing them does not change the default.
+* One process can use one backend. Creating a PyTorch model after an MLX Llama model, or an MLX Llama model after a PyTorch model, raises a `RuntimeError`; start a new process for the other backend. The Ternary-Bonsai pack is not affected by this check.
+* `compression` needs an NVIDIA GPU with CUDA. On a Mac it raises a `ValueError`; load the model without `compression`.
+* The LoRA classes (`AirLLMLoRA`, `AirLLMLoRAQwen4Exp`) can be imported on macOS. Without a `device` argument they use CUDA if available, then MPS, then CPU. Training on MPS is not verified until `units/DAM-10` has a result.
 
 ### Ternary-Bonsai 2.5 (MLX pack)
 
