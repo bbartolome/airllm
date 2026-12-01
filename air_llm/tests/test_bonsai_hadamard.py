@@ -129,3 +129,78 @@ def test_make_linear():
     dense = hd.make_linear(packed, "model.layers.3.mlp.up_proj", 1024, 96)
     assert isinstance(dense, nn.Linear)
     assert "bias" not in dense.parameters()
+
+
+def _random_packed(rows, width, seed):
+    # scales and biases are 0.02 * N(0, 1), as in _random_linear_data; at unit scale the float16
+    # output of the lookup misses the 2e-3 bound (finding 2)
+    rng = np.random.default_rng(seed)
+    W = rng.integers(0, 2**32, (rows, width // 16), dtype=np.uint32)
+    S = (0.02 * rng.standard_normal((rows, width // 128))).astype(np.float16)
+    B = (0.02 * rng.standard_normal((rows, width // 128))).astype(np.float16)
+    signs = rng.choice([-1.0, 1.0], width).astype(np.float32)
+    return W, S, B, signs
+
+
+def test_embedding_matches_numpy():
+    W, S, B, signs = _random_packed(300, 1024, 4)
+    emb = hd.HadamardQuantizedEmbedding(1024, 300, 512)
+    emb.update({"weight": mx.array(W), "scales": mx.array(S), "biases": mx.array(B), "signs": mx.array(signs)})
+    idx = np.array([[7, 0, 299]])
+    out = emb(mx.array(idx))
+    assert out.shape == (1, 3, 1024)
+    assert out.dtype == mx.float16
+    ref = _rotate_np(_dequant_np(W, S, B)[idx], 512, signs, inverse=True)
+    assert np.max(np.abs(np.array(out, dtype=np.float64) - ref)) <= 2e-3
+
+
+def test_embedding_reads_only_selected_rows():
+    import psutil  # imported here so that the file's import block does not change (D12)
+
+    rows, width = 248320, 512
+    k1, k2, k3, k4, k5 = mx.random.split(mx.random.key(0), 5)
+    hi = mx.random.randint(0, 65536, (rows, width // 16), dtype=mx.uint32, key=k1)
+    lo = mx.random.randint(0, 65536, (rows, width // 16), dtype=mx.uint32, key=k2)
+    W = (hi << 16) | lo
+    S = (0.02 * mx.random.normal((rows, width // 128), key=k3)).astype(mx.float16)
+    B = (0.02 * mx.random.normal((rows, width // 128), key=k4)).astype(mx.float16)
+    signs = (2 * mx.random.randint(0, 2, (width,), key=k5) - 1).astype(mx.float32)
+    emb = hd.HadamardQuantizedEmbedding(width, rows, 512)
+    emb.update({"weight": W, "scales": S, "biases": B, "signs": signs})
+    mx.eval(emb.parameters())  # the table exists before the first measurement
+
+    proc = psutil.Process()
+    active0 = mx.get_active_memory()
+    mx.reset_peak_memory()
+    before = proc.memory_info().rss
+    out = emb(mx.array([[7, 0, 299]]))
+    mx.eval(out)
+    growth = proc.memory_info().rss - before
+    peak = mx.get_peak_memory() - active0  # MLX's own peak during the lookup (added, OP-1)
+    assert out.shape == (1, 3, width)
+    assert growth < 200 * 2**20
+    assert peak < 200 * 2**20
+
+
+def test_embedding_then_forward_rotation():
+    W, S, B, signs = _random_packed(300, 1024, 4)
+    emb = hd.HadamardQuantizedEmbedding(1024, 300, 512)
+    emb.update({"weight": mx.array(W), "scales": mx.array(S), "biases": mx.array(B), "signs": mx.array(signs)})
+    idx = np.array([[7, 0, 299]])
+    z = hd.hadamard_transform(emb(mx.array(idx)), 512, mx.array(signs))
+    assert z.dtype == mx.float16
+    assert np.max(np.abs(np.array(z, dtype=np.float64) - _dequant_np(W, S, B)[idx])) <= 2e-3
+
+
+def test_as_linear():
+    W, S, B, signs = _random_packed(300, 1024, 4)
+    params = {"weight": mx.array(W), "scales": mx.array(S), "biases": mx.array(B), "signs": mx.array(signs)}
+    emb = hd.HadamardQuantizedEmbedding(1024, 300, 512)
+    emb.update(params)
+    lin = hd.HadamardQuantizedLinear(1024, 300, 512)
+    lin.update(params)
+    x = mx.array(np.random.default_rng(5).standard_normal((1, 5, 1024)).astype(np.float32))
+    a, b = emb.as_linear(x), lin(x)
+    assert a.shape == b.shape == (1, 5, 300)
+    assert a.dtype == b.dtype
+    assert np.max(np.abs(np.array(a) - np.array(b))) <= 1e-6

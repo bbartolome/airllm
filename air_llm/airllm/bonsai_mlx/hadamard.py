@@ -1,4 +1,4 @@
-"""Hadamard-rotated packed linears of the Bonsai pack (interface I5, first three names)."""
+"""Hadamard-rotated packed linears and embedding of the Bonsai pack (interface I5)."""
 
 import math
 
@@ -45,3 +45,25 @@ def make_linear(packed_blocks, path: str, input_dims: int, output_dims: int):
     if path in packed_blocks:
         return HadamardQuantizedLinear(input_dims, output_dims, packed_blocks[path])
     return nn.Linear(input_dims, output_dims, bias=False)
+
+
+class HadamardQuantizedEmbedding(HadamardQuantizedLinear):
+    """Dequantize the selected rows, then undo the rotation: the Hadamard transform, then signs (N2)."""
+
+    def __call__(self, indices):
+        shape = indices.shape
+        indices = indices.reshape(-1)
+        out = (
+            mx.dequantize(
+                self.weight[indices], self.scales[indices], self.biases[indices],
+                group_size=self.group_size, bits=self.bits,
+            )
+            .reshape(*shape, -1)
+            .astype(mx.float16)
+        )
+        if self.block:
+            out = hadamard_transform(out, self.block, self.signs, inverse=True)
+        return out
+
+    def as_linear(self, x):
+        return super().__call__(x)
