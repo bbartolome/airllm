@@ -29,11 +29,11 @@ unblocks: [LMX-03]
 - Only `warnings` from the standard library is used, so the mocked-`mlx` path keeps working (module decision).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_mlx_rope_theta.py::TestMlxRopeTheta::test_theta_from_rope_parameters` asserts `rope_theta == 500000` for a config with `rope_parameters={"rope_theta": 500000, "rope_type": "default"}` and no top-level value.
-- [ ] `linux-local` `::test_top_level_wins` asserts the top-level 500000 is used when `rope_parameters` says 10000.
-- [ ] `linux-local` `::test_missing_theta_warns` asserts one `UserWarning` whose text contains `rope_theta`, and the value 10000.
-- [ ] `linux-local` `::test_no_warning_when_present` asserts no warning for a config with a top-level value.
-- [ ] `linux-local` `T tests/test_mlx_rope_theta.py` passes with the conftest, and `T tests/test_mlx_rope_theta.py --noconftest` passes too (mock path).
+- [x] `linux-local` `T tests/test_mlx_rope_theta.py::TestMlxRopeTheta::test_theta_from_rope_parameters` asserts `rope_theta == 500000` for a config with `rope_parameters={"rope_theta": 500000, "rope_type": "default"}` and no top-level value.
+- [x] `linux-local` `::test_top_level_wins` asserts the top-level 500000 is used when `rope_parameters` says 10000.
+- [x] `linux-local` `::test_missing_theta_warns` asserts one `UserWarning` whose text contains `rope_theta`, and the value 10000.
+- [x] `linux-local` `::test_no_warning_when_present` asserts no warning for a config with a top-level value.
+- [x] `linux-local` `T tests/test_mlx_rope_theta.py` passes with the conftest, and `T tests/test_mlx_rope_theta.py --noconftest` passes too (mock path).
 
 ## Files
 - `air_llm/airllm/airllm_llama_mlx.py`

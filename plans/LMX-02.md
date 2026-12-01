@@ -5,7 +5,7 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 827a022
-status: planned
+status: done
 ---
 
 # LMX-02 — Plan: rope_theta from rope_parameters
