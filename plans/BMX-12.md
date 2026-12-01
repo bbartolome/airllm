@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 based_on: 3057b8d
-status: planned
+status: done
 ---
 
 # BMX-12 — Plan: sampler and generation defaults

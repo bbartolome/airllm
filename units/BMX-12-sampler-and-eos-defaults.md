@@ -40,14 +40,14 @@ The MLX Llama class decodes greedily, ignores `top_k` and `top_p`, and has no en
 - `sampling.py` imports `mlx` but nothing else of this package.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_pack_generation_config` writes the literal above to a temp directory and asserts `GenerationDefaults(eos_token_ids=(248046, 248044), do_sample=True, temperature=1.0, top_k=20, top_p=0.95)`.
-- [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_eos_fallback` asserts: no file and `config_eos_token_id=248044` gives `(248044, 248046)`; no file and `None` gives `(248046,)`; a file with `"eos_token_id": 7` gives `(7,)`.
-- [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_greedy` asserts `sample_next` with `temperature=0` equals `argmax`, and that `top_k=1` with `temperature=1` also equals `argmax`.
-- [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_top_k_support` draws 300 samples with `mx.random.seed(0)`, `temperature=1`, `top_k=5` from fixed random logits of size 50 and asserts every sample is one of the 5 largest logits and at least 2 different tokens occur.
-- [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_top_p_support` uses logits with probabilities `(0.5, 0.3, 0.15, 0.05)` and `top_p=0.85`: over 300 samples only tokens 0, 1 and 2 occur and token 3 never does (the mass before token 3 is 0.95; 0.85 is not a cumulative value, so rounding cannot decide). With `top_p=1e-6` only token 0 occurs.
-- [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_seed_is_reproducible` asserts two runs of 20 draws after `mx.random.seed(123)` are equal.
-- [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_invalid_arguments` asserts `ValueError` for `temperature=-1`, `top_k=-1`, `top_p=0` and `top_p=1.5`.
-- [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_large_vocab` runs `sample_next` with `top_k=20, top_p=0.95, temperature=1.0` on random logits of shape `(1, 248320)` and asserts the result is an int in range, in under 2 s.
+- [x] `linux-local` `T tests/test_bonsai_sampling.py::test_pack_generation_config` writes the literal above to a temp directory and asserts `GenerationDefaults(eos_token_ids=(248046, 248044), do_sample=True, temperature=1.0, top_k=20, top_p=0.95)`.
+- [x] `linux-local` `T tests/test_bonsai_sampling.py::test_eos_fallback` asserts: no file and `config_eos_token_id=248044` gives `(248044, 248046)`; no file and `None` gives `(248046,)`; a file with `"eos_token_id": 7` gives `(7,)`.
+- [x] `linux-local` `T tests/test_bonsai_sampling.py::test_greedy` asserts `sample_next` with `temperature=0` equals `argmax`, and that `top_k=1` with `temperature=1` also equals `argmax`.
+- [x] `linux-local` `T tests/test_bonsai_sampling.py::test_top_k_support` draws 300 samples with `mx.random.seed(0)`, `temperature=1`, `top_k=5` from fixed random logits of size 50 and asserts every sample is one of the 5 largest logits and at least 2 different tokens occur.
+- [x] `linux-local` `T tests/test_bonsai_sampling.py::test_top_p_support` uses logits with probabilities `(0.5, 0.3, 0.15, 0.05)` and `top_p=0.85`: over 300 samples only tokens 0, 1 and 2 occur and token 3 never does (the mass before token 3 is 0.95; 0.85 is not a cumulative value, so rounding cannot decide). With `top_p=1e-6` only token 0 occurs.
+- [x] `linux-local` `T tests/test_bonsai_sampling.py::test_seed_is_reproducible` asserts two runs of 20 draws after `mx.random.seed(123)` are equal.
+- [x] `linux-local` `T tests/test_bonsai_sampling.py::test_invalid_arguments` asserts `ValueError` for `temperature=-1`, `top_k=-1`, `top_p=0` and `top_p=1.5`.
+- [x] `linux-local` `T tests/test_bonsai_sampling.py::test_large_vocab` runs `sample_next` with `top_k=20, top_p=0.95, temperature=1.0` on random logits of shape `(1, 248320)` and asserts the result is an int in range, in under 2 s.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/sampling.py` (new)
