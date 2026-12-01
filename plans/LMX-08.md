@@ -5,7 +5,7 @@ module: llama-mlx
 phase: phase:split
 milestone: M6
 based_on: 4648ae3
-status: planned
+status: done
 ---
 
 # LMX-08 — Plan: index order and ignore list

@@ -31,10 +31,10 @@ Two smaller faults of the download and split code in `air_llm/airllm/utils.py` (
 - The test for L7 patches `huggingface_hub.snapshot_download` and reads the `ignore_patterns` it gets; no network.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_split_index_order.py::test_safetensors_index_wins` builds a temp directory with both index files, where the safetensors index names a real tiny shard and the `.bin` index names a file that does not exist, and asserts `split_and_save_layers` succeeds and `torch.load` (patched to raise) is never called.
-- [ ] `linux-local` `::test_bin_index_still_works_alone` asserts a directory with only the `.bin` index and its shard still splits.
-- [ ] `linux-local` `::test_ignore_patterns` patches `huggingface_hub.snapshot_download` to record its arguments and to return a prepared local directory, calls `find_or_create_local_splitted_path("org/name")`, and asserts the first call's `ignore_patterns` contains `*.safetensors`, `*.bin`, `*.pth` and `original/*`.
-- [ ] `linux-local` `T tests/test_split_single_file.py tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py` still pass.
+- [x] `linux-local` `T tests/test_split_index_order.py::test_safetensors_index_wins` builds a temp directory with both index files, where the safetensors index names a real tiny shard and the `.bin` index names a file that does not exist, and asserts `split_and_save_layers` succeeds and `torch.load` (patched to raise) is never called.
+- [x] `linux-local` `::test_bin_index_still_works_alone` asserts a directory with only the `.bin` index and its shard still splits.
+- [x] `linux-local` `::test_ignore_patterns` patches `huggingface_hub.snapshot_download` to record its arguments and to return a prepared local directory, calls `find_or_create_local_splitted_path("org/name")`, and asserts the first call's `ignore_patterns` contains `*.safetensors`, `*.bin`, `*.pth` and `original/*`.
+- [x] `linux-local` `T tests/test_split_single_file.py tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_qwen38_flash_next_split.py` still pass.
 
 ## Demo (M6, split)
 `T tests/test_split_single_file.py tests/test_split_index_order.py -q`: a single-file checkpoint is split without ever loading the whole file, and a repository with both index kinds is split from safetensors.
