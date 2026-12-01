@@ -6,7 +6,7 @@ module: llama-mlx
 phase: phase:llama-harness
 milestone: M6
 based_on: b98d9f9f23875acc2e0ff89e2b75938e394cced9
-status: draft
+status: planned
 ---
 
 # LMX-01 — Plan: tiny Llama generate harness
@@ -31,7 +31,7 @@ This plan implements `units/LMX-01-tiny-llama-generate.md`. It adds two new file
 | D12 | `extra_tensors` consume no random numbers and replace a default tensor of the same name. The default tensors are drawn in a fixed order. `config_overrides` is a shallow merge into `TINY_LLAMA_CONFIG`, written verbatim to `config.json`. Two checkpoints with the same seed differ only by the extra tensors, which LMX-04 needs. Decided in this plan, simplest option. | Unit LMX-04, AC 4 (`test_bias_changes_output`); `modules/llama-mlx.md`, J1 comment ("let later units add ...") |
 | D13 | The unit is blocked by MXP-01 only. It is the gate of `phase:llama-harness`. | Unit LMX-01 front matter; `units/README.md`, "Phases" (row `phase:llama-harness`); `plans/QUEUE.md` line 18 |
 | D14 | `use_mlx_persister` patches `model_persister` in `air_llm.airllm.persist`, the package tree from which the tests import `AirLLMLlamaMlx`. It does not patch the top-level `airllm.persist`, which `test_kimi_k3_split.py` uses. | Decided in this plan from 2.1, C-6 (module identity, checked) |
-| D15 | `generate` is greedy by default and returns `str`. The tests use the default and check the type. | `plans/DECISIONS.md`, OP1 (lines 25 to 27) and OP7 (line 28) |
+| D15 | `generate` is greedy (`temperature` is unused) and returns `str`. The tests use the defaults and check the type. | `modules/llama-mlx.md`, "Cross-cutting decisions" (line 55: decoding stays greedy, `temperature` stays unused); `air_llm/airllm/airllm_llama_mlx.py` lines 290 to 302 (C-2). OP1 and OP10 of `plans/DECISIONS.md` are Bonsai decisions and do not apply here; OP7 only cites line 302 of this class as the model for Bonsai. |
 
 `plans/DECISIONS.md` has no entry that names LMX-01 (searched). The entries that touch this module are OP2 (module kept, LMX units in the waves; lines 8 to 9) and the Navigator decisions on the persister (MTC-OP1; lines 49 to 51), which change nothing in this unit.
 
@@ -87,7 +87,7 @@ The implementer works in the worktree of `unit/LMX-01`, with `VENV="${AIRLLM_VEN
 
 **Step 1. Create `air_llm/tests/mlx_llama_fixtures.py`.** Its content, in this order:
 
-- A module docstring, `from __future__ import annotations`, and the imports `json`, `pathlib.Path`, `torch`, `safetensors.torch.save_file`.
+- A module docstring, `from __future__ import annotations`, and the imports `json`, `pathlib.Path`, `torch`, `safetensors.torch.save_file`, and `from tokenizers import Tokenizer, models, pre_tokenizers` (used in item 6 below). No `mlx` import at module level (D11).
 - `TINY_LLAMA_CONFIG`, exactly the J1 dict of `modules/llama-mlx.md` (architectures `LlamaForCausalLM`, `model_type` `llama`, hidden 64, intermediate 128, 2 layers, 4 heads, 2 key/value heads, vocab 128, `rms_norm_eps` 1e-05, `rope_theta` 10000.0, `max_position_embeddings` 256, `tie_word_embeddings` False, `bos_token_id` 1, `eos_token_id` 2).
 - `_VOCAB = {"<unk>": 0, "<s>": 1, "</s>": 2, "a": 3, "b": 4, "c": 5}`.
 - `build_tiny_llama(dst, *, seed=0, config_overrides=None, extra_tensors=None) -> Path`:
@@ -111,7 +111,7 @@ The implementer works in the worktree of `unit/LMX-01`, with `VENV="${AIRLLM_VEN
 - A module docstring. Then `import numpy as np` and `import pytest`, then `pytest.importorskip("mlx.core")`, then `import mlx.core as mx` (D9). After that come the package imports, each marked `# noqa: E402`: `AirLLMLlamaMlx` from `..airllm.airllm_llama_mlx`; `model_persister as persist_module` from `..airllm.persist`; `MlxModelPersister` from `..airllm.persist.mlx_model_persister`; `build_tiny_llama` and `use_mlx_persister` from `.mlx_llama_fixtures`.
 - `PROMPT = np.array([[1, 3, 4]])`, and `SPLIT_FILES = ["model.embed_tokens", "model.layers.0", "model.layers.1", "model.norm", "lm_head"]`.
 - Fixture `tiny_dir(tmp_path, monkeypatch)`: `use_mlx_persister(monkeypatch)`, then `return build_tiny_llama(tmp_path / "tiny")`.
-- Helper `_ids(model, n=3)`: the first `n` greedy ids from `model.model_generate(mx.array([[1, 3, 4]]))`, as Python ints (D10).
+- Helper `_ids(model, n=3)`: the first `n` greedy ids from `model.model_generate(mx.array([[1, 3, 4]]))`, as Python ints (D10). `model_generate` is an unbounded generator, so the helper stops after `n` items (`itertools.islice`); test 2 below does the same.
 - The six tests, each with one assertion group:
   1. `test_generate_returns_text(tiny_dir)`: `AirLLMLlamaMlx(str(tiny_dir)).generate(PROMPT, max_new_tokens=3)` is a `str`.
   2. `test_model_generate_yields_tokens(tiny_dir)`: take 3 items from `model_generate(mx.array([[1, 3, 4]]))`; each is an `mx.array` with `shape == (1,)` and `0 <= int(item.item()) < 128`.
@@ -158,7 +158,12 @@ Further checks that are not criteria:
 
 ## 6. Review parts
 
-One part (the two new files). The reviewer checks that the diff changes no other file, that the fixture matches J1 exactly, and that AC1 to AC7 are green with no skip.
+The plan is small, so it has one part.
+
+**Part 1 — fixture module and generate tests.**
+- Steps: Step 1 (`air_llm/tests/mlx_llama_fixtures.py`), Step 2 (`air_llm/tests/test_mlx_llama_generate.py`), Step 3 (run the checks), Step 4 (tree check), Step 5 (report).
+- Tests: AC1 `::test_generate_returns_text`, AC2 `::test_model_generate_yields_tokens`, AC3 `::test_generation_is_deterministic`, AC4 `::test_split_files_exist`, AC5 `::test_missing_max_new_tokens_raises_today`, AC6 `::test_persister_patch_is_undone`, AC7 the combined run `T tests/test_mlx_llama_generate.py tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py`.
+- The reviewer checks that the diff adds only the two files, that the fixture matches J1 exactly (config, signature, tensor names), that `use_mlx_persister` patches the `air_llm.airllm` tree through `monkeypatch` (D14), and that AC1 to AC7 are green with no skip.
 
 ## 7. Agreement with the downstream and parallel units
 
@@ -178,7 +183,7 @@ Each of these is a blocker of the next, so the orchestrator never merges them in
 - The fixture writes `rope_theta` 10000.0. Before LMX-02 the class reads nothing and falls back to 10000 (C-9). After LMX-02 it reads `rope_parameters["rope_theta"]`, which is also 10000.0. The value is the same.
 - LMX-04 and LMX-03 change only what the fixture does not set (no bias, no scaling by default).
 - LMX-06 changes the default of `device` to `None`. LMX-01 uses the defaults, so it sees no warning.
-- MTC-09 adds `ModelPersister.require("mlx")` to the constructor. The persister that `use_mlx_persister` sets satisfies it.
+- MTC-09 adds `ModelPersister.require("mlx")` to the constructor. The persister that `use_mlx_persister` sets satisfies it. MTC-09's unit expects that the global may already hold a safetensors persister when an LMX test starts (it names `test_kimi_k3_split.py` line 35). With D14 the kimi patch is in the other tree (C-6), but another test of the `air_llm.airllm` tree may still have filled the global lazily; `use_mlx_persister` overrides it in either case and restores it at teardown, which is what MTC-09 relies on.
 
 **LMX-05 (downstream note).** Its test `test_one_dimensional_input` compares generated strings. With this vocabulary every string is `""` (C-8), so that equality passes whatever the ids are. Its planner should compare the ids from `model_generate`, as D10 does. This plan does not change LMX-05. LMX-05's L3 fix changes the numerics; no LMX-01 test pins a value, so it stays green (D10).
 
@@ -203,7 +208,7 @@ Each of these is a blocker of the next, so the orchestrator never merges them in
 - **OP-c. AC6 uses a nested `pytest.MonkeyPatch.context()`.** It uses the same undo as the fixture. A reviewer may prefer a fixture-based version; no criterion requires it.
 - **OP-d. A-1 and A-2 are not run.** If AC7 shows a leak, the first candidate is a second persister tree (C-6). The fix is in the fixture (D14), not in product code.
 - **OP-e. The unit's J1 says `airllm.persist.model_persister`.** This plan reads it as the `air_llm.airllm` tree the tests import (D14). The reviewer confirms this reading.
-- **OP-f. OP1 and OP7 in `plans/DECISIONS.md` are provisional** (the file says so). LMX-01 follows them (D15). If the owner changes the sampling default, the tests still pass, because they use greedy decoding.
+- **OP-f. Greedy decoding is a module decision (D15), not OP1 of `plans/DECISIONS.md`.** OP1 is about the Bonsai class. The LMX-01 tests do not pass `temperature` and assert no token value, so they hold whatever sampling decision a later unit makes.
 
 ## 9. Summary of checked and assumed
 
