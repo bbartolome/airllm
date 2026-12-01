@@ -6,14 +6,14 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 based_on: 1ad3b02
-status: draft
+status: planned
 ---
 
 # BMX-15 — Plan: generate and generate_ids
 
 This plan implements `units/BMX-15-generate-eos-stop.md`. It changes two files: `air_llm/airllm/bonsai_mlx/model.py` (one import line, one helper pair above the class, one statement at the end of `__init__`, and the two methods `generate_ids` and `generate` after `forward`) and creates `air_llm/tests/test_bonsai_generate.py`. No other file changes.
 
-The plan was written on `1ad3b02` with BMX-01 to BMX-14 and BMX-23 done in the tree. `plans/BMX-16.md` has uncommitted edits made by another agent in the same tree; this plan reads it as it is on disk, does not touch it, and finds no file in common with it. The facts marked as probes were run with the Linux venv's Python on a tiny pack built in a temporary directory outside the repository. Nothing was written into the repository. No Navigator consultation was used (planning stage).
+The plan was written on `1ad3b02` with BMX-01 to BMX-14 and BMX-23 done in the tree, and revised on `706c3e2` (no code change in between: `44df44b` set `plans/BMX-16.md` to `planned`, and BMX-16 is now being implemented on `unit/BMX-16`). This plan does not touch `plans/BMX-16.md` and has no file in common with it. The facts marked as probes were run with the Linux venv's Python on a tiny pack built in a temporary directory outside the repository. Nothing was written into the repository. No Navigator consultation was used (planning stage).
 
 Section 1 lists the decisions and their sources. Section 2 lists the facts checked and assumed. Section 8 settles the open points, each with the simplest option.
 
@@ -65,11 +65,11 @@ Section 1 lists the decisions and their sources. Section 2 lists the facts check
   - BMX-20 (`units/BMX-20-check-script.md`): blocked by BMX-15 (line 8). Takes the EOS set from `model.generation_defaults.eos_token_ids` (line 40). Its `generated_ids` must equal `generate_ids` on the same input (its test `test_ids_equal_generate_ids` uses `[[1, 2, 3]]`, `max_new_tokens=4`).
   - BMX-22 (`units/BMX-22-readme-bonsai.md`): README example uses `apply_chat_template(..., return_dict=False)` and `model.generate(input_ids, max_new_tokens=64)` (line 32 states that `generate` takes token ids).
   - BMX-19: no `generate` call (grep of its unit and files). BMX-21 and DAM-02 call `scripts/bonsai_check.py` (BMX-20), not `generate` directly.
-  - BMX-16 (`plans/BMX-16.md`, draft, working tree): changes `auto_model.py`, `airllm/__init__.py` and `tests/test_bonsai_automodel.py`. It does not call `generate` (grep).
+  - BMX-16 (`plans/BMX-16.md`, `planned` at `44df44b`, in implementation on `unit/BMX-16`): changes `auto_model.py`, `airllm/__init__.py` and `tests/test_bonsai_automodel.py`. It does not call `generate` (grep). Its AC1 replaces `hf_hub_download` with a fake that raises; the new `__init__` statement reads only the local `generation_config.json`, so AC1 still holds with BMX-15 in the tree.
   - BMX-17 (`units/BMX-17-hub-repo-source.md`): changes `source.py` and one test file. Its test `test_class_accepts_repo_id` constructs the class with a patched download that returns `tiny_pack_dir`.
 - **C-16 Other plans that name `model.py`.** `plans/BMX-13.md` (done) section 6.1 and `plans/BMX-14.md` (done) section 6.1 both state the chain and the placement of BMX-15's lines. `plans/BMX-11.md` and `plans/BMX-12.md` name BMX-15 only as a consumer.
 - **C-17 Docs.** `docs/apple-silicon-review.md` has no text on generation, EOS or sampling (grep empty).
-- **C-18 Git.** `HEAD` is `1ad3b02`. `git status --short` shows one change, `M plans/BMX-16.md`, made by another agent. Nothing of this plan's files existed before this step. `plans/BMX-15.md` did not exist.
+- **C-18 Git.** At revision `HEAD` is `706c3e2` (`docs(BMX-15): draft plan`); `44df44b` committed BMX-16's plan as `planned`, and the branch `unit/BMX-16` exists. No code file changed after `1ad3b02`, so C-3 to C-10 hold. Neither file of this plan exists on any branch.
 
 ### 2.2 Probes (run in the Linux venv, outside the repository)
 
@@ -81,13 +81,14 @@ Interpreter `$HOME/.venvs/airllm-bonsai/bin/python` (Python 3.12.3, mlx 0.32.5, 
 - **P-4 Input dtypes.** `mx.array(np.array([[1, 2, 3]], dtype=np.int64))` has dtype `int64` and shape `(1, 3)`. `forward` on it gives logits equal to the `int32` input (maximum absolute difference 0.0; same argmax).
 - **P-5 Empty input.** `mx.array([])` has shape `(0,)` and dtype `float32`. The empty-prompt check therefore has to look at the shape after the batch axis is added, not at the dtype.
 - **P-6 MLX helpers.** `mx.array(mx.array)` works (dtype preserved). `mx.array([[1.0, 2.0]])` is float32. `mx.issubdtype(mx.int64, mx.integer)` and `mx.issubdtype(mx.int32, mx.integer)` are True; `mx.issubdtype(mx.float32, mx.integer)` is False. `hasattr(mx.array, "detach")` is False, and so is `hasattr(np.ndarray, "detach")`. `isinstance(np.int64(4), numbers.Integral)` is True, and so is `isinstance(True, numbers.Integral)`, which is why `bool` is excluded. `mx.random.seed` and `mx.random.categorical` are callable.
+- **P-8 (reviser) Seeded sampling and inputs.** In the venv, outside the repository: `s` re-run equals P-1. Two runs of `mx.random.seed(7)`, prefill, then 4 steps of `sample_next(..., temperature=1.0, top_k=20, top_p=0.95)` with feedback both give `[159397, 222072, 233416, 238353]`. Assigning a counting wrapper to `mx.random.categorical` is seen by `sampling.py`'s `mx.random.categorical(...)` call (count 1). `model.tokenizer("a b c", return_tensors="np")` is a `BatchEncoding` with `["input_ids"] == [[1, 2, 3]]`; `apply_chat_template(..., return_tensors="np", return_dict=False)` is a `numpy.ndarray`.
 - **P-7 Torch path.** `torch` 2.15.0+cpu imports in the venv. `mx.array(torch.tensor([[1, 2, 3]]).detach().cpu().numpy())` has dtype `int64` and shape `(1, 3)`.
 
 ### 2.3 Assumed (not run)
 
-- **A-1** Two seeded sampled runs with `mx.random.seed(7)` give equal token lists on the CPU backend. Test 9 decides.
+- **A-1** (now checked by the reviser, probe P-8) Two seeded sampled runs with `mx.random.seed(7)` give equal token lists on the CPU backend. Test 9 decides on the implementer's host.
 - **A-2** The implementer's `s` equals P-1. The tests compute `s` themselves, so the value is not hard-coded; the precondition assert reports a change of seed.
-- **A-3** The suite on `1ad3b02` plus this unit gives `220 passed, 2 skipped`: BMX-14's merge note (line 90 of `plans/DECISIONS.md`) reports 205 passed and 2 skipped, and this unit adds 15 tests. Not re-run.
+- **A-3** The suite on `1ad3b02` plus this unit gives `220 passed, 2 skipped`: BMX-14's merge note (line 90 of `plans/DECISIONS.md`) reports 205 passed and 2 skipped, and this unit adds 15 tests. If BMX-16 is merged first, its 14 tests add to both numbers (`234 passed, 2 skipped`). Not re-run.
 - **A-4** `pytest.warns` and `warnings.catch_warnings(record=True)` with `simplefilter("always")` record the warning once per call. Standard behaviour.
 - **A-5** The real pack is not loaded by any test of this unit. Its `generate` behaviour is not run on this host; BMX-21 is the opt-in Linux smoke and DAM-02 the Mac comparison.
 - **A-6** The `stacklevel` of the warning points at the caller of `generate_ids`. When called through `generate`, it points at `generate`. Not tested (OP-8).
@@ -130,7 +131,7 @@ def _eos_set(eos_token_id, default) -> set:
 
 ```python
     def generate_ids(self, input_ids, max_new_tokens=20, *, do_sample=False, temperature=None,
-                     top_k=None, top_p=None, eos_token_id=None, seed=None, **ignored) -> list:
+                     top_k=None, top_p=None, eos_token_id=None, seed=None, **ignored) -> list[int]:
         ids = _as_mx_ids(input_ids)
         if ids.ndim == 1:
             ids = ids.reshape(1, ids.shape[0])
@@ -188,7 +189,7 @@ Order of the checks: shape, dtype, `max_new_tokens`, warnings, EOS set, seed, sa
 - `_s(model)`: `s = _forward_greedy(model, [[1, 2, 3]], 8)`; asserts `len(set(s)) == 8` and no element is in `EOS_IDS`, with the message "precondition of BMX-14 and BMX-15 failed: change the seed of tiny_pack_dir".
 - `_record_sample_next(monkeypatch)`: replaces `model_module.sample_next` with a recorder that stores the keyword arguments and calls the original; returns the list of recorded kwargs.
 
-Step 7. Run `T tests/test_bonsai_generate.py` (expected `15 passed`, none skipped; the torch case runs because the venv has torch), then `T tests` (expected `220 passed, 2 skipped`, A-3). Then `git status --short` must show exactly `air_llm/airllm/bonsai_mlx/model.py` and `air_llm/tests/test_bonsai_generate.py`.
+Step 7. Run `T tests/test_bonsai_generate.py` (expected `15 passed`, none skipped; the torch case runs because the venv has torch), then `T tests` (expected 0 failed; `220 passed, 2 skipped` on a base without BMX-16, `234 passed, 2 skipped` with BMX-16 merged, A-3). Then `git status --short` must show exactly `air_llm/airllm/bonsai_mlx/model.py` and `air_llm/tests/test_bonsai_generate.py`.
 
 ## 5. One test for each acceptance criterion
 
@@ -228,14 +229,14 @@ Extra tests, not criteria, from D17 and D18:
 
 **6.3 Units without a shared file but with the same class.** Their order against BMX-15 is free. Each passes in either order:
 
-- **BMX-16** (`plans/BMX-16.md`, draft; blocked by BMX-13 and MXP-05). It changes `auto_model.py`, `airllm/__init__.py` and its own test file. Its tests construct the class on a local pack and never call `generate` (grep of the unit and the plan). With BMX-15 in the tree, the construction also reads the pack's `generation_config.json`, which exists in the pack.
+- **BMX-16** (`plans/BMX-16.md`, `planned`, in implementation on `unit/BMX-16`; blocked by BMX-13 and MXP-05). It changes `auto_model.py`, `airllm/__init__.py` and its own test file. Its tests construct the class on a local pack (or replace it with a stub) and never call `generate` (grep of the unit and the plan). With BMX-15 in the tree, the construction also reads the pack's local `generation_config.json`, which exists in the tiny pack and makes no hub call, so BMX-16's fakes that raise on `hf_hub_download` and `AutoConfig` stay unused. Either merge order passes; neither unit's text changes a line of the other's files.
 - **BMX-17** (blocked by BMX-13). It changes `source.py` and one test file. Its test `test_class_accepts_repo_id` constructs the class with a download that returns `tiny_pack_dir`, so the file is there. If a download ever lacked `generation_config.json`, `load_generation_defaults` returns the fallback set and does not fail.
 - **BMX-19** (blocked by BMX-14, parallel with BMX-15). It adds one test file and uses `forward` only.
 - **MTC-02 and MTC-09**: no class use.
 
 **6.4 Downstream consumers of `generate` and `generate_ids`.**
 
-- **BMX-18** (demo gate; blocked by BMX-15 and BMX-16). Its demo script and its criteria use `generate_ids` on a NumPy array from `apply_chat_template(..., return_tensors="np", return_dict=False)` (D7, P-4), and `generate` returns a `str` (D6). Its swap criteria `s[4]` with 248046 and `s[1]` with 248044 expect `s[:4]` and `s[:1]`, which is the rule of P-2 and P-3. Criterion 2 of its unit (line 33) passes the output of `model.tokenizer(..., return_tensors="np")` to `generate`. That output is a `BatchEncoding`, not an array, and this plan does not accept it (OP-1). BMX-18's criterion must index `["input_ids"]`; that edit belongs to BMX-18's unit text and is not made here.
+- **BMX-18** (demo gate; blocked by BMX-15 and BMX-16). Its demo script and its criteria use `generate_ids` on a NumPy array from `apply_chat_template(..., return_tensors="np", return_dict=False)` (D7, P-4), and `generate` returns a `str` (D6). Its swap criteria `s[4]` with 248046 and `s[1]` with 248044 expect `s[:4]` and `s[:1]`, which is the rule of P-2 and P-3. Criterion 2 of its unit (line 33) tokenizes with `model.tokenizer(..., return_tensors="np")` and passes a variable named `input_ids` to `generate`. The tokenizer returns a `BatchEncoding` (P-8), so `input_ids` is its `["input_ids"]` entry, a NumPy array of shape `(1, 3)`, which D7 accepts (OP-1). No unit text changes.
 - **BMX-20** (check script; blocked by BMX-15). Its `generated_ids` must equal `generate_ids` for the same input (its line 40 and its test `test_ids_equal_generate_ids`). Its `reference_run` takes the EOS set from `generation_defaults.eos_token_ids` and stops at the first token of that set without returning it, which is the rule of D4 and D5. Its decoding is greedy, which matches D2. Its `--max-new-tokens` default of 20 matches D9.
 - **BMX-22** (README). Its example applies the chat template to get an array, then calls `generate(input_ids, max_new_tokens=64)` and prints the text (D6, D7). Its options text ("greedy by default; `do_sample=True` uses 1.0, 20, 0.95 from the pack; stops at 248046 or 248044") is the behaviour of D2, D3 and D4.
 - **BMX-21 and DAM-02** call `scripts/bonsai_check.py` (BMX-20), not `generate`. Nothing in this plan changes their inputs.
@@ -245,13 +246,13 @@ Extra tests, not criteria, from D17 and D18:
 
 One part. The change is two methods and a statement in one file, and every test uses the same tiny pack and the same `model` fixture.
 
-- **Part 1: generate and its tests.** Steps 1 to 6 (section 4). Tests: the 13 criteria of section 5 and the two extra tests E1 and E2.
+- **Part 1: generate and its tests.** Steps 1 to 7 (section 4). Tests: the 13 criteria of section 5 and the two extra tests E1 and E2.
 
 ## 8. Open points
 
 All are settled by the planner with the simplest option. None needs a person.
 
-- **OP-1. `generate_ids` takes no mapping.** BMX-18's criterion 2 passes `model.tokenizer(..., return_tensors="np")` (a `BatchEncoding`) to `generate`. Decided: this plan accepts arrays, lists, NumPy arrays and tensors only, as the unit says (Scope step 1). The fix is in BMX-18's unit text: index `["input_ids"]`. The orchestrator should apply it before BMX-18 is planned. Reason: accepting a mapping would add a second input form that no other unit needs.
+- **OP-1. `generate_ids` takes no mapping.** This plan accepts `mx.array`, NumPy arrays, nested lists and tensors only, as the unit says (Scope step 1). BMX-18's criterion 2 names the value it passes `input_ids`; read with P-8, that is the `["input_ids"]` entry of the tokenizer's `BatchEncoding`, a NumPy array, so BMX-18 needs no change and no unit text is edited. Reason: accepting a mapping would add a second input form that no unit needs.
 - **OP-2. Non-integer ids raise `ValueError` (D17).** Reason: the unit's Why describes unclear failures of the Llama class; without the check a float array fails inside the embedding. One line, tested by E2.
 - **OP-3. Sampling arguments given without `do_sample` warn (D18).** The unit's Scope step 6 says the greedy step "uses temperature=0" and does not say what happens to the caller's value. Decided: the value is ignored and named in the same `UserWarning` as the `**ignored` names, so no value is ignored silently (the Why of the unit). Tested by E1 only; no criterion is changed.
 - **OP-4. `max_new_tokens` type (D19).** Any `numbers.Integral` is accepted, which covers `np.int64`; `bool` is rejected. Reason: `isinstance(x, int)` would reject NumPy integers, and `bool` is a trap (`True` is 1).
@@ -266,6 +267,6 @@ All are settled by the planner with the simplest option. None needs a person.
 
 ## 9. Summary of checked and assumed
 
-Checked by reading, grep or probe: the unit, its blockers and parallel units (C-1); the dependents of BMX-15 (C-2); the code of `model.py`, `sampling.py`, `cache.py`, `hadamard.py`, the fixtures, `conftest.py` and the tests of BMX-13 and BMX-14 (C-3 to C-9); the Llama class's line numbers, the README lines and the limitations doc (C-11, C-12); the real pack's `generation_config.json` and the `config.json` EOS, metadata only (C-13); the decisions file (C-14); the downstream units (C-15); the other plans naming `model.py` (C-16); git state (C-18). The probes P-1 to P-7 checked the greedy tokens, the EOS swaps, the input dtypes, the MLX and NumPy helpers and the torch path on the tiny pack.
+Checked by reading, grep or probe: the unit, its blockers and parallel units (C-1); the dependents of BMX-15 (C-2); the code of `model.py`, `sampling.py`, `cache.py`, `hadamard.py`, the fixtures, `conftest.py` and the tests of BMX-13 and BMX-14 (C-3 to C-9); the Llama class's line numbers, the README lines and the limitations doc (C-11, C-12); the real pack's `generation_config.json` and the `config.json` EOS, metadata only (C-13); the decisions file (C-14); the downstream units (C-15); the other plans naming `model.py` (C-16); git state (C-18). The probes P-1 to P-8 checked the greedy tokens, the EOS swaps, the input dtypes, the MLX and NumPy helpers and the torch path on the tiny pack.
 
-Assumed, not run: that the seeded sampling test is reproducible (A-1); that the implementer's tokens equal P-1 (A-2); the suite count (A-3); the warning counts (A-4); the real pack (A-5); the warning location (A-6). Each has a test, a later unit or an open point that decides it.
+Assumed, not run: that the implementer's tokens equal P-1 (A-2); the suite count (A-3); the warning counts (A-4); the real pack (A-5); the warning location (A-6). Each has a test, a later unit or an open point that decides it.
