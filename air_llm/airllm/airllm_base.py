@@ -147,6 +147,9 @@ class AirLLMBaseModel:
 
         self.set_layer_names_dict()
 
+        # One backend per process (MTC-OP1): this class splits and loads through the safetensors persister.
+        ModelPersister.require("safetensors")
+
         self.model_local_path, self.checkpoint_path = find_or_create_local_splitted_path(
             model_local_path_or_repo_id,
             layer_shards_saving_path,
