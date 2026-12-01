@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 based_on: 012f8be
-status: planned
+status: done
 ---
 
 # BMX-17 — Plan: Hub repo id source

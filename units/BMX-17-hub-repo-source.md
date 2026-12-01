@@ -30,12 +30,12 @@ AirLLM accepts a Hugging Face repo id wherever it accepts a path (`air_llm/airll
 - `BMX-13`'s test `test_missing_files` asserts the text `not a local pack directory` for `"no/such-repo"`. This unit changes that behaviour, so it updates that one assertion: the call now reaches the patched `snapshot_download`.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_source.py::test_repo_id_downloads_only_pack_files` patches `huggingface_hub.snapshot_download` with a recorder that returns `tiny_pack_dir`, calls `resolve_pack_dir("prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit", hf_token="t")`, and asserts one call with that repo id, `token="t"`, and `allow_patterns` equal to the six names.
-- [ ] `linux-local` `T tests/test_bonsai_source.py::test_local_directory_never_calls_the_hub` patches `snapshot_download` to raise and asserts `resolve_pack_dir(tiny_pack_dir)` returns the directory.
-- [ ] `linux-local` `T tests/test_bonsai_source.py::test_incomplete_local_directory_is_not_a_repo_id` asserts `FileNotFoundError` for an existing empty directory, with `snapshot_download` patched to fail the test when called.
-- [ ] `linux-local` `T tests/test_bonsai_source.py::test_incomplete_download_raises` lets the patched `snapshot_download` return a directory with only `config.json` and asserts `FileNotFoundError` naming `model.safetensors`.
-- [ ] `linux-local` `T tests/test_bonsai_source.py::test_class_accepts_repo_id` constructs `AirLLMBonsaiMlx("prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit")` with the patched download and asserts `config.num_hidden_layers == 8`.
-- [ ] `linux-local` `T tests/test_bonsai_model_init.py` still passes after the one assertion named in **Decisions** is updated.
+- [x] `linux-local` `T tests/test_bonsai_source.py::test_repo_id_downloads_only_pack_files` patches `huggingface_hub.snapshot_download` with a recorder that returns `tiny_pack_dir`, calls `resolve_pack_dir("prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit", hf_token="t")`, and asserts one call with that repo id, `token="t"`, and `allow_patterns` equal to the six names.
+- [x] `linux-local` `T tests/test_bonsai_source.py::test_local_directory_never_calls_the_hub` patches `snapshot_download` to raise and asserts `resolve_pack_dir(tiny_pack_dir)` returns the directory.
+- [x] `linux-local` `T tests/test_bonsai_source.py::test_incomplete_local_directory_is_not_a_repo_id` asserts `FileNotFoundError` for an existing empty directory, with `snapshot_download` patched to fail the test when called.
+- [x] `linux-local` `T tests/test_bonsai_source.py::test_incomplete_download_raises` lets the patched `snapshot_download` return a directory with only `config.json` and asserts `FileNotFoundError` naming `model.safetensors`.
+- [x] `linux-local` `T tests/test_bonsai_source.py::test_class_accepts_repo_id` constructs `AirLLMBonsaiMlx("prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit")` with the patched download and asserts `config.num_hidden_layers == 8`.
+- [x] `linux-local` `T tests/test_bonsai_model_init.py` still passes after the one assertion named in **Decisions** is updated.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/source.py`
