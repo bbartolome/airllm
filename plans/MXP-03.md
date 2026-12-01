@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:test-base
 milestone: M1
 based_on: 2096755
-status: planned
+status: done
 ---
 
 # MXP-03 — Plan: offline AutoModel test

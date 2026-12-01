@@ -27,9 +27,9 @@ unblocks: [MXP-06, MXP-07]
 - The relative import at line 6 (`from ..airllm.auto_model import AutoModel`) stays as it is (module decision on import styles).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_automodel.py` passes with the network disabled: run it with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` set.
-- [ ] `linux-local` The test fails if `ARCH_OVERRIDES["QWenLMHeadModel"]` is changed: `T tests/test_automodel.py::TestAutoModel::test_override_table_is_used` patches `ARCH_OVERRIDES` with `mock.patch.dict` to map `QWenLMHeadModel` to `"X"` and asserts that `"X"` is returned.
-- [ ] `linux-local` The suite makes no network call: `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_compression.py` gives 0 failed. (`test_compression.py` is deselected because MXP-02 is a parallel unit.)
+- [x] `linux-local` `T tests/test_automodel.py` passes with the network disabled: run it with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` set.
+- [x] `linux-local` The test fails if `ARCH_OVERRIDES["QWenLMHeadModel"]` is changed: `T tests/test_automodel.py::TestAutoModel::test_override_table_is_used` patches `ARCH_OVERRIDES` with `mock.patch.dict` to map `QWenLMHeadModel` to `"X"` and asserts that `"X"` is returned.
+- [x] `linux-local` The suite makes no network call: `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_compression.py` gives 0 failed. (`test_compression.py` is deselected because MXP-02 is a parallel unit.)
 
 ## Files
 - `air_llm/tests/test_automodel.py`
