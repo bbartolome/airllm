@@ -7,7 +7,7 @@ milestone: M5
 deferred: false
 blocked_by: [BMX-20]
 parallel_with: [BMX-22]
-unblocks: []
+unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)"]
 ---
 
 # BMX-21 — Real-pack CPU smoke

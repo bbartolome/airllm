@@ -5,8 +5,8 @@ module: deferred-apple-manual
 phase: phase:deferred
 milestone: MD
 deferred: true
-blocked_by: ["Bonsai MLX check script (BMX-20)", DAM-01]
-parallel_with: [DAM-02, DAM-03, DAM-06, DAM-07, DAM-09, DAM-10]
+blocked_by: [BMX-20, DAM-01, DAM-03]
+parallel_with: []
 unblocks: []
 ---
 
@@ -22,6 +22,8 @@ On the Mac of DAM-01, with the real pack:
 3. The same two prompts through mlx-vlm (`--compare-mlx-vlm` prints nothing about time; time the pack's `quickstart.py` or `mlx_vlm.generate` with `--verbose`).
 4. The disk read speed: `dd if=<pack>/model.safetensors of=/dev/null bs=64m` on a cold cache (after a reboot or `sudo purge`).
 Record `prefill_seconds`, `decode_seconds_per_token`, the mlx-vlm numbers and the disk speed in `## Result`.
+
+DAM-03 is a blocker: both units measure on the same Mac, and a memory run beside a speed run spoils both.
 
 ## Out of scope
 - Writing a Metal kernel, a resident mode or a prefetcher. Each is a possible follow-up unit; this unit only supplies the numbers for the decision.

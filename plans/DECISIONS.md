@@ -38,6 +38,6 @@ None yet. The round-2 plan changes will be recorded here when they are committed
 ## 2026-12-01 (implementation run, start)
 
 - **Open items carried into the implementation run.**
-  - **OP6 (F1, F3, F9, F10): OPEN.** No units. `airllm_base.py` and `airllm_lora.py` stay untouched. The owner has not confirmed this deviation.
+  - **OP6 (F1, F3, F9, F10): RESOLVED by the owner, supersedes the open entry.** The owner chose to create units for F1, F3, F9 and F10 in module `mac-torch-compat` (prefix MTC, milestone M7), with deferred Apple-host checks DAM-09 and DAM-10. `airllm_base.py` is now changed by MTC-03 and MTC-04. The earlier "stay untouched" choice no longer applies. Unit changes will be recorded in the next planner round.
   - **OP1 (generate sampling default): OPEN.** `generate` is greedy by default. The class must not read `do_sample: true` from the pack's `generation_config.json` as a default; only the caller's argument counts.
   - All round-1 entries above are PROVISIONAL. The implementation Navigator may re-open one with evidence, through `navigator:pair`.

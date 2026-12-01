@@ -7,7 +7,7 @@ milestone: M4
 deferred: false
 blocked_by: [BMX-15, BMX-16]
 parallel_with: [BMX-20, "Llama MLX index order and ignore list (LMX-08)", "Mac torch compat AutoModel torch backend (MTC-05)"]
-unblocks: [BMX-22, "Deferred Apple manual Apple host and test suite (DAM-01)"]
+unblocks: [BMX-22]
 ---
 
 # BMX-18 — Demo gate

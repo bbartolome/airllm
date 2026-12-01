@@ -61,8 +61,9 @@ Gate units add a **Demo** section.
 ## Blocker notation
 
 - A bare id (`BMX-06`) is a unit in the same module; it must be merged.
-- A dependency on another module is a quoted string `"<Module> <title> (<ID>)"`, for example `"MLX platform conftest and MLX test guards (MXP-01)"`. The unit id in the brackets is what counts.
-- `blocked_by` is the source of truth. `unblocks` is its exact inverse. `parallel_with` lists exactly the other units of the same wave (see **Parallel work**). It is symmetric, never pairs a unit with one it depends on, directly or transitively, and never pairs two units that change the same file. Two units of different waves may also be free to run together; that is not listed.
+- In `DAM` units, every blocker is a bare id, also across modules.
+- In all other units, a dependency on another module is a quoted string `"<Module> <title> (<ID>)"`, for example `"MLX platform conftest and MLX test guards (MXP-01)"`. The unit id in the brackets is what counts.
+- `blocked_by` is the source of truth. `unblocks` is its exact inverse. `parallel_with` lists exactly the other units of the same wave (see **Parallel work**). It is symmetric, never pairs a unit with one it depends on, directly or transitively, and never pairs two units that change the same file, with one exception. **Same-content exception:** units may be parallel although they all list one file, when each of them only creates that file if it is missing, and all of them create it with byte-identical content that is written once in a module file. The planner must check, each time such a unit is added or changed, that every unit of the group cites the same content and that no unit of the plan ever edits that file afterwards; the generator fails otherwise. Today one file is under this exception: `air_llm/airllm/bonsai_mlx/__init__.py` (content in `modules/bonsai-mlx.md`, "Package layout"). Two units of different waves may also be free to run together; that is not listed.
 - No code unit (`deferred: false`) is blocked by a `DAM` unit. `DAM` units may be blocked by code units.
 
 ## Test environments
@@ -132,7 +133,7 @@ A phase closes when all its gate units are merged. Every unit of the phase must 
 | Llama MLX | `phase:split` | M6 | LMX-07, LMX-08 | LMX-08 | `utils.py` only |
 | Mac torch compat | `phase:torch-route` | M7 | MTC-01, MTC-02, MTC-03, MTC-05 | MTC-05 | F1: persister kind, exports, base class, `AutoModel` backend. MTC-02 and MTC-05 come after BMX-16 (same files) |
 | Mac torch compat | `phase:torch-guards` | M7 | MTC-04, MTC-06, MTC-07, MTC-08 | MTC-08 | F3, F9, F10 and the README. MTC-08 comes after BMX-22 (same file) |
-| Deferred Apple manual | `phase:deferred` | MD | DAM-01 … DAM-10 | none | `deferred: true`. Last in every order. They block no code unit. Inside the phase, DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09 and DAM-10 wait for DAM-01 |
+| Deferred Apple manual | `phase:deferred` | MD | DAM-01 … DAM-10 | none | `deferred: true`. Last in every order. They block no code unit. Inside the phase, DAM-01 waits for all code units; DAM-02, DAM-03, DAM-06, DAM-07, DAM-09 and DAM-10 wait for DAM-01; DAM-04 waits for DAM-03 |
 
 ## Parallel work
 
@@ -151,21 +152,22 @@ Waves (each wave can start when the wave before it is merged; inside a wave all 
 | 6 | BMX-18, BMX-20, LMX-08, MTC-05 | Test-only gate against a new script |
 | 7 | BMX-21, BMX-22 | A test file against `README.md` |
 | 8 | MTC-08 | `README.md`, after BMX-22 |
-| D1 | DAM-01, DAM-05, DAM-08 | Manual, after all code waves. Three different hosts: an Apple silicon Mac, an Intel Mac or Rosetta Python, GitHub |
-| D2 | DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09, DAM-10 | Manual, after DAM-01. Independent of each other; run one at a time on the Mac when memory or speed is measured |
+| D1 | DAM-01, DAM-05, DAM-08 | Manual, after all code waves (DAM-01 is blocked by the terminal unit of every code chain, so its closure is all 46 code units). Three different hosts: an Apple silicon Mac, an Intel Mac or Rosetta Python, GitHub |
+| D2 | DAM-02, DAM-03, DAM-06, DAM-07, DAM-09, DAM-10 | Manual, after DAM-01. Independent of each other; run one at a time on the Mac when memory or speed is measured |
+| D3 | DAM-04 | After DAM-03: memory and speed are never measured together |
 
 ### Files that more than one unit changes
 
 | File | Units, in order | Rule |
 |---|---|---|
 | `air_llm/tests/conftest.py` | MXP-01, then BMX-02, then BMX-14 | BMX-02 only appends the `tiny_pack_dir` fixture. BMX-14 changes the fixture's seed only if its sixth criterion needs it |
-| `air_llm/airllm/bonsai_mlx/__init__.py` | BMX-01, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12 (all wave 1); the first of them to merge creates it | Its content is fixed: the single docstring line given in `modules/bonsai-mlx.md`. Every BMX unit that finds it missing creates it with exactly that content, so the order does not matter. No unit ever adds code to it |
+| `air_llm/airllm/bonsai_mlx/__init__.py` | BMX-01, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12 (all wave 1, parallel under the same-content exception of **Blocker notation**); the first of them to merge creates it | Its content is fixed: the single docstring line given in `modules/bonsai-mlx.md`. Every BMX unit that finds it missing creates it with exactly that content, so the order does not matter. No unit ever adds code to it |
 | `air_llm/airllm/bonsai_mlx/hadamard.py` | BMX-05, then BMX-06 | BMX-06 only appends the embedding class |
 | `air_llm/tests/test_bonsai_hadamard.py` | BMX-05, then BMX-06 | BMX-06 only appends the embedding tests |
 | `air_llm/airllm/bonsai_mlx/model.py` | BMX-13, then BMX-14, then BMX-15 | A chain |
 | `air_llm/airllm/bonsai_mlx/source.py` | BMX-13, then BMX-17 | BMX-17 replaces the "not a local pack directory" error branch |
 | `air_llm/tests/test_bonsai_model_init.py` | BMX-13, then BMX-17 | BMX-17 changes the one assertion in `test_missing_files` that pins that branch |
-| `air_llm/airllm/__init__.py` | MXP-05 and BMX-16 in either order, then MTC-02 | MXP-05 inserts a guard above line 8. BMX-16 adds one import inside the darwin branch (lines 8 to 10). MTC-02 rewrites both branches to call one export function and keeps the two earlier edits; it is blocked by both |
+| `air_llm/airllm/__init__.py` | MXP-05, then BMX-16, then MTC-02 | MXP-05 (wave 0) before BMX-16 (wave 4): the order is fixed by the waves, not by `blocked_by`, because adding MXP-05 to BMX-16's blockers would add a unit to the M4 demo set; the two hunks do not overlap. MXP-05 inserts a guard above line 8. BMX-16 adds one import inside the darwin branch (lines 8 to 10). MTC-02 rewrites both branches to call one export function and keeps the two earlier edits; it is blocked by both |
 | `air_llm/airllm/auto_model.py` | BMX-16, then MTC-05 | BMX-16 adds the Bonsai routing; MTC-05 adds the `backend` keyword around it and one sentence to the gate error |
 | `air_llm/airllm/airllm_base.py` | MTC-03, then MTC-04 | Two statements in `__init__`, both before the split; a chain |
 | `README.md` | MXP-08, then BMX-22, then MTC-08 | BMX-22 adds a subsection to the macOS section that MXP-08 rewrites; MTC-08 adds a second subsection before it and changes one item of the limits list |

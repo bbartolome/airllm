@@ -5,7 +5,7 @@ module: deferred-apple-manual
 phase: phase:deferred
 milestone: MD
 deferred: true
-blocked_by: ["MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
+blocked_by: [MXP-06, MXP-07]
 parallel_with: [DAM-01, DAM-05]
 unblocks: []
 ---

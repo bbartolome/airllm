@@ -64,16 +64,17 @@ def export_torch_classes(namespace: dict, package: str) -> None
 ### Cross-cutting decisions
 
 - **The macOS default stays MLX.** The torch route is opt-in (`backend="torch"`) and is called experimental until DAM-09 has a result.
-- **One backend per process.** A process that has an MLX persister cannot create a torch class, and the reverse; `ModelPersister.require` raises `RuntimeError`. The Bonsai class uses no persister and is not affected.
+- **One backend per process.** A process that has an MLX persister cannot create a torch class: `ModelPersister.require` raises `RuntimeError`. Only that order is guarded. A process that created a torch class first and then creates `AirLLMLlamaMlx` is unsupported and is not detected, because `airllm_llama_mlx.py` is not changed; the README says so (MTC-08).
+- **Importable by name, default unchanged.** After MTC-02 the torch and LoRA classes can be imported from `airllm` on darwin. `AutoModel`'s default on a Mac stays MLX; the torch classes are used only with `backend="torch"` or when a user constructs one by name. The Bonsai class uses no persister and is not affected.
 - **No change to `utils.py`, `airllm_llama_mlx.py` or any `bonsai_mlx` file.** So no file is shared with an LMX unit, and the only files shared with BMX units are `auto_model.py`, `airllm/__init__.py` and `README.md`.
-- **Platform-dependent code is tested through arguments** (`persister_kind_for(platform)`, `check_compression_supported(compression, cuda_available)`, `main(platform)`), or through `monkeypatch` of `auto_model.is_on_mac_os`. No test patches `sys.platform` and re-imports the package.
+- **Platform-dependent code is tested through arguments** (`persister_kind_for(platform)`, `check_compression_supported(compression, cuda_available)`, `main(platform)`), or through `monkeypatch` of `auto_model.is_on_mac_os`. No test re-imports the package under a patched platform. One test of MTC-01 sets `sys.platform` with `monkeypatch` for a single call of `get_model_persister()`, which reads the platform at call time.
 - **Nothing here is verified on a Mac.** Each fix has a deferred check: DAM-09 (the MPS route) and DAM-10 (exports, compression error, example script, LoRA).
 
 ### Open points
 
 | ID | Question | Provisional choice |
 |---|---|---|
-| MTC-OP1 | One persister per process, or one per model object? | Per process, with an error on mixing. A per-object persister needs changes at six call sites in `utils.py` |
+| MTC-OP1 | One persister per process, or one per model object? | Per process. MLX first and torch second raises; torch first and MLX Llama second is unsupported and undetected. A per-object persister needs changes at six call sites in `utils.py` and in `airllm_llama_mlx.py` |
 | MTC-OP2 | On macOS, should `AutoModel` fall back to the torch classes when the MLX gate rejects an architecture? | No. The gate error names `backend="torch"`. Revisit after DAM-09 |
 | MTC-OP3 | Is rejecting compression on a Mac enough for F3, or is a CUDA-free quantizer wanted? | Reject |
 

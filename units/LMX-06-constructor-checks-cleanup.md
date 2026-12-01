@@ -7,7 +7,7 @@ milestone: M6
 deferred: false
 blocked_by: [LMX-05]
 parallel_with: ["Bonsai MLX generate with EOS stop (BMX-15)", "Bonsai MLX parity with mlx-vlm on the tiny pack (BMX-19)", "Mac torch compat Torch class exports on macOS (MTC-02)"]
-unblocks: ["Deferred Apple manual Llama points of section 10 (DAM-06)"]
+unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)", "Deferred Apple manual Llama points of section 10 (DAM-06)"]
 ---
 
 # LMX-06 — Constructor checks and cleanup

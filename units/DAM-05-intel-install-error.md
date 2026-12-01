@@ -5,7 +5,7 @@ module: deferred-apple-manual
 phase: phase:deferred
 milestone: MD
 deferred: true
-blocked_by: ["MLX platform setup.py dependencies (MXP-04)", "MLX platform arm64 import guard (MXP-05)"]
+blocked_by: [MXP-04, MXP-05]
 parallel_with: [DAM-01, DAM-08]
 unblocks: []
 ---

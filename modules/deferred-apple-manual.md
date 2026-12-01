@@ -2,7 +2,7 @@
 
 This module holds every check that cannot run on the Linux planning host: the real pack against mlx-vlm on Metal, peak memory, speed, the install failure on an Intel Mac, the open points of section 10 of `docs/apple-silicon-limitations.md`, a 70B split, the PyTorch MPS route and the Mac side of the torch-class fixes (DAM-09, DAM-10), and the first CI runs. Every unit here has `deferred: true`.
 
-**Rule.** No code unit is blocked by a unit of this module. Inside the module there is an order: DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09 and DAM-10 wait for DAM-01. A unit here may be blocked by code units, because it checks their result. When a check fails, the finding becomes a new code unit in the module that owns the code; the deferred unit itself changes no repository code.
+**Rule.** No code unit is blocked by a unit of this module. Inside the module there is an order: DAM-02, DAM-03, DAM-06, DAM-07, DAM-09 and DAM-10 wait for DAM-01, and DAM-04 waits for DAM-03. DAM-01 waits for every code unit, so that its test run covers all of them. In this module `blocked_by` lists bare unit ids, because the blockers come from every module. A unit here may be blocked by code units, because it checks their result. When a check fails, the finding becomes a new code unit in the module that owns the code; the deferred unit itself changes no repository code.
 
 ### Ordering
 
@@ -11,10 +11,11 @@ DAM-01 prepares the Mac host and runs the test suite on Metal; the other Mac che
 ### Dependency graph
 
 ```
-DAM-01 host check, install, test suite on Apple silicon   (needs BMX-18, BMX-19, MXP-04, MXP-05)
+DAM-01 host check, install, test suite on Apple silicon   (needs the terminal units of all code chains:
+                                                            BMX-17, 19, 21, 22; MXP-06, 07; LMX-06, 08; MTC-08)
  ├─ DAM-02 Bonsai output against mlx-vlm: first logits, first 20 tokens   (needs BMX-20)
  ├─ DAM-03 Bonsai peak memory                                              (needs BMX-20)
- ├─ DAM-04 Bonsai prefill and decode speed; Metal kernel decision          (needs BMX-20)
+ │    └─ DAM-04 Bonsai prefill and decode speed; Metal kernel decision     (needs BMX-20, DAM-03: never measured together)
  ├─ DAM-06 Llama points of section 10                                      (needs LMX-06)
  ├─ DAM-07 70B split: peak memory and time                                 (needs LMX-08)
  ├─ DAM-09 PyTorch MPS route through AutoModel(backend="torch")            (needs MTC-05)
@@ -25,7 +26,7 @@ DAM-08 first CI runs on GitHub                                             (need
 
 ### Parallelism
 
-After DAM-01: DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09 and DAM-10 in any order. They share the machine, so run them one at a time when memory or speed is measured. DAM-05 and DAM-08 at any time after their blockers.
+After DAM-01: DAM-02, DAM-03, DAM-06, DAM-07, DAM-09 and DAM-10 in any order; DAM-04 after DAM-03. They share the machine, so run them one at a time when memory or speed is measured. DAM-05 and DAM-08 at any time after their blockers.
 
 ### Cross-cutting decisions
 

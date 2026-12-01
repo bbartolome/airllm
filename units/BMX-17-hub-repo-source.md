@@ -7,7 +7,7 @@ milestone: M4
 deferred: false
 blocked_by: [BMX-13]
 parallel_with: [BMX-14, BMX-16, "Llama MLX generate input handling (LMX-05)"]
-unblocks: []
+unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)"]
 ---
 
 # BMX-17 — Hub repo id source

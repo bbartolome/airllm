@@ -5,8 +5,8 @@ module: deferred-apple-manual
 phase: phase:deferred
 milestone: MD
 deferred: true
-blocked_by: ["Bonsai MLX check script (BMX-20)", DAM-01]
-parallel_with: [DAM-03, DAM-04, DAM-06, DAM-07, DAM-09, DAM-10]
+blocked_by: [BMX-20, DAM-01]
+parallel_with: [DAM-03, DAM-06, DAM-07, DAM-09, DAM-10]
 unblocks: []
 ---
 

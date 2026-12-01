@@ -5,7 +5,7 @@ module: deferred-apple-manual
 phase: phase:deferred
 milestone: MD
 deferred: true
-blocked_by: ["Bonsai MLX demo gate (BMX-18)", "Bonsai MLX parity with mlx-vlm on the tiny pack (BMX-19)", "MLX platform setup.py dependencies (MXP-04)", "MLX platform arm64 import guard (MXP-05)"]
+blocked_by: [BMX-17, BMX-19, BMX-21, BMX-22, LMX-06, LMX-08, MTC-08, MXP-06, MXP-07]
 parallel_with: [DAM-05, DAM-08]
 unblocks: [DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09, DAM-10]
 ---
@@ -23,6 +23,8 @@ On an Apple silicon Mac that meets review section 7:
 4. Run `python -c "import mlx.core as mx, mlx.nn as nn; print(mx.default_device(), mx.metal.is_available(), nn.Embedding(8,8).weight.dtype)"`.
 5. Run, from `air_llm/`: `python -c "import airllm; print(airllm.AirLLMBonsaiMlx, airllm.AirLLMLlamaMlx, airllm.AutoModel)"`.
 Record the outputs in a `## Result` section of this file.
+
+The suite of step 3 must contain every code unit's tests. So this unit is blocked by the terminal unit of every chain of code units: BMX-17, BMX-19, BMX-21, BMX-22, MXP-06, MXP-07, LMX-06, LMX-08 and MTC-08. Closure check (done by the planner's generator on every change, and to be repeated when a unit is added): the transitive `blocked_by` closure of DAM-01 holds all 46 code units (22 BMX, 8 MXP, 8 LMX, 8 MTC).
 
 ## Out of scope
 - Fixing failures. A failing test becomes a finding for the unit that owns the code.

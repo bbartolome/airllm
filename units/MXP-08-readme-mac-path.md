@@ -17,11 +17,11 @@ The README misleads Mac users (F8). CHECKED by reading `README.md`: line 109 loa
 
 ## Scope
 Rewrite the `## MacOS` section (lines 183 to 192) so that it contains:
-- A statement that the Mac path uses MLX, not the PyTorch code of Linux (P13).
+- A statement that on a Mac `AutoModel` uses the MLX backend by default, not the PyTorch code that runs on Linux (P13). The words "by default" are required: MTC-08 later documents an opt-in PyTorch backend, and this sentence must stay true then.
 - The requirements: Apple silicon, macOS 14.0 or later, native arm64 Python; the check command `python3 -c "import platform; print(platform.machine())"` must print `arm64` (P5). Remove the Stack Overflow link.
 - `pip install airllm` installs `mlx` on Apple silicon (true after MXP-04). A note that the root `requirements.txt` is for the training code and is not the Mac path (P3).
 - A complete Mac quick start with a Llama checkpoint (P12): `AutoModel.from_pretrained("meta-llama/Llama-3.1-8B-Instruct")` (or another `LlamaForCausalLM` repo), tokenizer call with `return_tensors="np"`, `model.generate(input_ids, max_new_tokens=20)` with the ids as the first positional argument, and `print(output)` of the returned string. No `model.device`, no `.sequences`.
-- A list of limits: only `LlamaForCausalLM` and `MistralForCausalLM`; greedy decoding only; no compression; Mistral checkpoints with an explicit `head_dim` (for example Mistral-Nemo) are not supported (P15, which documents F5). This unit writes no Bonsai text; BMX-22 later edits this line and adds the Bonsai subsection.
+- A list of limits of the MLX backend: it runs only `LlamaForCausalLM` and `MistralForCausalLM`; greedy decoding only; no compression; Mistral checkpoints with an explicit `head_dim` (for example Mistral-Nemo) are not supported (P15, which documents F5). This unit writes no Bonsai text; BMX-22 later edits this line and adds the Bonsai subsection.
 - Keep the notebook link of line 192.
 Add one sentence after the Linux quick start (after line 139) that points Mac users to the MacOS section.
 

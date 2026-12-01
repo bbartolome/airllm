@@ -7,7 +7,7 @@ milestone: M5
 deferred: false
 blocked_by: [BMX-18, "MLX platform README Mac path (MXP-08)"]
 parallel_with: [BMX-21]
-unblocks: ["Mac torch compat README torch backend (MTC-08)"]
+unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)", "Mac torch compat README torch backend (MTC-08)"]
 ---
 
 # BMX-22 — README Bonsai section
@@ -23,7 +23,7 @@ Add a subsection `### Ternary-Bonsai 2.5 (MLX pack)` at the end of the `## MacOS
 - The options: `max_new_tokens` (default 20); greedy by default; `do_sample=True` uses `temperature` 1.0, `top_k` 20, `top_p` 0.95 from the pack; generation stops at `<|im_end|>` (248046) or `<|endoftext|>` (248044).
 - The limits: batch size 1; no images, no video, no MTP head; every token re-reads the weights from disk, so decoding is slow; `compression` is rejected; Linux with `mlx[cpu]` works for tests but is not a target.
 - A status line: output parity with mlx-vlm on Apple silicon, memory and speed are tracked in `units/DAM-02`, `DAM-03` and `DAM-04`; until those have a result, the Mac path is unverified.
-Change the line of the limits list that MXP-08 wrote ("only `LlamaForCausalLM` and `MistralForCausalLM`") so that it names the Bonsai pack as the third supported kind. This unit owns every Bonsai mention in the README; MXP-08 adds none.
+Change the line of the limits list that MXP-08 wrote ("only `LlamaForCausalLM` and `MistralForCausalLM`") so that it names the Bonsai pack as the third kind the default MLX backend runs. The sentence limits the MLX backend, not the Mac as a whole (MTC-08 later documents the opt-in PyTorch backend). This unit owns every Bonsai mention in the README; MXP-08 adds none.
 
 ## Out of scope
 - Benchmarks or memory numbers (they come from the DAM units). `README_ja.md`.

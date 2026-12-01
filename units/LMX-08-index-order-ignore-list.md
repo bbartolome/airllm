@@ -7,7 +7,7 @@ milestone: M6
 deferred: false
 blocked_by: [LMX-07]
 parallel_with: ["Bonsai MLX demo gate (BMX-18)", "Bonsai MLX check script (BMX-20)", "Mac torch compat AutoModel torch backend (MTC-05)"]
-unblocks: ["Deferred Apple manual 70B split (DAM-07)"]
+unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)", "Deferred Apple manual 70B split (DAM-07)"]
 ---
 
 # LMX-08 — Index order and ignore list
