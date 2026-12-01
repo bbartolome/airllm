@@ -65,3 +65,5 @@ The owner delegated all open decisions to the Navigator, so that the implementat
 - **MXP-02 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 0a0d368f648608e3d2752f934d49b2a7c85196f3.
 - **MXP-03 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 61af4cc5c087bb2345b3f7dfa0e6ca4604817d22.
 - **LMX-07 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 9c1648a02d17790a9c51c58795e3dc24cc2f32d0.
+- **BMX-23 / BMX-24 (unit change, split, commit cd47bf9).** The reviser moved the criterion "`::test_every_export_resolves_when_its_module_exists` loops over `_EXPORTS` ..." unchanged from BMX-23 to the new unit BMX-24 (blocked_by BMX-23, BMX-06; phase hardening, M5). Links updated in BMX-06, BMX-11, BMX-13, LMX-05, DAM-01 and units/README.md.
+  - Reason (YAGNI): as worded, the test fails on `feat/bonsai-mlx` between the BMX-05 merge (`hadamard.py` without `HadamardQuantizedEmbedding`) and the BMX-06 merge; no merge order avoids it. At BMX-23's own merge no submodule exists, so the test checks nothing, and nothing needs it there. No criterion text changed.
