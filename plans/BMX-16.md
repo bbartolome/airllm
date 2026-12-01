@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 based_on: 1ad3b02
-status: planned
+status: done
 ---
 
 # BMX-16 — Plan: AutoModel routing
