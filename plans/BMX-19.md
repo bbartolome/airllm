@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: afb76a2
-status: planned
+status: blocked
 ---
 
 # BMX-19 — Plan: parity with mlx-vlm on the tiny pack
