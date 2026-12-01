@@ -34,10 +34,10 @@ Rewrite `air_llm/inference_example.py`:
 - The module must not load a model at import time: the test imports it by path.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_inference_example.py::test_import_has_no_side_effect` imports the file by path with `importlib.util`, with `airllm.AutoModel.from_pretrained` patched to fail the test when called.
-- [ ] `linux-local` `::test_darwin_branch` patches `AutoModel.from_pretrained` to return a fake model. The fake has a `tokenizer` attribute: a callable that records its keyword arguments and returns `{"input_ids": np.array([[1, 2, 3]])}`. Its `generate` records its arguments and returns `"ok"`. The test calls `main("darwin")` and asserts: the result is `"ok"`; the tokenizer was called with `return_tensors="np"`; the first positional argument of `generate` is the array from `input_tokens["input_ids"]`; `max_new_tokens` was passed; `from_pretrained` got no `backend` keyword.
-- [ ] `linux-local` `::test_torch_branch` uses a fake model with a `device` attribute, a `tokenizer` whose call returns `{"input_ids": <object with a recording .to()>}` and whose `decode` returns `"decoded"`, and a `generate` that returns an object with `sequences = [[7]]`. `main("linux")` returns `"decoded"`, `.to` was called with the fake `device`, and the tokenizer was called with `return_tensors="pt"`.
-- [ ] `linux-local` `grep -c "AirLLMLlama2" air_llm/inference_example.py` prints `0`.
+- [x] `linux-local` `T tests/test_inference_example.py::test_import_has_no_side_effect` imports the file by path with `importlib.util`, with `airllm.AutoModel.from_pretrained` patched to fail the test when called.
+- [x] `linux-local` `::test_darwin_branch` patches `AutoModel.from_pretrained` to return a fake model. The fake has a `tokenizer` attribute: a callable that records its keyword arguments and returns `{"input_ids": np.array([[1, 2, 3]])}`. Its `generate` records its arguments and returns `"ok"`. The test calls `main("darwin")` and asserts: the result is `"ok"`; the tokenizer was called with `return_tensors="np"`; the first positional argument of `generate` is the array from `input_tokens["input_ids"]`; `max_new_tokens` was passed; `from_pretrained` got no `backend` keyword.
+- [x] `linux-local` `::test_torch_branch` uses a fake model with a `device` attribute, a `tokenizer` whose call returns `{"input_ids": <object with a recording .to()>}` and whose `decode` returns `"decoded"`, and a `generate` that returns an object with `sequences = [[7]]`. `main("linux")` returns `"decoded"`, `.to` was called with the fake `device`, and the tokenizer was called with `return_tensors="pt"`.
+- [x] `linux-local` `grep -c "AirLLMLlama2" air_llm/inference_example.py` prints `0`.
 
 ## Files
 - `air_llm/inference_example.py`

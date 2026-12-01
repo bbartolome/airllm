@@ -5,7 +5,7 @@ module: mac-torch-compat
 phase: phase:torch-guards
 milestone: M7
 based_on: de58956
-status: planned
+status: done
 ---
 
 # MTC-07 — Plan: inference example through AutoModel
