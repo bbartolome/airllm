@@ -35,6 +35,8 @@ class ModelArgs:
     rope_theta: float
     rope_traditional: bool = True
     rope_scaling: Optional[dict] = None
+    attention_bias: bool = False
+    mlp_bias: bool = False
 
 def sanitize_config(config, weights=None):
     config.pop("model_type", None)
@@ -127,6 +129,8 @@ def get_model_args_from_config(config):
         rope_theta = 10000
     params["rope_theta"] = rope_theta
     params["rope_scaling"] = _rope_scaling_from_config(config)
+    params["attention_bias"] = getattr(config, "attention_bias", False)
+    params["mlp_bias"] = getattr(config, "mlp_bias", False)
 
     sconfig = sanitize_config(params)
 
@@ -160,10 +164,10 @@ class Attention(nn.Module):
 
         self.scale = self.args.head_dim**-0.5
 
-        self.wq = nn.Linear(args.dim, args.n_heads * args.head_dim, bias=False)
-        self.wk = nn.Linear(args.dim, args.n_kv_heads * args.head_dim, bias=False)
-        self.wv = nn.Linear(args.dim, args.n_kv_heads * args.head_dim, bias=False)
-        self.wo = nn.Linear(args.n_heads * args.head_dim, args.dim, bias=False)
+        self.wq = nn.Linear(args.dim, args.n_heads * args.head_dim, bias=args.attention_bias)
+        self.wk = nn.Linear(args.dim, args.n_kv_heads * args.head_dim, bias=args.attention_bias)
+        self.wv = nn.Linear(args.dim, args.n_kv_heads * args.head_dim, bias=args.attention_bias)
+        self.wo = nn.Linear(args.n_heads * args.head_dim, args.dim, bias=args.attention_bias)
         scaling = args.rope_scaling
         if scaling is not None and scaling.get("rope_type") == "llama3":
             # nn.RoPE takes wavelengths in freqs, so pass 1 / inv_freq (V18); base is ignored then (P-3)
@@ -221,9 +225,9 @@ class FeedForward(nn.Module):
     def __init__(self, args: ModelArgs):
         super().__init__()
 
-        self.w1 = nn.Linear(args.dim, args.hidden_dim, bias=False)
-        self.w2 = nn.Linear(args.hidden_dim, args.dim, bias=False)
-        self.w3 = nn.Linear(args.dim, args.hidden_dim, bias=False)
+        self.w1 = nn.Linear(args.dim, args.hidden_dim, bias=args.mlp_bias)
+        self.w2 = nn.Linear(args.hidden_dim, args.dim, bias=args.mlp_bias)
+        self.w3 = nn.Linear(args.dim, args.hidden_dim, bias=args.mlp_bias)
 
     def __call__(self, x) -> mx.array:
         return self.w2(nn.silu(self.w1(x)) * self.w3(x))

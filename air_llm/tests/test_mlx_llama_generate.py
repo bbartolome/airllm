@@ -160,3 +160,81 @@ def test_llama3_rope_keeps_input_dtype():
     from ..airllm.airllm_llama_mlx import Attention
     y = Attention(_llama3_args(LLAMA3_SCALING)).rope(mx.ones((1, 4, 6, 16)).astype(mx.float16), offset=5)
     assert y.dtype == mx.float16
+
+
+BIAS_FLAGS = {"attention_bias": True, "mlp_bias": True}
+
+
+def _bias_args(attention_bias=False, mlp_bias=False):
+    from ..airllm.airllm_llama_mlx import ModelArgs
+    return ModelArgs(dim=64, n_layers=1, head_dim=16, hidden_dim=128, n_heads=4,
+                     n_kv_heads=2, norm_eps=1e-5, vocab_size=128, rope_theta=10000.0,
+                     rope_traditional=False, rope_scaling=None,
+                     attention_bias=attention_bias, mlp_bias=mlp_bias)
+
+
+def _bias_tensors(value):
+    """Bias tensors of the tiny Llama (two layers), all equal to value. Shapes from TINY_LLAMA_CONFIG."""
+    import torch
+    shapes = {"self_attn.q_proj": 64, "self_attn.k_proj": 32, "self_attn.v_proj": 32,
+              "self_attn.o_proj": 64, "mlp.gate_proj": 128, "mlp.up_proj": 128, "mlp.down_proj": 64}
+    return {f"model.layers.{i}.{name}.bias": torch.full((n,), value)
+            for i in range(2) for name, n in shapes.items()}
+
+
+def _block0_output(path, x):
+    from ..airllm.airllm_llama_mlx import TransformerBlock
+    from ..airllm.persist import ModelPersister
+    model = AirLLMLlamaMlx(str(path))
+    block = TransformerBlock(args=model.model_args)
+    # ["layers"][0] is written directly, not through the LMX-06 helper, which does not exist yet
+    block.update(ModelPersister.get_model_persister().load_model("model.layers.0", model.checkpoint_path)["layers"][0])
+    out, _ = block(x)
+    return np.array(out.astype(mx.float32))
+
+
+def test_modules_have_bias_when_flag_set():
+    from ..airllm.airllm_llama_mlx import Attention, FeedForward
+    attn, ff = Attention(_bias_args(True, True)), FeedForward(_bias_args(True, True))
+    for name in ["wq", "wk", "wv", "wo"]:
+        assert "bias" in getattr(attn, name), name
+    for name in ["w1", "w2", "w3"]:
+        assert "bias" in getattr(ff, name), name
+    attn, ff = Attention(_bias_args()), FeedForward(_bias_args())
+    for name in ["wq", "wk", "wv", "wo"]:
+        assert "bias" not in getattr(attn, name), name
+    for name in ["w1", "w2", "w3"]:
+        assert "bias" not in getattr(ff, name), name
+
+
+def test_attention_bias_matches_numpy():
+    from ..airllm.airllm_llama_mlx import Attention, FeedForward
+    rng = np.random.default_rng(2)
+    attn = Attention(_bias_args(attention_bias=True))
+    W = rng.standard_normal((64, 64)).astype(np.float32)
+    b = rng.standard_normal((64,)).astype(np.float32)
+    attn.wq.update({"weight": mx.array(W), "bias": mx.array(b)})
+    x = rng.standard_normal((1, 1, 64)).astype(np.float32)
+    got = np.array(attn.wq(mx.array(x)))
+    assert np.abs(got - (x @ W.T + b)).max() <= 1e-4
+
+    ff = FeedForward(_bias_args(mlp_bias=True))
+    W1 = rng.standard_normal((128, 64)).astype(np.float32)
+    b1 = rng.standard_normal((128,)).astype(np.float32)
+    ff.w1.update({"weight": mx.array(W1), "bias": mx.array(b1)})
+    got1 = np.array(ff.w1(mx.array(x)))
+    assert np.abs(got1 - (x @ W1.T + b1)).max() <= 1e-4
+
+
+def test_bias_changes_output(tmp_path, monkeypatch):
+    use_mlx_persister(monkeypatch)
+    x = mx.array(np.random.default_rng(3).standard_normal((1, 3, 64)).astype(np.float16))
+    zero = build_tiny_llama(tmp_path / "zero", config_overrides=BIAS_FLAGS, extra_tensors=_bias_tensors(0.0))
+    half = build_tiny_llama(tmp_path / "half", config_overrides=BIAS_FLAGS, extra_tensors=_bias_tensors(0.5))
+    assert np.abs(_block0_output(zero, x) - _block0_output(half, x)).max() > 1e-2
+
+
+def test_tiny_model_with_bias_generates(tmp_path, monkeypatch):
+    use_mlx_persister(monkeypatch)
+    path = build_tiny_llama(tmp_path / "tiny", config_overrides=BIAS_FLAGS, extra_tensors=_bias_tensors(0.5))
+    assert isinstance(AirLLMLlamaMlx(str(path)).generate(PROMPT, max_new_tokens=3), str)

@@ -182,6 +182,15 @@ class TestMlxRopeTheta(unittest.TestCase):
         self.assertIsNone(args.rope_scaling)
         self.assertEqual([w for w in caught if issubclass(w.category, UserWarning)], [])
 
+    def test_bias_flags_are_copied(self):
+        """AC 1 (L2): the bias flags are copied from the config; False when absent."""
+        args = get_model_args_from_config(_base_config(rope_theta=500000, attention_bias=True, mlp_bias=True))
+        self.assertIs(args.attention_bias, True)
+        self.assertIs(args.mlp_bias, True)
+        args = get_model_args_from_config(_base_config(rope_theta=500000))
+        self.assertIs(args.attention_bias, False)
+        self.assertIs(args.mlp_bias, False)
+
 
 if __name__ == "__main__":
     unittest.main()
