@@ -6,7 +6,7 @@ phase: phase:generation
 milestone: M4
 deferred: false
 blocked_by: [BMX-12, BMX-14]
-parallel_with: [BMX-19, "Llama MLX constructor checks and cleanup (LMX-06)"]
+parallel_with: [BMX-19, "Llama MLX constructor checks and cleanup (LMX-06)", "Mac torch compat Torch class exports on macOS (MTC-02)"]
 unblocks: [BMX-18, BMX-20]
 ---
 

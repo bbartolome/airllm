@@ -6,7 +6,7 @@ phase: phase:deferred
 milestone: MD
 deferred: true
 blocked_by: [DAM-01, "Llama MLX constructor checks and cleanup (LMX-06)"]
-parallel_with: [DAM-02, DAM-03, DAM-04, DAM-07]
+parallel_with: [DAM-02, DAM-03, DAM-04, DAM-07, DAM-09, DAM-10]
 unblocks: []
 ---
 

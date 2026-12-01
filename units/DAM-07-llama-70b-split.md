@@ -6,7 +6,7 @@ phase: phase:deferred
 milestone: MD
 deferred: true
 blocked_by: [DAM-01, "Llama MLX index order and ignore list (LMX-08)"]
-parallel_with: [DAM-02, DAM-03, DAM-04, DAM-06]
+parallel_with: [DAM-02, DAM-03, DAM-04, DAM-06, DAM-09, DAM-10]
 unblocks: []
 ---
 

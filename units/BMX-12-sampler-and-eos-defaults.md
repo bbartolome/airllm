@@ -6,7 +6,7 @@ phase: phase:generation
 milestone: M4
 deferred: false
 blocked_by: ["MLX platform conftest and MLX test guards (MXP-01)"]
-parallel_with: [BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-09, "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)"]
+parallel_with: [BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-09, "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", "Mac torch compat base class requires safetensors (MTC-03)"]
 unblocks: [BMX-15]
 ---
 

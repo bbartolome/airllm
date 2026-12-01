@@ -6,7 +6,7 @@ phase: phase:layers
 milestone: M3
 deferred: false
 blocked_by: [BMX-01, BMX-05, BMX-09]
-parallel_with: [BMX-04, BMX-06, BMX-08, "Llama MLX llama3 rope_scaling (LMX-03)", "MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
+parallel_with: [BMX-04, BMX-06, BMX-08, "Llama MLX llama3 rope_scaling (LMX-03)", "Mac torch compat Compression guard (MTC-04)", "MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
 unblocks: [BMX-11]
 ---
 

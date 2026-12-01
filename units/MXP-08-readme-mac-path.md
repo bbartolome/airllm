@@ -6,7 +6,7 @@ phase: phase:docs
 milestone: M5
 deferred: false
 blocked_by: []
-parallel_with: ["Llama MLX single-file split (LMX-07)", MXP-01, MXP-02, MXP-03, MXP-04, MXP-05]
+parallel_with: ["Llama MLX single-file split (LMX-07)", "Mac torch compat Persister kind and require (MTC-01)", "Mac torch compat LoRA default device (MTC-06)", "Mac torch compat Inference example (MTC-07)", MXP-01, MXP-02, MXP-03, MXP-04, MXP-05]
 unblocks: ["Bonsai MLX README Bonsai section (BMX-22)"]
 ---
 

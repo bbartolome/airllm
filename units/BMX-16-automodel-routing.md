@@ -7,7 +7,7 @@ milestone: M4
 deferred: false
 blocked_by: [BMX-13]
 parallel_with: [BMX-14, BMX-17, "Llama MLX generate input handling (LMX-05)"]
-unblocks: [BMX-18]
+unblocks: [BMX-18, "Mac torch compat Torch class exports on macOS (MTC-02)", "Mac torch compat AutoModel torch backend (MTC-05)"]
 ---
 
 # BMX-16 — AutoModel routing

@@ -6,7 +6,7 @@ phase: phase:test-base
 milestone: M1
 deferred: false
 blocked_by: []
-parallel_with: ["Llama MLX single-file split (LMX-07)", MXP-01, MXP-03, MXP-04, MXP-05, MXP-08]
+parallel_with: ["Llama MLX single-file split (LMX-07)", "Mac torch compat Persister kind and require (MTC-01)", "Mac torch compat LoRA default device (MTC-06)", "Mac torch compat Inference example (MTC-07)", MXP-01, MXP-03, MXP-04, MXP-05, MXP-08]
 unblocks: [MXP-06, MXP-07]
 ---
 
@@ -19,7 +19,7 @@ unblocks: [MXP-06, MXP-07]
 - `air_llm/tests/test_compression.py`: skip `test_should_compress_uncompress` and `test_one_dim_tensors_stay_uncompressed` when `torch.cuda.is_available()` is False, with the reason `"needs CUDA (bitsandbytes compression)"`.
 
 ## Out of scope
-- Making compression work without CUDA (F3; decision OP6).
+- Making compression work without CUDA (F3; MTC-04 rejects it with a clear error).
 - The import at line 7 of that file on macOS without mlx (MXP-01 covers it).
 
 ## Decisions

@@ -11,6 +11,7 @@ The requirement source is [`docs/apple-silicon-limitations.md`](../docs/apple-si
 | `MXP` | [MLX platform](../modules/mlx-platform.md) | `mlx-platform` | Test base on Linux, packaging, arm64 guard, CI, README corrections | M1, M5 |
 | `BMX` | [Bonsai MLX](../modules/bonsai-mlx.md) | `bonsai-mlx` | The new model class for the Bonsai pack | M2, M3, M4, M5 |
 | `LMX` | [Llama MLX](../modules/llama-mlx.md) | `llama-mlx` | Corrections to the existing Llama/Mistral MLX class and the split | M6 |
+| `MTC` | [Mac torch compat](../modules/mac-torch-compat.md) | `mac-torch-compat` | The PyTorch classes on a Mac: persister choice, exports, opt-in `AutoModel` backend, compression error, LoRA default, example script (F1, F3, F9, F10) | M7 |
 | `DAM` | [Deferred Apple manual](../modules/deferred-apple-manual.md) | `deferred-apple-manual` | Checks that need Apple silicon, the real pack, or a GitHub runner. Never block a code unit | MD |
 
 ## Milestones
@@ -23,9 +24,10 @@ The requirement source is [`docs/apple-silicon-limitations.md`](../docs/apple-si
 | **M4** | **Final demo on Linux** | `AutoModel.from_pretrained(<tiny pack>)` returns `AirLLMBonsaiMlx`; `generate` runs on mlx-cpu and stops at EOS `248046` and at EOS `248044` |
 | M5 | Hardening | Parity with mlx-vlm on the tiny pack, check script, opt-in real-pack CPU smoke, README, packaging, CI files |
 | M6 | Llama/Mistral corrections | A tiny random Llama model runs `generate` through the MLX class on Linux; L1–L12 are covered by tests |
+| M7 | PyTorch classes on a Mac | `AutoModel.from_pretrained(x, backend="torch")` takes the torch path with `is_on_mac_os` patched to True; `airllm` exports the torch and LoRA classes from both branches; `compression` without CUDA raises a clear `ValueError`; `inference_example.py` runs its darwin branch with a fake model |
 | MD | Deferred manual checks | Real-pack output equals mlx-vlm on a Mac; memory and speed are measured. See `DAM` |
 
-M6 is independent of M2–M5. MD never gates anything.
+M6 is independent of M2–M5. M7 is a separate milestone, not part of M5, because its units fix failures of the torch classes (F1, F3, F9, F10) and none of them is needed for the Bonsai pack; it comes last among the code milestones only because three of its units change files after BMX-16 and BMX-22. MD never gates anything.
 
 ## Unit file format
 
@@ -128,7 +130,9 @@ A phase closes when all its gate units are merged. Every unit of the phase must 
 | Llama MLX | `phase:llama-harness` | M6 | LMX-01 | LMX-01 | Tiny random Llama model through the MLX class |
 | Llama MLX | `phase:llama-fixes` | M6 | LMX-02 … LMX-06 | LMX-06 | One chain, because all change `airllm_llama_mlx.py` |
 | Llama MLX | `phase:split` | M6 | LMX-07, LMX-08 | LMX-08 | `utils.py` only |
-| Deferred Apple manual | `phase:deferred` | MD | DAM-01 … DAM-08 | none | `deferred: true`. Last in every order. They block no code unit. Inside the phase, DAM-02, DAM-03, DAM-04, DAM-06 and DAM-07 wait for DAM-01 |
+| Mac torch compat | `phase:torch-route` | M7 | MTC-01, MTC-02, MTC-03, MTC-05 | MTC-05 | F1: persister kind, exports, base class, `AutoModel` backend. MTC-02 and MTC-05 come after BMX-16 (same files) |
+| Mac torch compat | `phase:torch-guards` | M7 | MTC-04, MTC-06, MTC-07, MTC-08 | MTC-08 | F3, F9, F10 and the README. MTC-08 comes after BMX-22 (same file) |
+| Deferred Apple manual | `phase:deferred` | MD | DAM-01 … DAM-10 | none | `deferred: true`. Last in every order. They block no code unit. Inside the phase, DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09 and DAM-10 wait for DAM-01 |
 
 ## Parallel work
 
@@ -138,16 +142,17 @@ Waves (each wave can start when the wave before it is merged; inside a wave all 
 
 | Wave | Units | Why they are parallel |
 |---|---|---|
-| 0 | MXP-01, MXP-02, MXP-03, MXP-04, MXP-05, MXP-08, LMX-07 | Seven different files, no shared interface |
-| 1 | BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12, LMX-01, LMX-02 | Each creates its own module file and its own test file. They agree through the interfaces written in `modules/bonsai-mlx.md`, not through code |
-| 2 | BMX-04, BMX-06, BMX-08, BMX-10, LMX-03, MXP-06, MXP-07 | Different files. BMX-08 and BMX-10 both use BMX-05 read-only |
+| 0 | MXP-01, MXP-02, MXP-03, MXP-04, MXP-05, MXP-08, LMX-07, MTC-01, MTC-06, MTC-07 | Ten different files, no shared interface |
+| 1 | BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12, LMX-01, LMX-02, MTC-03 | Each creates its own module file and its own test file. They agree through the interfaces written in `modules/bonsai-mlx.md`, not through code |
+| 2 | BMX-04, BMX-06, BMX-08, BMX-10, LMX-03, MXP-06, MXP-07, MTC-04 | Different files. BMX-08 and BMX-10 both use BMX-05 read-only |
 | 3 | BMX-11, BMX-13, LMX-04 | `block.py` and `cache.py` against `model.py` and `source.py` |
 | 4 | BMX-14, BMX-16, BMX-17, LMX-05 | `model.py` against `auto_model.py` and `__init__.py` against `source.py` |
-| 5 | BMX-15, BMX-19, LMX-06 | `model.py` against a test-only unit |
-| 6 | BMX-18, BMX-20, LMX-08 | Test-only gate against a new script |
+| 5 | BMX-15, BMX-19, LMX-06, MTC-02 | `model.py` against a test-only unit |
+| 6 | BMX-18, BMX-20, LMX-08, MTC-05 | Test-only gate against a new script |
 | 7 | BMX-21, BMX-22 | A test file against `README.md` |
+| 8 | MTC-08 | `README.md`, after BMX-22 |
 | D1 | DAM-01, DAM-05, DAM-08 | Manual, after all code waves. Three different hosts: an Apple silicon Mac, an Intel Mac or Rosetta Python, GitHub |
-| D2 | DAM-02, DAM-03, DAM-04, DAM-06, DAM-07 | Manual, after DAM-01. Independent of each other; run one at a time on the Mac when memory or speed is measured |
+| D2 | DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09, DAM-10 | Manual, after DAM-01. Independent of each other; run one at a time on the Mac when memory or speed is measured |
 
 ### Files that more than one unit changes
 
@@ -160,14 +165,18 @@ Waves (each wave can start when the wave before it is merged; inside a wave all 
 | `air_llm/airllm/bonsai_mlx/model.py` | BMX-13, then BMX-14, then BMX-15 | A chain |
 | `air_llm/airllm/bonsai_mlx/source.py` | BMX-13, then BMX-17 | BMX-17 replaces the "not a local pack directory" error branch |
 | `air_llm/tests/test_bonsai_model_init.py` | BMX-13, then BMX-17 | BMX-17 changes the one assertion in `test_missing_files` that pins that branch |
-| `air_llm/airllm/__init__.py` | MXP-05 and BMX-16 | Correct in either order. MXP-05 inserts a guard above line 8. BMX-16 adds one import inside the darwin branch (lines 8 to 10) |
-| `README.md` | MXP-08, then BMX-22 | BMX-22 adds a subsection to the macOS section that MXP-08 rewrites |
+| `air_llm/airllm/__init__.py` | MXP-05 and BMX-16 in either order, then MTC-02 | MXP-05 inserts a guard above line 8. BMX-16 adds one import inside the darwin branch (lines 8 to 10). MTC-02 rewrites both branches to call one export function and keeps the two earlier edits; it is blocked by both |
+| `air_llm/airllm/auto_model.py` | BMX-16, then MTC-05 | BMX-16 adds the Bonsai routing; MTC-05 adds the `backend` keyword around it and one sentence to the gate error |
+| `air_llm/airllm/airllm_base.py` | MTC-03, then MTC-04 | Two statements in `__init__`, both before the split; a chain |
+| `README.md` | MXP-08, then BMX-22, then MTC-08 | BMX-22 adds a subsection to the macOS section that MXP-08 rewrites; MTC-08 adds a second subsection before it and changes one item of the limits list |
 | `air_llm/airllm/airllm_llama_mlx.py` | LMX-02, LMX-03, LMX-04, LMX-05, LMX-06 | A chain |
 | `air_llm/tests/test_mlx_rope_theta.py` | LMX-02, then LMX-03, then LMX-04 | Each appends tests |
 | `air_llm/tests/test_mlx_input_types.py` | MXP-01, then LMX-05 | MXP-01 changes the skip condition; LMX-05 adds a test |
 | `air_llm/tests/test_mlx_import_regression.py` | LMX-06 only | Listed because it is an existing file |
 | `air_llm/tests/test_mlx_llama_generate.py` | LMX-01, then LMX-03, then LMX-04, then LMX-05, then LMX-06 | Each appends tests; LMX-05 also replaces `test_missing_max_new_tokens_raises_today` |
 | `air_llm/airllm/utils.py` | LMX-07, then LMX-08 | Different functions; kept as a chain to avoid merge work |
+
+`air_llm/airllm/persist/model_persister.py` (MTC-01), `air_llm/airllm/airllm_lora.py` (MTC-06), `air_llm/inference_example.py` (MTC-07) and `air_llm/airllm/_exports.py` (MTC-02) are each changed by one unit only. No MTC unit changes `air_llm/airllm/utils.py`, `air_llm/airllm/airllm_llama_mlx.py` or a file under `bonsai_mlx/`, so MTC and LMX never meet in a file, and MTC meets BMX only in the three rows above.
 
 No BMX unit changes `air_llm/airllm/utils.py`, `air_llm/airllm/persist/mlx_model_persister.py`, `air_llm/airllm/airllm_llama_mlx.py`, `air_llm/airllm/airllm_base.py` or `air_llm/airllm/airllm_lora.py`. So the `BMX` and `LMX` modules never meet in a file.
 
@@ -184,7 +193,7 @@ MXP-01 ─┬─ BMX-03 ─┐
         └─ BMX-12 ──────────────────────────────────── (into BMX-15)
 ```
 
-The longest chain **to M4** has seven units: MXP-01 → BMX-05 → BMX-10 → BMX-11 → BMX-14 → BMX-15 → BMX-18. The chain MXP-01 → BMX-03 → BMX-04 → BMX-13 → BMX-14 → BMX-15 → BMX-18 has the same length. Over all code units the longest chain has eight: the same path through BMX-15, then BMX-20 → BMX-21 (or through BMX-18, then BMX-22). Eighteen units are needed for the demo: MXP-01 and BMX-01 … BMX-18 without BMX-17. BMX-17, BMX-19 … BMX-22, MXP-02 … MXP-08, all `LMX` units and all `DAM` units are off the critical path.
+The longest chain **to M4** has seven units: MXP-01 → BMX-05 → BMX-10 → BMX-11 → BMX-14 → BMX-15 → BMX-18. The chain MXP-01 → BMX-03 → BMX-04 → BMX-13 → BMX-14 → BMX-15 → BMX-18 has the same length. Over all code units the longest chain has nine: the path through BMX-18, then BMX-22 → MTC-08. Eighteen units are needed for the demo: MXP-01 and BMX-01 … BMX-18 without BMX-17. BMX-17, BMX-19 … BMX-22, MXP-02 … MXP-08, all `LMX` units, all `MTC` units and all `DAM` units are off the critical path. MTC-02 and MTC-05 come after BMX-16, and MTC-08 after BMX-22; no BMX unit waits for an MTC unit.
 
 ## Verified facts
 
@@ -242,7 +251,7 @@ OP1 to OP10 of round 1 are decided, provisionally, in [`plans/DECISIONS.md`](../
 | OP3 | Only the chunked gated-delta path is ported. No Metal kernel. DAM-04 measures | BMX-09, DAM-04 |
 | OP4 | Every component is reloaded for every token. No resident mode | BMX-14 |
 | OP5 | The Bonsai class reads `model.safetensors` in place: no split, no change to `MlxModelPersister` or `utils.py` | BMX-03, BMX-04 |
-| OP6 | F1, F3, F9 and F10 are not planned; `airllm_base.py` and `airllm_lora.py` stay unchanged. The owner must confirm this deviation from the brief | — |
+| OP6 | Decided by the owner: F1, F3, F9 and F10 get units. Units created in module `MTC` (MTC-01 … MTC-08) with the deferred checks DAM-09 and DAM-10. This replaces the earlier "not planned" choice; `airllm_base.py` and `airllm_lora.py` are now changed by MTC-03, MTC-04 and MTC-06 | MTC-01 … MTC-08, DAM-09, DAM-10 |
 | OP7 | `generate` returns a `str`; `generate_ids` returns ids; neither returns the EOS token | BMX-15 |
 | OP8 | `AirLLMBonsaiMlx` is exported from `airllm` on darwin only | BMX-16 |
 | OP9 | The tag `ci-remote` exists, for DAM-08 only | DAM-08 |
@@ -250,7 +259,7 @@ OP1 to OP10 of round 1 are decided, provisionally, in [`plans/DECISIONS.md`](../
 | S1 | `AutoModel`: a local directory is read first; for a repo id the existing `AutoConfig` path runs first and `config.json` is fetched only when it fails; the original error is re-raised when the fallback fails | BMX-16 |
 | S2 | `rope_theta` falls back to 10000 with a warning | LMX-02 |
 
-Still open: none that changes an acceptance criterion. See the reply of each planning round for new findings.
+Still open: MTC-OP1 (one persister per process), MTC-OP2 (no automatic torch fallback on macOS) and MTC-OP3 (compression is rejected, not ported), each with a provisional choice in `modules/mac-torch-compat.md`. A different choice changes MTC-01, MTC-05 or MTC-04. See the reply of each planning round for new findings.
 
 ## Traceability
 
@@ -292,8 +301,12 @@ Still open: none that changes an acceptance criterion. See the reply of each pla
 | P3, P5, P12, P13, P15, F8 | MXP-08 | |
 | P16 | — | No change needed |
 | P17 | — | Already fixed by commit `71d7134` (CHECKED: `README.md` line 192) |
-| F1, F3, F9, F10 | — | OP6 |
+| F1 | MTC-01, MTC-02, MTC-03, MTC-05 | Opt-in torch route on macOS. Run on MPS: DAM-09 |
+| F3 | MTC-04 | Clear error without CUDA. On a Mac: DAM-10 |
+| F9 | MTC-02 (export), MTC-06 (default device) | LoRA on MPS: DAM-10 |
+| F10 | MTC-07 (script), MTC-02 (the import it used) | On a Mac: DAM-10 |
 | F2 | BMX-16 | Lifted for the Bonsai pack only |
 | F4 | BMX-04, BMX-05 | For the Bonsai pack only |
 | F5 | MXP-08 (documented as unsupported, with P15), DAM-06 (failure point) | |
 | Section 10 points | DAM-01 … DAM-07 | |
+| Review section 6, "whether the MPS route works after a fix" | DAM-09 | |

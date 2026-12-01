@@ -7,7 +7,7 @@ milestone: M5
 deferred: false
 blocked_by: [BMX-18, "MLX platform README Mac path (MXP-08)"]
 parallel_with: [BMX-21]
-unblocks: []
+unblocks: ["Mac torch compat README torch backend (MTC-08)"]
 ---
 
 # BMX-22 — README Bonsai section

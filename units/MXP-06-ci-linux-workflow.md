@@ -6,7 +6,7 @@ phase: phase:ci
 milestone: M5
 deferred: false
 blocked_by: [MXP-01, MXP-02, MXP-03]
-parallel_with: ["Bonsai MLX component loader (BMX-04)", "Bonsai MLX packed embedding (BMX-06)", "Bonsai MLX gated full attention (BMX-08)", "Bonsai MLX GDN layer (BMX-10)", "Llama MLX llama3 rope_scaling (LMX-03)", MXP-07]
+parallel_with: ["Bonsai MLX component loader (BMX-04)", "Bonsai MLX packed embedding (BMX-06)", "Bonsai MLX gated full attention (BMX-08)", "Bonsai MLX GDN layer (BMX-10)", "Llama MLX llama3 rope_scaling (LMX-03)", "Mac torch compat Compression guard (MTC-04)", MXP-07]
 unblocks: ["Deferred Apple manual first CI runs (DAM-08)"]
 ---
 

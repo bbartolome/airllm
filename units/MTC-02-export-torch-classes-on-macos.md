@@ -1,0 +1,43 @@
+---
+id: MTC-02
+title: Export the torch and LoRA classes on macOS through one shared export function
+module: mac-torch-compat
+phase: phase:torch-route
+milestone: M7
+deferred: false
+blocked_by: ["Bonsai MLX AutoModel routing (BMX-16)", "MLX platform arm64 import guard (MXP-05)"]
+parallel_with: ["Bonsai MLX generate with EOS stop (BMX-15)", "Bonsai MLX parity with mlx-vlm on the tiny pack (BMX-19)", "Llama MLX constructor checks and cleanup (LMX-06)"]
+unblocks: ["Deferred Apple manual Mac torch exports, LoRA and example (DAM-10)", MTC-05]
+---
+
+# MTC-02 — Torch class exports on macOS
+
+## Why
+On macOS the package exports only `AirLLMLlamaMlx` and `AutoModel` (`air_llm/airllm/__init__.py` lines 8 to 10; CHECKED). The torch classes, the LoRA classes and `AirLLMLlama2` are exported in the `else` branch only (lines 11 to 47). So on a Mac `from airllm import AirLLMLoRA` fails (F9), `from airllm import AirLLMLlama2` fails (F10, `inference_example.py` line 1), and `AutoModel`'s generic path cannot find `AirLLMBaseModel` on the package (`auto_model.py` lines 77 and 78 do `getattr(importlib.import_module("airllm"), class_name)`; F1).
+
+## Scope
+- New `air_llm/airllm/_exports.py` with `export_torch_classes(namespace: dict, package: str) -> None`. It holds the body of today's `else` branch: the four core imports (`AirLLMBaseModel`, `AutoModel`, `split_and_save_layers`, `NotEnoughSpaceException`) and the defensive loop over the 13 optional classes with its warning (lines 14 to 47), writing into `namespace`.
+- `air_llm/airllm/__init__.py`: the `else` branch becomes one call, `export_torch_classes(globals(), __name__)`. The darwin branch keeps its MLX imports (and the Bonsai import of BMX-16) and then makes the same call. The `if is_on_mac_os:` … `else:` structure stays.
+- New test `air_llm/tests/test_package_exports.py`.
+
+## Out of scope
+- Whether those classes work on a Mac (MTC-03 to MTC-06; DAM-09, DAM-10). The arm64 guard (MXP-05). Exporting the Bonsai class on Linux (OP8).
+
+## Decisions
+- **Chosen option for the export part of F9 and F10: fix.** The classes are plain torch code; nothing in importing them needs CUDA (CHECKED on the Linux CPU host: all 13 optional names plus `AirLLMBaseModel` import, V13 run). The defensive loop already turns a failing optional import into a warning.
+- The code moves into a function in its own module so that Linux can test it and so that both branches run the same code. The names exported on Linux do not change.
+- The `if`/`else` structure is kept on purpose: BMX-16's test `test_darwin_branch_exports_class` asserts that the Bonsai import line sits between `if is_on_mac_os:` and `else:`.
+- **Order for `airllm/__init__.py`:** MXP-05 (guard above line 8), then BMX-16 (one import in the darwin branch), then this unit. Both are blockers of this unit, because this unit rewrites the block they edit.
+- On macOS `import airllm` now also imports `airllm_base` and the optional families. `torch` and `transformers` are imported there already (`airllm_llama_mlx.py` lines 16 and 17), so the added cost is the families' own modules. Measured on a Mac by DAM-10.
+
+## Acceptance criteria
+- [ ] `linux-local` `T tests/test_package_exports.py::test_linux_exports_unchanged` asserts that `airllm` has `AirLLMBaseModel`, `AutoModel`, `split_and_save_layers`, `NotEnoughSpaceException`, `AirLLMLlama2`, `AirLLMChatGLM`, `AirLLMQWen`, `AirLLMQWen2`, `AirLLMBaichuan`, `AirLLMInternLM`, `AirLLMMistral`, `AirLLMMixtral`, `AirLLMKimiK3`, `AirLLMQwen3_5`, `AirLLMQwen4Exp`, `AirLLMLoRA`, `AirLLMLoRAQwen4Exp`.
+- [ ] `linux-local` `::test_export_function_fills_a_namespace` calls `export_torch_classes(ns, "airllm")` with an empty dict and asserts the same 17 names are in it.
+- [ ] `linux-local` `::test_failing_optional_class_warns` patches `builtins.__import__` so that `airllm.airllm_chatglm` raises `ImportError`, and asserts one warning that names `AirLLMChatGLM`, no exception, and that `AirLLMBaseModel` is still exported.
+- [ ] `linux-local` `::test_both_branches_call_the_export` reads `airllm/__init__.py` as text and asserts `export_torch_classes(globals(), __name__)` occurs once between `if is_on_mac_os:` and `else:` and once after `else:`, and that the line `from .airllm_llama_mlx import AirLLMLlamaMlx` is still in the darwin branch.
+- [ ] `linux-local` `T tests/test_bonsai_automodel.py tests/test_platform_guard.py` still pass.
+
+## Files
+- `air_llm/airllm/_exports.py` (new)
+- `air_llm/airllm/__init__.py`
+- `air_llm/tests/test_package_exports.py` (new)

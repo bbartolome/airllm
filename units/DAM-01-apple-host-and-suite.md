@@ -7,7 +7,7 @@ milestone: MD
 deferred: true
 blocked_by: ["Bonsai MLX demo gate (BMX-18)", "Bonsai MLX parity with mlx-vlm on the tiny pack (BMX-19)", "MLX platform setup.py dependencies (MXP-04)", "MLX platform arm64 import guard (MXP-05)"]
 parallel_with: [DAM-05, DAM-08]
-unblocks: [DAM-02, DAM-03, DAM-04, DAM-06, DAM-07]
+unblocks: [DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09, DAM-10]
 ---
 
 # DAM-01 — Apple host and test suite

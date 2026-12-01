@@ -43,6 +43,6 @@ MXP-08 README: Mac path corrections (P3, P5, P12, P13, P15, F5)        ══> p
 
 ### Out of scope
 
-- F1 (the PyTorch MPS route), F3 (compression on a Mac), F9 (LoRA on macOS), F10 (`inference_example.py`): decision OP6.
+- F1 (the PyTorch MPS route), F3 (compression on a Mac), F9 (LoRA on macOS), F10 (`inference_example.py`): handled by the Mac torch compat module (MTC-01 … MTC-08).
 - A change to `requirements.txt`. P3 asks only for a note; MXP-08 adds it to the README.
 - `README_ja.md` (P16).

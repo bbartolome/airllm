@@ -6,7 +6,7 @@ phase: phase:packaging
 milestone: M5
 deferred: false
 blocked_by: []
-parallel_with: ["Llama MLX single-file split (LMX-07)", MXP-01, MXP-02, MXP-03, MXP-05, MXP-08]
+parallel_with: ["Llama MLX single-file split (LMX-07)", "Mac torch compat Persister kind and require (MTC-01)", "Mac torch compat LoRA default device (MTC-06)", "Mac torch compat Inference example (MTC-07)", MXP-01, MXP-02, MXP-03, MXP-05, MXP-08]
 unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)", "Deferred Apple manual Intel install error (DAM-05)", MXP-07]
 ---
 

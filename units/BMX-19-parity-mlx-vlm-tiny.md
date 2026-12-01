@@ -6,7 +6,7 @@ phase: phase:hardening
 milestone: M5
 deferred: false
 blocked_by: [BMX-14]
-parallel_with: [BMX-15, "Llama MLX constructor checks and cleanup (LMX-06)"]
+parallel_with: [BMX-15, "Llama MLX constructor checks and cleanup (LMX-06)", "Mac torch compat Torch class exports on macOS (MTC-02)"]
 unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)"]
 ---
 

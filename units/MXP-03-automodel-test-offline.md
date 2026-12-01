@@ -6,7 +6,7 @@ phase: phase:test-base
 milestone: M1
 deferred: false
 blocked_by: []
-parallel_with: ["Llama MLX single-file split (LMX-07)", MXP-01, MXP-02, MXP-04, MXP-05, MXP-08]
+parallel_with: ["Llama MLX single-file split (LMX-07)", "Mac torch compat Persister kind and require (MTC-01)", "Mac torch compat LoRA default device (MTC-06)", "Mac torch compat Inference example (MTC-07)", MXP-01, MXP-02, MXP-04, MXP-05, MXP-08]
 unblocks: [MXP-06, MXP-07]
 ---
 

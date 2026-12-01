@@ -6,7 +6,7 @@ phase: phase:test-base
 milestone: M1
 deferred: false
 blocked_by: []
-parallel_with: ["Llama MLX single-file split (LMX-07)", MXP-02, MXP-03, MXP-04, MXP-05, MXP-08]
+parallel_with: ["Llama MLX single-file split (LMX-07)", "Mac torch compat Persister kind and require (MTC-01)", "Mac torch compat LoRA default device (MTC-06)", "Mac torch compat Inference example (MTC-07)", MXP-02, MXP-03, MXP-04, MXP-05, MXP-08]
 unblocks: ["Bonsai MLX config reader (BMX-01)", "Bonsai MLX tiny pack fixture (BMX-02)", "Bonsai MLX key map and key index (BMX-03)", "Bonsai MLX Hadamard transform and packed linear (BMX-05)", "Bonsai MLX partial RoPE (BMX-07)", "Bonsai MLX gated delta recurrence (BMX-09)", "Bonsai MLX sampler and generation defaults (BMX-12)", "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", MXP-06, MXP-07]
 ---
 

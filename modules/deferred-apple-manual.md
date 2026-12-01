@@ -1,8 +1,8 @@
 ## Deferred Apple manual
 
-This module holds every check that cannot run on the Linux planning host: the real pack against mlx-vlm on Metal, peak memory, speed, the install failure on an Intel Mac, the open points of section 10 of `docs/apple-silicon-limitations.md`, a 70B split, and the first CI runs. Every unit here has `deferred: true`.
+This module holds every check that cannot run on the Linux planning host: the real pack against mlx-vlm on Metal, peak memory, speed, the install failure on an Intel Mac, the open points of section 10 of `docs/apple-silicon-limitations.md`, a 70B split, the PyTorch MPS route and the Mac side of the torch-class fixes (DAM-09, DAM-10), and the first CI runs. Every unit here has `deferred: true`.
 
-**Rule.** No code unit is blocked by a unit of this module. Inside the module there is an order: DAM-02, DAM-03, DAM-04, DAM-06 and DAM-07 wait for DAM-01. A unit here may be blocked by code units, because it checks their result. When a check fails, the finding becomes a new code unit in the module that owns the code; the deferred unit itself changes no repository code.
+**Rule.** No code unit is blocked by a unit of this module. Inside the module there is an order: DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09 and DAM-10 wait for DAM-01. A unit here may be blocked by code units, because it checks their result. When a check fails, the finding becomes a new code unit in the module that owns the code; the deferred unit itself changes no repository code.
 
 ### Ordering
 
@@ -16,14 +16,16 @@ DAM-01 host check, install, test suite on Apple silicon   (needs BMX-18, BMX-19,
  ├─ DAM-03 Bonsai peak memory                                              (needs BMX-20)
  ├─ DAM-04 Bonsai prefill and decode speed; Metal kernel decision          (needs BMX-20)
  ├─ DAM-06 Llama points of section 10                                      (needs LMX-06)
- └─ DAM-07 70B split: peak memory and time                                 (needs LMX-08)
+ ├─ DAM-07 70B split: peak memory and time                                 (needs LMX-08)
+ ├─ DAM-09 PyTorch MPS route through AutoModel(backend="torch")            (needs MTC-05)
+ └─ DAM-10 macOS: torch exports, compression error, example, LoRA          (needs MTC-02, MTC-04, MTC-06, MTC-07)
 DAM-05 Intel Mac or Rosetta: install and import error                      (needs MXP-04, MXP-05)
 DAM-08 first CI runs on GitHub                                             (needs MXP-06, MXP-07)
 ```
 
 ### Parallelism
 
-After DAM-01: DAM-02, DAM-03, DAM-04, DAM-06 and DAM-07 in any order. They share the machine, so run them one at a time when memory or speed is measured. DAM-05 and DAM-08 at any time after their blockers.
+After DAM-01: DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09 and DAM-10 in any order. They share the machine, so run them one at a time when memory or speed is measured. DAM-05 and DAM-08 at any time after their blockers.
 
 ### Cross-cutting decisions
 
@@ -37,4 +39,4 @@ After DAM-01: DAM-02, DAM-03, DAM-04, DAM-06 and DAM-07 in any order. They share
 
 - Fixing what a check finds.
 - Vision input of the Bonsai pack, the MTP head.
-- Whether the PyTorch MPS route works (doc F1, review section 6): no change is planned for it (OP6).
+- Fixing an MPS failure of the torch route: DAM-09 only records it.
