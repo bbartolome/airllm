@@ -5,8 +5,8 @@ unit: units/BMX-10-gdn-layer.md
 module: bonsai-mlx
 phase: phase:layers
 milestone: M3
-based_on: 4c165ed
-status: draft
+based_on: ce38e19
+status: planned
 ---
 
 # BMX-10 — Plan: GDN layer
@@ -16,7 +16,7 @@ This plan implements `units/BMX-10-gdn-layer.md`. It creates exactly two files: 
 Seven findings come first. Section 8 settles each one and the open points. None of them changes the unit text.
 
 1. **The name test adds the prefix itself.** The unit asks for the flattened names "under `linear_attn.`". The prefix is normally added by the decoder layer of BMX-11, which is downstream and not a blocker of this unit. The test adds `linear_attn.` to the names of the GDN layer alone (OP-2).
-2. **No fixture and no pack.** `tiny_pack_dir` and `bonsai_fixtures.py` come from BMX-02. BMX-02 is not in the blocker closure of BMX-10 (the closure is BMX-01, BMX-05, BMX-09, BMX-23 and MXP-01). The test therefore builds its config inline from the I3 numbers and imports nothing from the fixtures (OP-3).
+2. **No fixture and no pack.** `tiny_pack_dir` and `bonsai_fixtures.py` come from BMX-02. BMX-02 is merged (status done), but it is not in the blocker closure of BMX-10 (the closure is BMX-01, BMX-05, BMX-09, BMX-23 and MXP-01). The test therefore builds its config inline from the I3 numbers and imports nothing from the fixtures (OP-3), as the merged BMX-08 test `tests/test_bonsai_attention.py` also does.
 3. **`trainable_parameters()` drops the packed arrays.** `HadamardQuantizedLinear` freezes its arrays. The name test uses `parameters()`, which lists `weight`, `scales`, `biases` and `signs` of each packed module (P2).
 4. **A zero state hides `g` and the window.** For one token from a zero state, the recurrence reduces to `beta` times an outer product, and the conv window is all zeros. AC2 therefore passes a random filled state with `S = 1`. I6 allows that, and the criterion says "one token" only (OP-5).
 5. **No other array on the module.** Any `mx.array` stored as an attribute enters the parameter names and breaks AC7. Python ints and floats may be stored freely. The reference's cached decode weight is not ported.
@@ -49,8 +49,8 @@ Seven findings come first. Section 8 settles each one and the open points. None 
 ### 2.1 Checked
 
 - **C-1 Unit history.** `git diff e725026 HEAD -- units/BMX-10-gdn-layer.md` shows one changed line, `parallel_with` (commit a2a4339 replaced the `LMX-03` entry by `LMX-04`; commit 26ba761 had added `MTC-04`, which a2a4339 removed). `blocked_by` and **Files** are unchanged since e725026. The unit has no revision note.
-- **C-2 Blockers.** `status: done` on line 9 of `plans/BMX-01.md`, `plans/BMX-05.md` and `plans/BMX-09.md`. `plans/BMX-08.md` is `status: planned`; BMX-08 is a parallel unit, not a blocker.
-- **C-3 Tree.** `git status --short` was empty at the start. `air_llm/airllm/bonsai_mlx/` holds `__init__.py`, `config.py`, `gated_delta.py`, `hadamard.py`, `keymap.py`, `loader.py` and `rope.py`. There is no `gdn.py`, no `attention.py` and no `test_bonsai_gdn.py`.
+- **C-2 Blockers.** `status: done` in `plans/BMX-01.md`, `plans/BMX-05.md` and `plans/BMX-09.md`. `plans/BMX-08.md` is also `status: done` (merged at 83bf96e); BMX-08 is a parallel unit, not a blocker. Every other file in `plans/` is `status: done`; there is no other draft or planned plan.
+- **C-3 Tree.** At ce38e19, `git status --short` was empty. `air_llm/airllm/bonsai_mlx/` holds `__init__.py`, `attention.py` (BMX-08), `config.py`, `gated_delta.py`, `hadamard.py`, `keymap.py`, `loader.py` and `rope.py`. `air_llm/tests/` holds `bonsai_fixtures.py` (BMX-02) and `test_bonsai_attention.py` (BMX-08). There is no `gdn.py` and no `test_bonsai_gdn.py`. Since 4c165ed only BMX-08 changed code (`attention.py` and its test); the unit file is unchanged since a2a4339.
 - **C-4 Package export.** `__init__.py` maps `BonsaiGatedRMSNorm` and `BonsaiGatedDeltaNet` to `"gdn"` (comment `# gdn.py (BMX-10)`). `__getattr__` imports the submodule and returns the attribute of the same name.
 - **C-5 Ownership.** `gdn.py` and `test_bonsai_gdn.py` appear in `units/` only in BMX-10; the test file also in the BMX-18 closure (line 39). `config.py` belongs to BMX-01; `hadamard.py` to BMX-05, with BMX-06 appending the embedding class; `gated_delta.py` to BMX-09. The README table "Files that more than one unit changes" has no row for the files of this unit.
 - **C-6 Reference.** `/Users/bbartolome/workspace/mlx-vlm/mlx_vlm/models/qwen3_5/language.py`, lines 100 to 130 (`Qwen3_5RMSNormGated`, `_precise_swiglu` with its `mx.compile` decorator) and 1100 to 1260 (`Qwen3_5GatedDeltaNet`: sizes, `conv1d`, the four projections, `dt_bias`, `A_log`, `_normalize_qk`, `_project_gates`, the forward). Every range the unit cites matches the text, including `eps = 1e-6 / k.shape[-1]`.
@@ -62,19 +62,17 @@ Seven findings come first. Section 8 settles each one and the open points. None 
 - **C-12 Symmetry.** BMX-04, BMX-06, BMX-08 and LMX-04 each list BMX-10 on line 9 of their file (`parallel_with`), and BMX-10 lists exactly those four (wave 3, `units/README.md` line 150). BMX-01, BMX-05 and BMX-09 list BMX-10 in `unblocks`; BMX-11 lists it in `blocked_by`.
 - **C-13 Docs.** `docs/apple-silicon-limitations.md` section 7.3 (lines 169 to 193) and row B8 (line 233) were read; they agree with D9 and D10. `docs/apple-silicon-review.md` has no GDN content (grep).
 - **C-14 Decision log.** `plans/DECISIONS.md` was read in full. OP1, OP3, OP4, OP5 and OP10, and the decision on the shared file `__init__.py`, bind this unit. No entry names BMX-10.
-- **C-15 Test style.** The merged `air_llm/tests/test_bonsai_gated_delta.py` imports `from airllm.bonsai_mlx import gated_delta as gd` and keeps its NumPy helpers in the test file. The new test follows that style.
+- **C-15 Test style.** The merged `air_llm/tests/test_bonsai_gated_delta.py` imports `from airllm.bonsai_mlx import gated_delta as gd` and keeps its NumPy helpers in the test file. The merged `tests/test_bonsai_attention.py` (BMX-08) builds the tiny config inline, loads random stored-dtype values with `load_weights(..., strict=True)` and uses the same `_rel` measure. The new test follows that style.
 - **P1** Probe in the venv `$HOME/.venvs/airllm-bonsai` (`python -I`, script in a scratch directory outside the repository, nothing written into the repository): `BonsaiConfig.from_raw` accepts an inline tiny config with no `layer_types` and one module record; `conv_dim` is 1792, `key_dim` 128, `value_dim` 1536; `packed_blocks` is the given mapping.
 - **P2** Same probe: `parameters()` lists the frozen arrays of the packed module (`weight`, `scales`, `biases`, `signs`) and the array attributes (`A_log`, `dt_bias`). `trainable_parameters()` lists only `A_log`, `dt_bias`, `conv1d.weight` and `in_proj_a.weight`. `nn.Conv1d(1792, 1792, 4, groups=1792, bias=False, padding=0).weight.shape` is `(1792, 4, 1)`. `mx.zeros((6,))` is float32.
 - **P3** Same probe: a packed linear with uint32 codes from NumPy and float16 scales, applied to a float32 `(1, 5, 512)` input, returns a finite float32 `(1, 5, 1792)`. `make_linear({}, path, 512, 6)` gives a dense float32 weight of shape `(6, 512)`.
 
+- **P4** Probe at ce38e19 (revision), same venv, `PYTHONDONTWRITEBYTECODE=1`, scratch directory outside the repository: the code block of section 4, step 1 was copied into a scratch module and run with the helpers and computations of step 2 (inline `_raw()` config, seeded `_pairs`, strict load). Results: 18 parameter names; strict load of the seeded stored-dtype values accepted; AC2 output `9.8e-7`, window `0`, state `1.5e-7` relative; AC3 window `(1, 3, 1792)` float32 and state `(1, 6, 256, 64)` float32; AC4 output `9.4e-7`, state `9.5e-8`, window `0`; AC5 (70 tokens) output `8.9e-7`, state `1.3e-7`, window `0`, run time a few seconds; AC6 rows 0 to 3 differ by exactly `0`, row 4 by `2.7` (max `|y|` `5.8`); AC1 norms `0.125` and `1.0`; AC8 raises `ValueError`. Also `mx.fast.rms_norm` of a float16 input with a float32 weight returns float32 (finding 7).
+
 ### 2.2 Assumed (not run)
 
-- **A-1** The layer matches the NumPy recomputation of section 4 within `1e-3` relative (AC2, AC4, AC5). The tests decide.
-- **A-2** `mx.split(x, [a, b], axis=-1)` returns three arrays as the reference uses it. `mx.fast.rms_norm(x, None, eps)` is V4.
-- **A-3** `np.array(mx_array)` converts a float32 MLX array to a NumPy array of the same values.
-- **A-4** The causal test holds at `1e-6 * max|y|`. The chunked form has no path from a later position to an earlier one. Estimate.
-- **A-5** AC5 (70 sequential calls and one 70-token call on CPU, for a small layer) takes seconds. Estimate.
-- **A-6** `layer.load_weights(pairs, strict=True)` accepts the seeded values of section 4, step 2. V8 says strict loading checks names and shapes and not dtypes. The test decides.
+- **A-1** The swapped-scale and swapped-gate controls of step 5 fail. Not run; each changes a value the named test compares (AC1 norms become `1` and `1/8` the other way; AC2's NumPy uses `b` for `beta` and `a` for the decay, and the two projections hold different random weights).
+- **A-2** The run times on the Apple host are of the same order as in P4.
 
 ## 3. Files to change
 
@@ -90,7 +88,7 @@ Not changed: `air_llm/airllm/bonsai_mlx/__init__.py` (BMX-23 owns it and already
 No unit other than BMX-10 changes `gdn.py` or `test_bonsai_gdn.py` (C-5). The shared files this unit depends on or is checked against are these.
 
 - `air_llm/airllm/bonsai_mlx/__init__.py`. Owner BMX-23 (done). This unit adds nothing. The two names resolve to `gdn` before and after `gdn.py` exists.
-- `air_llm/tests/test_bonsai_package_init.py`. BMX-24 (not merged, blocked by BMX-23 and BMX-06) appends one test (C-7). If BMX-10 merges first, the gdn names are checked against `gdn.py`; that passes because D1 makes them module-level objects. If BMX-24 merges first, the gdn names are skipped until `gdn.py` exists. Both orders pass.
+- `air_llm/tests/test_bonsai_package_init.py`. BMX-24 (no plan yet, not merged; its blockers BMX-23 and BMX-06 are done) appends one test (C-7). If BMX-10 merges first, the gdn names are checked against `gdn.py`; that passes because D1 makes them module-level objects. If BMX-24 merges first, the gdn names are skipped until `gdn.py` exists. Both orders pass.
 - `air_llm/airllm/bonsai_mlx/hadamard.py`. BMX-05 (done) creates `make_linear`. BMX-06 appends `HadamardQuantizedEmbedding`. BMX-10 imports only `make_linear` and uses no embedding, so both orders pass. D6 relies on BMX-05's OP-2 (a packed linear returns the input dtype).
 - `air_llm/airllm/bonsai_mlx/gated_delta.py`. Owner BMX-09 (done). BMX-10 imports `gated_delta_update` only.
 - `air_llm/airllm/bonsai_mlx/config.py`. Owner BMX-01 (done). BMX-10 reads fields only.
@@ -180,7 +178,7 @@ Rules for the file: it stores no array other than the parameters of the list in 
 The eight tests, one per criterion, each with its own seed, so that no test depends on another:
 
 1. `test_normalization_matches_numpy` (AC1, seed 0). `q`, `k` float32 normal of shape `(1, 3, 2, 64)`, times 3. `q2, k2 = _normalize_qk(...)`. Assert the L2 norm over the last axis is 1 for `k2` and `1/8` for `q2`, within `1e-3`. Also assert `k2` and `q2` equal the NumPy formulas `k / sqrt(mean(k^2) + 1e-6/64) / 8` and `q / sqrt(mean(q^2) + 1e-6/64) / 64` within `1e-5` relative (added; the test name says NumPy).
-2. `test_matches_numpy_single_token` (AC2, seed 1). `x` float32 normal of shape `(1, 1, 512)`. A filled state, not zero (OP-5): window `(1, 3, 1792)` float32 normal times 0.5 and recurrent state `(1, 6, 256, 64)` float32 normal times 0.1. `y, (win1, S1) = layer(x, state)`. NumPy, float64, one batch element, with `kh = np.arange(6) // 3` and the module's own outputs taken as inputs: (a) `mixed = in_proj_qkv(x)`, `z = in_proj_z(x)` reshaped to `(6, 256)`, `b = in_proj_b(x)`, `a = in_proj_a(x)`, each as a float64 copy; (b) `conv_in = vstack([window, mixed])` of shape `(4, 1792)`, `conv[c] = sum_j conv_in[j, c] * W[c, j]` with `W = conv1d.weight[:, :, 0]`, then `silu`; (c) split `q = conv[:128].reshape(2, 64)`, `k = conv[128:256].reshape(2, 64)`, `v = conv[256:].reshape(6, 256)`; (d) the normalization of step 4 with `eps = 1e-6/64`, then `q[kh]` and `k[kh]`; (e) `g = exp(-exp(A_log) * log(1 + exp(a + dt_bias)))` and `beta = 1 / (1 + exp(-b))`; (f) `S = S0 * g[:, None, None]`, `kv = einsum("hvk,hk->hv", S, k)`, `delta = (v - kv) * beta[:, None]`, `S = S + delta[:, :, None] * k[:, None, :]`, `y = einsum("hvk,hk->hv", S, q)`; (g) `n = norm.weight * y / sqrt(mean(y^2, -1) + 1e-6)`, `o = n * silu(z)`. Then `out_proj(o.reshape(1, 1, 1536))` is the module's own call (a black box, as the unit says). Assert `_rel(y, y_np) <= 1e-3`, and also the new window against `conv_in[1:]` and the new state against `S` (`<= 1e-3`).
+2. `test_matches_numpy_single_token` (AC2, seed 1). `x` float32 normal of shape `(1, 1, 512)`. A filled state, not zero (OP-5): window `(1, 3, 1792)` float32 normal times 0.5 and recurrent state `(1, 6, 256, 64)` float32 normal times 0.1. `y, (win1, S1) = layer(x, state)`. NumPy, float64, one batch element, with `kh = np.arange(6) // 3` and the module's own outputs taken as inputs: (a) `mixed = in_proj_qkv(x)`, `z = in_proj_z(x)` reshaped to `(6, 256)`, `b = in_proj_b(x)`, `a = in_proj_a(x)`, each as a float64 copy; (b) `conv_in = vstack([window, mixed])` of shape `(4, 1792)`, `conv[c] = sum_j conv_in[j, c] * W[c, j]` with `W = conv1d.weight[:, :, 0]`, then `silu`; (c) split `q = conv[:128].reshape(2, 64)`, `k = conv[128:256].reshape(2, 64)`, `v = conv[256:].reshape(6, 256)`; (d) the normalization of step 6 of the unit with `eps = 1e-6/64`, then `q[kh]` and `k[kh]`; (e) `g = exp(-exp(A_log) * log(1 + exp(a + dt_bias)))` and `beta = 1 / (1 + exp(-b))`; (f) `S = S0 * g[:, None, None]`, `kv = einsum("hvk,hk->hv", S, k)`, `delta = (v - kv) * beta[:, None]`, `S = S + delta[:, :, None] * k[:, None, :]`, `y = einsum("hvk,hk->hv", S, q)`; (g) `n = norm.weight * y / sqrt(mean(y^2, -1) + 1e-6)`, `o = n * silu(z)`. Then `out_proj` of `o` cast to float32 and reshaped to `(1, 1, 1536)` is the module's own call (a black box, as the unit says). Assert `_rel(y, y_np) <= 1e-3`, and also the new window against `conv_in[1:]` and the new state against `S` (`<= 1e-3`).
 3. `test_state_shapes_and_dtypes` (AC3, seed 2). `x` `(1, 5, 512)`, state None. Assert output shape `(1, 5, 512)`, window shape `(1, 3, 1792)`, state shape `(1, 6, 256, 64)`, state dtype `mx.float32`; also window dtype `mx.float32` (added).
 4. `test_prefill_equals_prefill_plus_decode` (AC4, seed 3). `x` `(1, 6, 512)`. `y6, (w6, s6) = layer(x, None)`; `_, st5 = layer(x[:, :5], None)`; `y1, (w1, s1) = layer(x[:, 5:6], st5)`. Assert `_rel(y1[:, 0], y6[:, 5]) <= 1e-3`, `_rel(s1, s6) <= 1e-3` and `_rel(w1, w6) <= 1e-3` (the window check is added).
 5. `test_token_by_token_equals_prefill` (AC5, seed 4). `x` `(1, 70, 512)`. One call `y_all, (w_all, s_all) = layer(x, None)` (chunked path, with a second chunk of 6 tokens after the 64-token chunk). Then 70 calls, each with the state of the previous call, outputs concatenated on axis 1. Assert `_rel` of the outputs, of the state and of the window are each `<= 1e-3` (the state and window checks are added).
@@ -232,7 +230,7 @@ All eight criteria carry the tag `linux-local`. The tests need no pack, no fixtu
 
 **BMX-01 (done).** The config fields of D4 exist (C-8). No BMX-01 field is derived here.
 
-**BMX-08 (wave 3, draft plan, not merged).** It creates `attention.py` and its own test; no shared file. Both list each other in `parallel_with`. The two layer types share the same state convention of I6 (a tuple, `None` when empty).
+**BMX-08 (wave 3, done, merged at 83bf96e).** It created `attention.py` and `tests/test_bonsai_attention.py`; no shared file. Both list each other in `parallel_with`. The two layer types share the same state convention of I6 (a tuple, `None` when empty), and both raise `ValueError` for a filled state with more than one token.
 
 **BMX-04 and LMX-04 (wave 3, parallel).** No shared file. BMX-10 uses neither the loader nor the Llama class.
 
@@ -252,8 +250,8 @@ All are decided by the planner with the simplest option. None needs a person.
 
 - **OP-1. Input dtype.** The tests use float32 input, as BMX-11 gives. Reason: float32 is the dtype the layer sees in the decoder (finding 7). A float16 call of the layer alone is not tested; the code follows the input dtype, as the reference does.
 - **OP-2. The prefix in the name test.** The test adds `linear_attn.` itself. Reason: BMX-11 is downstream and cannot be a blocker of BMX-10.
-- **OP-3. Inline config.** The I3 values are copied into `_raw()`. Reason: BMX-02 is not in the blocker closure; importing `bonsai_fixtures` or using `tiny_pack_dir` would add a blocker the unit does not list.
-- **OP-4. Random parameters through `load_weights`.** Seeded values of the stored dtypes are loaded with `strict=True` (A-6). Reason: no pack is needed; the strict load checks the 18 names and the shapes (V8); `A_log` and `dt_bias` are random, so `g` matters in AC2.
+- **OP-3. Inline config.** The I3 values are copied into `_raw()`. Reason: BMX-02 is not in the blocker closure (although it is merged); importing `bonsai_fixtures` or using `tiny_pack_dir` would add a blocker the unit does not list. The merged BMX-08 test does the same.
+- **OP-4. Random parameters through `load_weights`.** Seeded values of the stored dtypes are loaded with `strict=True` (P4). Reason: no pack is needed; the strict load checks the 18 names and the shapes (V8); `A_log` and `dt_bias` are random, so `g` matters in AC2.
 - **OP-5. Filled state in AC2.** The one token is passed with a random state. Reason: from a zero state the output does not depend on `g` or on the window (finding 4). The criterion says "one token" and does not forbid a state; I6 allows a filled state with `S = 1`.
 - **OP-6. `_normalize_qk` is a private function.** It is not in `_EXPORTS`. Reason: the unit allows "a small exposed helper"; a test through the layer with patched projections would need stubs for the packed modules.
 - **OP-7. Relative error and extra checks.** Relative error is `max |a - ref| / max |ref|`, as in BMX-09 OP-11. The states and windows are compared in AC2, AC4 and AC5 in addition to the outputs. Reason: the unit does not define the measure; the state and window are what BMX-11 and BMX-14 keep.
@@ -265,6 +263,6 @@ All are decided by the planner with the simplest option. None needs a person.
 
 ## 9. Summary of checked and assumed
 
-Checked by reading, grep or probe: the unit and its one committed change (C-1); the blockers (C-2); the tree (C-3); the package export (C-4); the ownership of the shared files (C-5); the reference ranges (C-6); the BMX-24 export test (C-7); the config fields and optional `layer_types` (C-8); the merged `gated_delta.py` signatures (C-9); the pack layout and the packed-module count (C-10); the downstream units (C-11); the parallel and blocking symmetry (C-12); the docs (C-13); the decision log (C-14); the test style (C-15); and the probes P1 (inline config), P2 (parameter lists, conv shape, dtype of `mx.zeros`) and P3 (packed linear dtype, dense shape).
+Checked by reading, grep or probe: the unit and its one committed change (C-1); the blockers (C-2); the tree (C-3); the package export (C-4); the ownership of the shared files (C-5); the reference ranges (C-6); the BMX-24 export test (C-7); the config fields and optional `layer_types` (C-8); the merged `gated_delta.py` signatures (C-9); the pack layout and the packed-module count (C-10); the downstream units (C-11); the parallel and blocking symmetry (C-12); the docs (C-13); the decision log (C-14); the test style (C-15); and the probes P1 (inline config), P2 (parameter lists, conv shape, dtype of `mx.zeros`), P3 (packed linear dtype, dense shape) and P4 (the section 4 code against the eight test computations, the strict load, the causal check, the run time and the `rms_norm` dtype).
 
-Assumed or not run: the match of the layer against the NumPy steps within the tolerances (A-1); `split` and `rms_norm` as the reference uses them (A-2); the NumPy conversion (A-3); the causal tolerance (A-4); the run time (A-5); the strict load of random values (A-6).
+Assumed or not run: the negative controls of step 5 (A-1); the run time on the Apple host (A-2).
