@@ -27,9 +27,9 @@ The two LoRA classes default to `device="cuda:0"` (`air_llm/airllm/airllm_lora.p
 - Nothing else in the file names CUDA at import or in the constructor signature (CHECKED with `grep`: the only `torch.cuda` uses are lines 325 and 327).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_lora_default_device.py::test_defaults_are_none` asserts `inspect.signature(cls.__init__).parameters["device"].default is None` for both classes.
-- [ ] `linux-local` `::test_none_reaches_the_base_class` patches `AirLLMBaseModel.__init__` with a recorder that raises a marker exception, constructs `AirLLMLoRA("x")`, and asserts the recorded `device` is `None`.
-- [ ] `linux-local` `T tests/test_streamed_lora.py tests/test_lora_data.py` still pass.
+- [x] `linux-local` `T tests/test_lora_default_device.py::test_defaults_are_none` asserts `inspect.signature(cls.__init__).parameters["device"].default is None` for both classes.
+- [x] `linux-local` `::test_none_reaches_the_base_class` patches `AirLLMBaseModel.__init__` with a recorder that raises a marker exception, constructs `AirLLMLoRA("x")`, and asserts the recorded `device` is `None`.
+- [x] `linux-local` `T tests/test_streamed_lora.py tests/test_lora_data.py` still pass.
 
 ## Files
 - `air_llm/airllm/airllm_lora.py`

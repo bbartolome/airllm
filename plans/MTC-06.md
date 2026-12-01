@@ -6,7 +6,7 @@ module: mac-torch-compat
 phase: phase:torch-guards
 milestone: M7
 based_on: be56c64
-status: planned
+status: done
 ---
 
 # MTC-06 — Plan: LoRA default device
