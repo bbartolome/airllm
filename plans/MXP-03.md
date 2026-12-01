@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:test-base
 milestone: M1
 based_on: 2096755
-status: draft
+status: planned
 ---
 
 # MXP-03 — Plan: offline AutoModel test
@@ -42,11 +42,12 @@ Run on the commit in `based_on` (`2096755`) in a copy of `air_llm/` made with `g
 - **C-d** The file of section 4, step 2, in a `/tmp` copy: `3 passed` offline (AC1). The same file passes with `socket.socket.connect` and `socket.create_connection` replaced by a function that raises (probe, not a criterion). The HEAD version of the file fails under the same block, with `1 failed`.
 - **C-e** Mutation probe in the `/tmp` copy: `"QWenLMHeadModel": "AirLLMQWen"` changed to `"X"` in `auto_model.py`. Result: `1 failed, 2 passed`. The failure is `test_auto_model_should_return_correct_model` with `AssertionError: 'X' != 'AirLLMQWen'`. `test_override_table_is_used` still passes, because it patches the table itself (R-4).
 - **C-f** `T tests/test_automodel.py::TestAutoModel::test_override_table_is_used` with the file of section 4: `1 passed`.
-- **C-g** Whole suite, offline, at this commit. Before the change, `T tests` gives `1 failed, 66 passed, 2 skipped`; the failure is in `test_automodel.py`. With the file of section 4: `T tests` gives `69 passed, 2 skipped, 0 failed` (the two skips are the CUDA lines of `test_compression.py`, from MXP-02). With `--deselect tests/test_compression.py`: `69 passed, 2 deselected, 0 failed`.
+- **C-g** Whole suite, offline, at this commit. Before the change, `T tests` gives `1 failed, 66 passed, 2 skipped`; the failure is in `test_automodel.py`. With the file of section 4: `T tests` gives `69 passed, 2 skipped, 5 subtests passed`, no failure (the two skips are the CUDA lines of `test_compression.py`, from MXP-02). With `--deselect tests/test_compression.py`: `69 passed, 2 deselected, 5 subtests passed`, no failure.
 - **C-h** Ownership. `test_automodel.py` is in no unit's `Files` list other than this one, and in no row of "Files that more than one unit changes" (`units/README.md` lines 163 to 180). `auto_model.py` is in the `Files` list of BMX-16 and MTC-05 only (grep of every `units/*.md`).
 - **C-i** BMX-16 Scope: "Nothing else changes: `MLX_ARCHITECTURES`, `ARCH_OVERRIDES`, `get_architecture`, `get_module_class`, ... stay as they are." MTC-05 Scope changes `from_pretrained` only (the `backend` keyword, popped first). Read, not run.
 - **C-j** Status: MXP-01 is `done` (merged as `bcfd98d`, closed by `58f1ffb`); MXP-02 is `done` (`2096755`). `plans/MXP-03.md` did not exist before this plan. (grep of `status:` and `ls plans`)
 - **C-k** `grep -n "MXP-03" plans/DECISIONS.md` gives no line.
+- **C-m** Reviser, at `e151301` (only `plans/` changed since `2096755`), in a `/tmp` copy with the file of section 4 extracted from this plan: AC1 `3 passed`; AC2 `1 passed`; AC3 `69 passed, 2 deselected, 5 subtests passed`; full form `69 passed, 2 skipped, 5 subtests passed`; mutation of step 5 `1 failed, 2 passed`, the failure in `test_auto_model_should_return_correct_model`. `git status --short` was empty afterwards.
 - **C-l** `air_llm/__init__.py` and `air_llm/tests/__init__.py` both exist, so `from ..airllm.auto_model import ...` in the test resolves under `python -m pytest` from `air_llm/` (the current file runs, C-a).
 
 ### 2.2 Read from the docs, not run
@@ -149,7 +150,7 @@ The `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE` variables are set by the run com
 
 **Step 4. Run criterion 2** (section 5), the named test.
 
-**Step 5. Mutation check, outside the repository.** Make a copy of the committed tree and change the table there, not in the repository:
+**Step 5. Mutation check, outside the repository.** Make a copy of the tree at `HEAD`, copy the new (not yet committed) test file into it, and change the table there, not in the repository:
 
 ```bash
 rm -rf /tmp/mxp03-mut && mkdir -p /tmp/mxp03-mut && git archive HEAD air_llm | tar -x -C /tmp/mxp03-mut
@@ -158,13 +159,13 @@ cd /tmp/mxp03-mut/air_llm && sed -i 's/"QWenLMHeadModel": "AirLLMQWen"/"QWenLMHe
 PYTHONDONTWRITEBYTECODE=1 "$VENV/bin/python" -m pytest -q -p no:cacheprovider tests/test_automodel.py
 ```
 
-Expected: `1 failed, 2 passed`, the failure in `test_auto_model_should_return_correct_model` (C-e).
+Expected: `1 failed, 2 passed`, the failure in `test_auto_model_should_return_correct_model` (C-e). Then `cd` back to the repository root and `rm -rf /tmp/mxp03-mut`.
 
 **Step 6. Run criterion 3** (section 5), both forms: the literal form with the deselect, and the full form without it.
 
 **Step 7. Check the tree.** `git status --short` must show exactly ` M air_llm/tests/test_automodel.py`, and `git diff --stat` must show one file. Anything else means the change is wrong; correct it.
 
-**Step 8. Commit by path.** The orchestrator commits: `git commit -m "feat(MXP-03): mock the Hub call in test_automodel and assert the current class names" -- air_llm/tests/test_automodel.py`. The implementer does not use `git add -A` or `git commit -a`, and does not mark the unit's checkboxes.
+**Step 8. Commit by path.** The file is already tracked, so a commit by path needs no `git add`: `git commit -m "feat(MXP-03): mock the Hub call in test_automodel and assert the current class names" -- air_llm/tests/test_automodel.py`. The implementer does not use `git add -A` or `git commit -a`, and does not mark the unit's checkboxes.
 
 ## 5. One test for each acceptance criterion
 
@@ -174,7 +175,7 @@ Each criterion has one named test or one command. `T` is `cd air_llm && PYTHONDO
 |---|---|---|---|---|
 | AC1 | `linux-local` | `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests/test_automodel.py -rs` | `3 passed`, no `SKIPPED` line. Before the change: `1 failed` (C-a) | `test_auto_model_should_return_correct_model` and the two other methods of section 4, step 2 |
 | AC2 | `linux-local` | `T tests/test_automodel.py::TestAutoModel::test_override_table_is_used` | `1 passed` (C-f). Plus the mutation check of step 5: `1 failed, 2 passed` (C-e) | `test_override_table_is_used`; the failure is carried by `test_auto_model_should_return_correct_model` (R-4) |
-| AC3 | `linux-local` | `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_compression.py -rs` | `69 passed, 2 deselected`, `0 failed` (C-g). Full form, without the deselect, `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests -rs`: `69 passed, 2 skipped`, `0 failed` (C-g) | the whole suite |
+| AC3 | `linux-local` | `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_compression.py -rs` | `69 passed, 2 deselected, 5 subtests passed`, no `failed` (C-g, C-m). Full form, without the deselect, `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests -rs`: `69 passed, 2 skipped, 5 subtests passed`, no `failed` (C-g, C-m). pytest prints no `0 failed`; the absence of a `failed` count is the 0 | the whole suite |
 
 Notes on the table:
 
@@ -202,7 +203,7 @@ The plan is small, so it has one part: steps 1 to 8 of section 4 and the three c
 
 **Code under test, changed by other units.** The test calls only `AutoModel.get_architecture` and `AutoModel.get_module_class`, with `AutoConfig.from_pretrained` replaced.
 
-- **BMX-16** (`auto_model.py`, `airllm/__init__.py`): changes `from_pretrained` only, by wrapping the two lookups in `from_pretrained` and adding the Bonsai routing. Its Scope says `get_architecture` and `get_module_class` stay as they are (C-i). The test is correct before and after BMX-16, in either order (A-3). BMX-16 does not list MXP-03 as a blocker, and does not run `test_automodel.py` (its Decisions say so).
+- **BMX-16** (`auto_model.py`, `airllm/__init__.py`): adds a top-level import of `read_raw_config` and `is_bonsai_config` from `.bonsai_mlx.config` (no `mlx` import, BMX-01 and BMX-23), a helper `_bonsai_class()`, and the Bonsai routing inside `from_pretrained`, where it wraps the two lookups. The test calls neither `from_pretrained` nor the helper, and the new top-level import works on Linux without extra packages. Its Scope says `get_architecture` and `get_module_class` stay as they are (C-i). The test is correct before and after BMX-16, in either order (A-3). BMX-16 does not list MXP-03 as a blocker, and does not run `test_automodel.py` (its Decisions say so).
 - **MTC-05** (`auto_model.py`): adds the `backend` keyword in `from_pretrained`, popped first (C-i). The test is correct before and after MTC-05, in either order. MTC-05's own test file is `test_automodel_backend.py`, a different file.
 - **MTC-02** (`airllm/__init__.py`, new `_exports.py`): changes the package import, not `auto_model.py` (C-h). The test imports `airllm.auto_model`, which runs `airllm/__init__.py`. The test is correct in either order if MTC-02 keeps `import airllm` working on Linux (A-2; MTC-02's own test covers it).
 - **MXP-05** (`airllm/__init__.py`, new `_platform_guard.py`): the guard raises only on darwin without arm64 (its Scope; A-2). On Linux it has no effect.
