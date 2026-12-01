@@ -6,7 +6,7 @@ module: mac-torch-compat
 phase: phase:torch-route
 milestone: M7
 based_on: 7e8ee0d
-status: planned
+status: done
 ---
 
 # MTC-02 — Plan: torch class exports on macOS
