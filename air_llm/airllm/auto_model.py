@@ -1,6 +1,9 @@
 import importlib
+from pathlib import Path
+import huggingface_hub
 from transformers import AutoConfig
 from sys import platform
+from .bonsai_mlx.config import is_bonsai_config, read_raw_config
 
 is_on_mac_os = False
 
@@ -29,6 +32,35 @@ ARCH_OVERRIDES = {
 # On macOS every model goes through AirLLMLlamaMlx, an MLX port of the Llama decoder block, so only
 # checkpoints with that layout can run there. Mistral uses the same block and weight names.
 MLX_ARCHITECTURES = {"LlamaForCausalLM", "MistralForCausalLM"}
+
+
+def _bonsai_class():
+    try:
+        from .bonsai_mlx.model import AirLLMBonsaiMlx
+    except ImportError as exc:
+        raise ImportError(
+            "the Bonsai pack needs MLX; install mlx on Apple silicon or mlx[cpu] on Linux"
+        ) from exc
+    return AirLLMBonsaiMlx
+
+
+def _is_local_bonsai_pack(path) -> bool:
+    if not Path(path).is_dir() or not (Path(path) / "config.json").is_file():
+        return False
+    try:
+        return is_bonsai_config(read_raw_config(path))
+    except (OSError, ValueError):  # a JSON error is a ValueError; a read error is an OSError
+        return False
+
+
+def _is_bonsai_repo(repo_id, kwargs) -> bool:
+    if Path(repo_id).is_dir():  # a local directory is never a repo id
+        return False
+    try:
+        local = huggingface_hub.hf_hub_download(repo_id, "config.json", token=kwargs.get("hf_token"))
+        return is_bonsai_config(read_raw_config(Path(local).parent))
+    except Exception:  # the caller re-raises the original error
+        return False
 
 
 class AutoModel:
@@ -61,11 +93,22 @@ class AutoModel:
 
     @classmethod
     def from_pretrained(cls, pretrained_model_name_or_path, *inputs, **kwargs):
+        # The Bonsai pack is routed first, before any architecture lookup.
+        if _is_local_bonsai_pack(pretrained_model_name_or_path):
+            return _bonsai_class()(pretrained_model_name_or_path, *inputs, **kwargs)
 
         if is_on_mac_os:
             # Check this before AirLLMLlamaMlx downloads and splits the whole checkpoint, otherwise an
             # unsupported model only fails (or gives garbage) after that is done.
-            arch = AutoModel.get_architecture(pretrained_model_name_or_path, *inputs, **kwargs)
+            bonsai = False
+            try:
+                arch = AutoModel.get_architecture(pretrained_model_name_or_path, *inputs, **kwargs)
+            except Exception:
+                bonsai = _is_bonsai_repo(pretrained_model_name_or_path, kwargs)
+                if not bonsai:
+                    raise  # the original exception object
+            if bonsai:
+                return _bonsai_class()(pretrained_model_name_or_path, *inputs, **kwargs)
             if arch and arch not in MLX_ARCHITECTURES:
                 raise ValueError(
                     f"{arch} is not supported on macOS yet. The macOS backend (MLX) only runs "
@@ -73,7 +116,15 @@ class AutoModel:
                 )
             return AirLLMLlamaMlx(pretrained_model_name_or_path, *inputs, **kwargs)
 
-        module, class_name = AutoModel.get_module_class(pretrained_model_name_or_path, *inputs, **kwargs)
+        bonsai = False
+        try:
+            module, class_name = AutoModel.get_module_class(pretrained_model_name_or_path, *inputs, **kwargs)
+        except Exception:
+            bonsai = _is_bonsai_repo(pretrained_model_name_or_path, kwargs)
+            if not bonsai:
+                raise  # the original exception object
+        if bonsai:
+            return _bonsai_class()(pretrained_model_name_or_path, *inputs, **kwargs)
         module = importlib.import_module(module)
         class_ = getattr(module, class_name)
         return class_(pretrained_model_name_or_path, *inputs, **kwargs)

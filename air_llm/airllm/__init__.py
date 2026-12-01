@@ -11,6 +11,7 @@ if platform == "darwin":
     is_on_mac_os = True
 
 if is_on_mac_os:
+    from .bonsai_mlx.model import AirLLMBonsaiMlx
     from .airllm_llama_mlx import AirLLMLlamaMlx
     from .auto_model import AutoModel
 else:
