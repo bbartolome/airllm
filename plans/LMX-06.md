@@ -5,12 +5,12 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 4fbdd0f
-status: draft
+status: planned
 ---
 
 # LMX-06 — Plan: constructor checks and cleanup
 
-This plan implements `units/LMX-06-constructor-checks-cleanup.md`. It changes three files: `air_llm/airllm/airllm_llama_mlx.py` (the import on line 17, a helper before the class, the constructor's default and checks, and the two `['layers']` sites in `model_generate`), `air_llm/tests/test_mlx_llama_generate.py` (one comment, five tests appended) and `air_llm/tests/test_mlx_import_regression.py` (one test appended). No other file changes. The plan is `linux-local` only. Its blocker LMX-05 is done (`plans/LMX-05.md`, `status: done`), and the tree was clean at planning time (HEAD `4fbdd0f`).
+This plan implements `units/LMX-06-constructor-checks-cleanup.md`. It changes three files: `air_llm/airllm/airllm_llama_mlx.py` (the import on line 17, a helper before the class, the constructor's default and checks, and the two `['layers']` sites in `model_generate`), `air_llm/tests/test_mlx_llama_generate.py` (one comment, five tests appended) and `air_llm/tests/test_mlx_import_regression.py` (one test appended). No other file changes. The plan is `linux-local` only. Its blocker LMX-05 is done (`plans/LMX-05.md`, `status: done`), and the tree was clean at planning time (HEAD `4fbdd0f`). At revision (HEAD `2273193`, which adds only this plan) `git diff 4fbdd0f HEAD -- air_llm` is empty, so every line number below is still current.
 
 Main findings:
 
@@ -30,11 +30,12 @@ Main findings:
 | D5 | L10: a helper `_layer_weights(loaded, layer_index)` at module level, used at both `['layers']` sites. It returns the entry at `layer_index` when the list is long enough and that entry is non-empty; else the only non-empty entry (error if there is not exactly one); a dict keyed by `str(layer_index)` is read by key. | Unit LMX-06, Scope L10 (the rule), Decisions bullet 3 (L10 included although OPTIONAL in the doc); `docs/apple-silicon-limitations.md` row L10 (line 133); the `tree_unflatten` padding (probe C-9) |
 | D6 | The two warning texts and the error text follow the Bonsai class: prefix `AirLLMLlamaMlx ignores <name>: ...` for the warnings, so a test can count them exactly. | Planner choice, to match `bonsai_mlx/model.py` line 45 (`AirLLMBonsaiMlx ignores {name}: the argument has no effect here`) and `tests/test_bonsai_model_init.py` lines 67 to 80 (the same filter by prefix) |
 | D7 | Warnings use `stacklevel=2`, so the warning points at the caller. The compression check runs first, so a call with both `compression` and `device` raises without warning. | Planner choice |
-| D8 | Not changed: `max_seq_len` and `prefetching` (accepted and unused); the log lines `{il}` at lines 430, 448, 516 and 534 (wrong or stale index in the logs, doc section 5.5); the `record_memory` variable at line 312. The L10 edits touch lines 434 and 524 only, so no out-of-scope line is edited. | Unit LMX-06, Out of scope; `docs/apple-silicon-limitations.md` sections 5.4 and 5.5 (no change ID); planner choice (simplest: no edit where the unit does not require one) |
+| D8 | Not changed: `max_seq_len` and `prefetching` (accepted and unused); the decode-loop log lines 516 and 534 (`{il}` inside `for i in ...`, a stale index; these are the unit's "lines 430 and 448", doc section 5.5); the `record_memory` variable at line 312 (the unit's "line 231"). Lines 430 and 448 today are the prefill-loop logs, whose `{il}` is correct; they are not touched either. The L10 edits touch lines 432 to 435 and 523 to 524 only, so no out-of-scope line is edited. | Unit LMX-06, Out of scope; `docs/apple-silicon-limitations.md` sections 5.4 and 5.5 (no change ID); planner choice (simplest: no edit where the unit does not require one) |
 | D9 | Behaviour changes are limited to the listed IDs. Greedy decoding, `temperature` unused, no EOS stop, the return type of `generate` (decoded `str`, OP7) and all tensor dtypes stay as they are. | `modules/llama-mlx.md`, "Cross-cutting decisions" bullet 3; `plans/DECISIONS.md` line 28 (OP7) |
 | D10 | The helper and every new line use no `mlx` attribute at import time or outside the constructor and `model_generate`, so the mock path of `tests/test_mlx_rope_theta.py` still works. The rope test is run with `--noconftest`. | `modules/llama-mlx.md`, "Cross-cutting decisions" bullet 2; `air_llm/tests/test_mlx_rope_theta.py` lines 20 to 52 (mock) |
 | D11 | The persister is chosen by platform. LMX-06 does not change how it is chosen. | `modules/llama-mlx.md`, "Cross-cutting decisions" bullet 1; `air_llm/airllm/persist/model_persister.py` lines 22 to 41 (read) |
-| D12 | Every fix has a test that fails before the change, uses `build_tiny_llama` and `use_mlx_persister` when it builds a model, does not use the network, and writes only under `tmp_path`. | `modules/llama-mlx.md`, "Testing principles" |
+| D12 | Every fix has a test that fails before the change, uses `build_tiny_llama` and `use_mlx_persister` when it builds a model, does not use the network, and writes only under `tmp_path`. Every new test that constructs `AirLLMLlamaMlx` does so through the `tiny_dir` fixture, which sets the persister global with `monkeypatch`; MTC-09's Decisions bullet 5 relies on this ("Tests of LMX-01 to LMX-06 already do"), because after MTC-09 the constructor calls `ModelPersister.require("mlx")`. | `modules/llama-mlx.md`, "Testing principles"; `units/MTC-09-mlx-llama-requires-mlx-persister.md`, Decisions bullet 5 |
+| D16 | The names and the order of the `__init__` parameters do not change; only the default of `device` changes. `air_llm/tests/test_bonsai_model_init.py::test_signature_matches_llama_class` (line 103) compares the parameter names of the two classes and must stay green (Step 4). | `plans/BMX-13.md` lines 21 and 30 (the Bonsai signature copies the Llama names; "later changes to Llama defaults (LMX-06) do not affect it") |
 | D13 | Chain order for the shared files: `airllm_llama_mlx.py` is LMX-05 (done), LMX-06, then MTC-09. `test_mlx_llama_generate.py` is LMX-01, 03, 04, 05 (all done), then LMX-06. `test_mlx_import_regression.py` is LMX-06 only. | `units/README.md` "Files that more than one unit changes" (lines 176, 179 and 180) |
 | D14 | Test environment `linux-local`: command `T` from `air_llm/` with the venv `$HOME/.venvs/airllm-bonsai` (mlx 0.32.5). Nothing is installed. Output is kept out of the tree with `PYTHONDONTWRITEBYTECODE=1` and `-p no:cacheprovider`. | `units/README.md` "Test environments" and "The Linux venv"; probe and baseline run (C-9, C-10) |
 | D15 | Helper placement: module level, after `_coerce_to_mlx_array` and before `class AirLLMLlamaMlx:`. The new tests import the helper inside the test function, so the module still imports in the red state of step 1 (no collection error). | Planner choice; the same local-import pattern as `_block0_output` (`tests/test_mlx_llama_generate.py` line 187) and the LMX-04 tests |
@@ -81,7 +82,7 @@ Main findings:
 - **A-2** `warnings.catch_warnings(record=True)` with `simplefilter("always")` records the warnings raised in `__init__` (standard behaviour; not run).
 - **A-3** No warning from transformers or the tokenizer starts with `AirLLMLlamaMlx ignores`, so the prefix filter counts only this class's warnings. By construction of the text; not run.
 - **A-4** `AirLLMLlamaMlx(str(tiny_dir), device=...)` on the tiny checkpoint takes seconds (one small split, then cached by the `.mlx.done` markers). Not timed.
-- **A-5** The merged file is the same in either order of LMX-06 and MTC-09 (section 7). Argued from the hunk positions (C-5), not run with a three-way merge.
+- **A-5** The hunks of LMX-06 and the statement MTC-09 adds do not overlap (section 7). Only one order occurs (MTC-09 is blocked by LMX-06), so this matters only for the anchor MTC-09's planner uses. Argued from the hunk positions (C-5), not run.
 - **A-6** The whole-suite count of the tree (`T tests --deselect tests/test_automodel.py`) is not known to the planner; step 0 of the implementer records it.
 
 ## 3. Files to change
@@ -101,7 +102,7 @@ Exactly three files. The implementer changes no other file. The orchestrator com
 
 ## 4. Procedure
 
-**Step 0. Start state.** `git status --short` prints nothing (other agents' files excepted; they are not touched). HEAD `4fbdd0f`. Set `VENV="${AIRLLM_VENV:-$HOME/.venvs/airllm-bonsai}"`. Record the baseline counts of C-10 (25 passed for the three files; 14 passed for `--noconftest`) and the whole-suite count `T tests --deselect tests/test_automodel.py`. Do not install anything.
+**Step 0. Start state.** `git status --short` prints nothing (other agents' files excepted; they are not touched). HEAD is the commit that holds this plan; `git diff 4fbdd0f HEAD -- air_llm` must print nothing (otherwise re-check the line numbers against the content anchors before editing). Set `VENV="${AIRLLM_VENV:-$HOME/.venvs/airllm-bonsai}"`. Record the baseline counts of C-10 (25 passed for the three files; 14 passed for `--noconftest`) and the whole-suite count `T tests --deselect tests/test_automodel.py`. Do not install anything.
 
 **Step 1. Tests first.** Make the test edits, run them before the code change, and record the observed error text of each new test.
 
@@ -239,7 +240,7 @@ The two `['layers']` subscripts are the only uses of that form. Nothing else in 
 - `T tests/test_mlx_rope_theta.py --noconftest` gives 14 passed.
 - The demo of the unit, `T tests/test_mlx_llama_generate.py tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py -q`, passes with no failure and no skip.
 
-**Step 4. Regression.** `T tests --deselect tests/test_automodel.py` gives the Step 0 result plus 6 new passing tests (5 appended to the generate file, 1 appended to the import file); no new failure. The generate file goes from 20 to 25 tests, the import file from 1 to 2.
+**Step 4. Regression.** `T tests --deselect tests/test_automodel.py` gives the Step 0 result plus 6 new passing tests (5 appended to the generate file, 1 appended to the import file); no new failure. In particular `tests/test_bonsai_model_init.py::test_signature_matches_llama_class` still passes (D16). The generate file goes from 20 to 25 tests, the import file from 1 to 2.
 
 **Step 5. Mutation (optional, as LMX-03 to LMX-05 did).** Each must make one test fail, then be reverted:
 - remove the `compression` raise: `test_compression_raises_before_split` fails;
@@ -259,7 +260,7 @@ No `__pycache__` or `.pytest_cache` may appear. The implementer does not commit.
 
 ## 5. One test for each acceptance criterion
 
-All tests are `linux-local`. Counts: `test_mlx_llama_generate.py` 20 before, 25 after; `test_mlx_import_regression.py` 1 and 2; `test_mlx_input_types.py` 4 and 4; `test_mlx_rope_theta.py` 14 and 14.
+All tests are `linux-local`. AC 2 counts the warnings whose text starts with `AirLLMLlamaMlx ignores`, all of category `UserWarning`: the constructor also runs `AutoConfig` and the split, whose libraries may emit their own `UserWarning`s, sometimes only on the first call; a count over all warnings would depend on them. The prefix count is exact for this class's warnings, and the test also asserts which argument each warning names. Counts: `test_mlx_llama_generate.py` 20 before, 25 after; `test_mlx_import_regression.py` 1 and 2; `test_mlx_input_types.py` 4 and 4; `test_mlx_rope_theta.py` 14 and 14.
 
 | AC | Test | Before Step 2 | After Step 2 |
 |---|---|---|---|
@@ -283,16 +284,18 @@ The change is small, so it has one part.
   - The compression check comes before any other statement of the constructor body, and no `require`, split or download runs before it.
   - The device and dtype warnings carry the prefix `AirLLMLlamaMlx ignores`, and no warning is raised for the defaults.
   - `_layer_weights` uses no `mlx` attribute and adds no import; the mock path of `test_mlx_rope_theta.py --noconftest` passes.
-  - The new tests import the helper inside their functions, and no test writes outside `tmp_path`.
+  - The new tests import the helper inside their functions, and no test writes outside `tmp_path`. Every new test that constructs `AirLLMLlamaMlx` uses the `tiny_dir` fixture (D12, needed by MTC-09).
+  - The `__init__` signature differs only in the default of `device` (D16).
   - `git status --short` shows exactly the three files.
 
 ## 7. Agreement with the other units
 
-**Shared file `air_llm/airllm/airllm_llama_mlx.py`: the chain is LMX-05 (done), LMX-06 (this plan), MTC-09 (unit only).** `units/README.md` line 176 and MTC-09's `blocked_by` make LMX-06 a blocker of MTC-09, so the orders that occur are fixed. The result is the same in either merge order, because the hunks do not overlap:
+**Shared file `air_llm/airllm/airllm_llama_mlx.py`: the chain is LMX-05 (done), LMX-06 (this plan), MTC-09 (unit only).** `units/README.md` line 176 and MTC-09's `blocked_by` make LMX-06 a blocker of MTC-09, so only one order occurs: MTC-09 edits the file as LMX-06 leaves it. The hunks do not overlap:
 
 - LMX-06 changes: line 17 (H1); the helper after line 288 (H2); line 314 and the checks inserted after line 317 (H3); lines 434 and 524 (H4).
 - MTC-09 changes: one statement `ModelPersister.require("mlx")` inserted after the `initial_available` line (324) and the blank lines 325 to 327, before the `find_or_create_local_splitted_path` call (line 328). Its test is a new file.
-- Between H3 and MTC-09 lie the unchanged lines 319 to 324 (`self.hf_token` to `self.initial_available`). Between H2 and H3 lie the unchanged lines 289 to 317 (the class header, the methods up to the signature). Three-way merging gives one text in both orders (A-5). In that text the compression check comes first, then the attribute setup, then `require("mlx")`, then the split. So MTC-09's test "constructs `AirLLMLlamaMlx("x")` with compression unset" meets no LMX-06 check that fails.
+- Between H3 and MTC-09 lie the unchanged lines 319 to 324 (`self.hf_token` to `self.initial_available`). Between H2 and H3 lie the unchanged lines 289 to 317 (the class header, the methods up to the signature). (A-5). After both units the constructor runs the compression check first, then the two warnings, then the attribute setup, then `require("mlx")`, then the split. This is the order MTC-09's Scope asks for ("before `find_or_create_local_splitted_path` ... and after the argument checks that LMX-06 adds"). MTC-09's tests construct `AirLLMLlamaMlx("x")` with every default, so they meet neither the `ValueError` nor a warning.
+- MTC-09's Decisions bullet 5 says the tests of LMX-01 to LMX-06 set the persister global with `monkeypatch` before they construct the class. This plan keeps that true: each new constructing test uses `tiny_dir` (D12), and `test_default_device_is_none` and `test_layer_weights_helper` construct nothing.
 - For MTC-09's future planner: its unit's "line 247 today" is stale (the call is at line 328 now, and LMX-06 moves it). Anchor on the text of the call, not on the number.
 
 **Shared file `air_llm/tests/test_mlx_llama_generate.py`: the chain is LMX-01, 03, 04, 05 (all done), then LMX-06.** LMX-06 changes one comment (line 191, in `_block0_output`) and appends five tests after line 327. Both edits are at the end or in a comment that no other unit touches, so either order merges cleanly. The tests of LMX-01 to LMX-05 compare ids, shapes and dtypes and do not depend on the default device or the helper; `_block0_output` keeps its own `["layers"][0]` read, so it does not test the code it would use.
@@ -303,7 +306,7 @@ The change is small, so it has one part.
 
 **MTC-05 (done) and `AutoModel`.** `air_llm/airllm/auto_model.py` line 134 passes user keyword arguments to `AirLLMLlamaMlx` unchanged (C-17). With LMX-06, a `device=` argument on a Mac gives the warning and a `compression=` argument gives the `ValueError` before any download. MTC-05's unit names neither, so nothing in it has to change.
 
-**BMX-13 (done, same rule for the Bonsai class).** `plans/BMX-13.md` line 21 and `bonsai_mlx/model.py` lines 36 to 45 use the same rules: `device=None`, compression `ValueError`, one warning per ignored argument, prefix text. LMX-06 uses the same wording pattern, so the two classes read alike. No file is shared (`units/README.md` line 185).
+**BMX-13 (done, same rule for the Bonsai class).** `plans/BMX-13.md` line 21 and `bonsai_mlx/model.py` lines 36 to 45 use the same rules: `device=None`, compression `ValueError`, one warning per ignored argument, prefix text. LMX-06 uses the same wording pattern, so the two classes read alike. No file is shared (`units/README.md` line 185). `tests/test_bonsai_model_init.py::test_signature_matches_llama_class` reads the Llama signature; LMX-06 keeps its names and order (D16).
 
 **DAM-06 (deferred, after LMX-06).** Its Scope step 1 reads the cache dtypes after the prefill loop of `model_generate`, which LMX-06 does not change; its step 3 calls `AutoModel` without `device`. DAM-06 needs no edit.
 
@@ -317,7 +320,7 @@ The change is small, so it has one part.
 
 - **OP-1. Stale line numbers in the unit.** The unit's constructor lines 233 to 236 (now 314 to 317), `find_or_create` at line 247 (now 328), compression at line 249 (now 330), import at line 13 (now 17), `record_memory` at line 231 (now 312), layer sites at lines 348 and 438 (now 434 and 524) all predate LMX-02 to LMX-05. This plan uses the current lines (C-5). The planner does not edit units; the orchestrator may correct the unit's numbers, as it did for LMX-05 (`plans/LMX-05.md` OP-1). The unit's `persist/mlx_model_persister.py` line 102 is still correct.
 - **OP-2. Wrong citation of the `sentencepiece` users.** The unit cites `air_llm/airllm/__init__.py` lines 17 to 20 (C-14). The decision (keep the dependency, D4) stands, with the correct source `air_llm/airllm/tokenization_baichuan.py` line 26. The orchestrator may correct the unit's sentence; the implementer must not touch `setup.py` or `requirements.txt`, which are not in the Files list.
-- **OP-3. Log lines and `record_memory` left as they are.** The `{il}` log lines (430, 448, 516, 534) and the wrong variable at line 312 are doc section 5.5 items with no change ID. The unit allows fixing 430 and 448 only if the L10 edit touches them; it does not (H4 touches 434 and 524). Decided: not changed (D8). The owner may ask for them in a later unit.
+- **OP-3. Log lines and `record_memory` left as they are.** The stale `{il}` in the decode-loop log lines 516 and 534 and the wrong variable at line 312 are doc section 5.5 items with no change ID. The unit's "lines 430 and 448" are today's 516 and 534 (today's 430 and 448 are the correct prefill logs). The unit allows fixing them only if the L10 edit touches them; it does not (H4 touches 432 to 435 and 523 to 524). Decided: not changed (D8). The owner may ask for them in a later unit.
 - **OP-4. L10 changes no result for real shards.** The probe (C-9) shows the list padding, so the old access already returned the right layer. The unit's Why says "picks a layer ... by list position" as a fault; the fault is in the access rule, not in a result that a test can show. Decided: the helper is implemented as the unit asks, its red state is `ImportError`, and X1 pins that the helper returns the same object as the old access on a real shard (D5, X1).
 - **OP-5. Exact wording of the messages.** The unit gives no text. The plan uses the Bonsai pattern (D6). A later unit may change the text; the tests count by prefix (`AirLLMLlamaMlx ignores device`, `AirLLMLlamaMlx ignores dtype`), so the wording after the prefix is free.
 - **OP-6. The `dtype` message says the weights keep their stored dtype.** Checked: the class never uses `dtype` (C-15), and the split stores float16 (`mlx_model_persister.py` line 79). If the class ever reads `dtype`, the text must change with it.
@@ -331,3 +334,7 @@ Checked by reading: the unit (C-1), the module (C-2), the units README in full (
 Checked by running: the `tree_unflatten` behaviour of mlx 0.32.5 from `/tmp` with `-I -B` (C-9, nothing written to the tree); the baseline of the three generate, input and import test files (25 passed) and of the rope file with `--noconftest` (14 passed) from `air_llm/` with `-p no:cacheprovider` and `PYTHONDONTWRITEBYTECODE=1` (C-10); `git status` clean after each run.
 
 Assumed: A-1 to A-6 (section 2.2).
+
+## 10. Revision (Opus, 2026-12-01)
+
+Each statement was compared with the unit, the module, `plans/DECISIONS.md` and the code at HEAD `2273193` (code identical to `4fbdd0f`). The line numbers of C-5 and the `tree_unflatten` padding of C-9 were re-checked (the probe was re-run from `/tmp` with `-I -B`). Corrections: D8 and OP-3 (which `{il}` log lines are stale: 516 and 534, not 430 and 448); Step 0 (HEAD); D12 and section 7 (the `tiny_dir` rule that MTC-09 relies on); D16, Step 4 and section 7 (the Bonsai signature test); A-5 and section 7 (one merge order only); section 5 (why AC 2 counts by prefix). No unit was changed.
