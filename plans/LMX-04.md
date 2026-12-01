@@ -5,7 +5,7 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 2be8e45
-status: planned
+status: done
 ---
 
 # LMX-04 — Plan: attention_bias and mlp_bias

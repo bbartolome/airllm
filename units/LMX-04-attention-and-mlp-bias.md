@@ -29,12 +29,12 @@ The MLX class builds every projection with `bias=False` and never reads `attenti
 - The fixture adds bias tensors through `extra_tensors` and the flags through `config_overrides` (J1).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_mlx_rope_theta.py::TestMlxRopeTheta::test_bias_flags_are_copied` asserts `args.attention_bias is True` and `args.mlp_bias is True` for a config that sets them, and False by default. Passes with `--noconftest`.
-- [ ] `linux-local` `T tests/test_mlx_llama_generate.py::test_modules_have_bias_when_flag_set` builds `Attention(args)` and `FeedForward(args)` with both flags and asserts `"bias" in module.wq` and `"bias" in module.w1`; without the flags, neither.
-- [ ] `linux-local` `::test_attention_bias_matches_numpy` sets random weights and biases on an `Attention` with one token and compares `wq(x)` with `x @ W.T + b` in NumPy: `<= 1e-4`.
-- [ ] `linux-local` `::test_bias_changes_output` builds two tiny checkpoints with `attention_bias` and `mlp_bias` true: one with zero bias tensors, one with bias tensors of value 0.5. It runs the first block of each (`TransformerBlock` loaded from the shard of layer 0, as lines 345 to 351 do) on the same input and asserts the outputs differ by more than `1e-2`.
-- [ ] `linux-local` `::test_tiny_model_with_bias_generates` asserts `generate(ids, max_new_tokens=3)` returns a `str` for the checkpoint with biases.
-- [ ] `linux-local` `T tests/test_mlx_llama_generate.py` and `T tests/test_mlx_rope_theta.py --noconftest` pass.
+- [x] `linux-local` `T tests/test_mlx_rope_theta.py::TestMlxRopeTheta::test_bias_flags_are_copied` asserts `args.attention_bias is True` and `args.mlp_bias is True` for a config that sets them, and False by default. Passes with `--noconftest`.
+- [x] `linux-local` `T tests/test_mlx_llama_generate.py::test_modules_have_bias_when_flag_set` builds `Attention(args)` and `FeedForward(args)` with both flags and asserts `"bias" in module.wq` and `"bias" in module.w1`; without the flags, neither.
+- [x] `linux-local` `::test_attention_bias_matches_numpy` sets random weights and biases on an `Attention` with one token and compares `wq(x)` with `x @ W.T + b` in NumPy: `<= 1e-4`.
+- [x] `linux-local` `::test_bias_changes_output` builds two tiny checkpoints with `attention_bias` and `mlp_bias` true: one with zero bias tensors, one with bias tensors of value 0.5. It runs the first block of each (`TransformerBlock` loaded from the shard of layer 0, as lines 345 to 351 do) on the same input and asserts the outputs differ by more than `1e-2`.
+- [x] `linux-local` `::test_tiny_model_with_bias_generates` asserts `generate(ids, max_new_tokens=3)` returns a `str` for the checkpoint with biases.
+- [x] `linux-local` `T tests/test_mlx_llama_generate.py` and `T tests/test_mlx_rope_theta.py --noconftest` pass.
 
 ## Files
 - `air_llm/airllm/airllm_llama_mlx.py`
