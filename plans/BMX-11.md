@@ -4,8 +4,8 @@ unit: units/BMX-11-decoder-layer-and-cache.md
 module: bonsai-mlx
 phase: phase:layers
 milestone: M3
-based_on: 960f022
-status: draft
+based_on: 0c849e8
+status: planned
 ---
 
 # BMX-11 — Plan: Decoder layer and cache
@@ -21,7 +21,7 @@ Eight findings come first. Section 8 settles the open points. None of them chang
 5. **The real-pack layers match the header before any load.** Layers 0 and 3 of the real pack have 32 keys each. Their names, shapes and dtypes equal those of the built modules. This was checked from the header only, with no tensor read (P-2). The one real load is still AC7, run by the implementer. The forward at pack sizes is not yet run (A-1).
 6. **Both negative controls fail as they should.** Swapping the activation to `silu(up) * gate` fails the MLP test with error 0.72. A decode call with `offset=0` instead of `5` fails the prefill-plus-decode test on layer 3 (P-3). So the tests are not vacuous.
 7. **The unit file has no revision note.** Its only history is two `parallel_with` edits: a2a4339 (LMX-04 to LMX-05) and cd47bf9 (BMX-24 added). Both agree with the wave table and with the symmetric entries of BMX-13, BMX-24 and LMX-05 (C-1, C-4).
-8. **HEAD moved during planning.** It went from `f65c7c4` to `960f022` (the BMX-13 plan was revised to `status: planned`). That revision touches only `source.py`, `model.py` and `test_bonsai_model_init.py` (C-14). This plan is based on `960f022`.
+8. **HEAD moved during planning and before the revision.** It went from `f65c7c4` to `960f022` (the BMX-13 plan revised to `status: planned`), then to `0c849e8` (BMX-13 implemented in 9973517 and marked done; its unit file changed only checkboxes). Those commits add `source.py`, `model.py` and `test_bonsai_model_init.py` and touch none of this unit's files; `model.py` imports neither `block` nor `cache` (C-14). This plan is based on `0c849e8`.
 
 ## 1. Decisions obeyed, and their sources
 
@@ -47,7 +47,7 @@ Eight findings come first. Section 8 settles the open points. None of them chang
 ### 2.1 Checked
 
 - **C-1 Unit.** Read in full (lines 1 to 53). Scope lines 19 to 24, Decisions 29 to 35, criteria 37 to 44, Demo 46 to 47, Files 49 to 52. No revision note. The git history of the unit file has two commits that change only `parallel_with`: a2a4339 (LMX-04 becomes LMX-05) and cd47bf9 (BMX-24 added). Neither touches `blocked_by`, `unblocks` or Files.
-- **C-2 Blockers.** `blocked_by` is `[BMX-04, BMX-08, BMX-10]`. The closure is MXP-01, BMX-23, BMX-02, BMX-03, BMX-04, BMX-01, BMX-05, BMX-07, BMX-08, BMX-09 and BMX-10. Every plan file of that closure has `status: done` (`grep "^status:" plans/*.md`). BMX-13 is a draft or planned plan and is not a blocker.
+- **C-2 Blockers.** `blocked_by` is `[BMX-04, BMX-08, BMX-10]`. The closure is MXP-01, BMX-23, BMX-02, BMX-03, BMX-04, BMX-01, BMX-05, BMX-07, BMX-08, BMX-09 and BMX-10. Every plan file of that closure has `status: done` (`grep "^status:" plans/*.md`). BMX-13 is not a blocker; its plan is now also `status: done`. No other plan in `plans/` is `draft` or `planned`.
 - **C-3 Tree.** `block.py`, `cache.py` and `test_bonsai_block.py` do not exist. These exist: `attention.py` (BMX-08), `gdn.py` (BMX-10), `config.py`, `hadamard.py` (`make_linear` at lines 44 to 47), `loader.py` (`BonsaiWeights.open` at lines 34 to 41, `load` at lines 46 to 54), `keymap.py`, `rope.py`, `tests/bonsai_fixtures.py`, `tests/conftest.py` (`tiny_pack_dir`, session scope, seed 0). The `__init__.py` `_EXPORTS` maps `BonsaiMLP` and `BonsaiDecoderLayer` to `block`, and `BonsaiCache` and `make_cache` to `cache` (lines 35 to 39, comment "block.py and cache.py (BMX-11)").
 - **C-4 Waves and files.** `units/README.md` line 151 puts BMX-11, BMX-13, BMX-24 and LMX-05 in wave 4. Each of them lists BMX-11 in its `parallel_with` at line 9. The "Files that more than one unit changes" table has no row for `block.py`, `cache.py` or `test_bonsai_block.py`. A grep of `units/`, `modules/` and `plans/` finds no other unit that changes these three files. BMX-18 line 39 lists `tests/test_bonsai_block.py` in its closure only.
 - **C-5 Reference.** `/Users/bbartolome/workspace/mlx-vlm/mlx_vlm/models/qwen3_5/language.py`: lines 1097 to 1105 (`Qwen3_5MLP`: `down_proj(swiglu(gate_proj(x), up_proj(x)))`); lines 1254 to 1292 (`Qwen3_5DecoderLayer`: `is_linear = (layer_idx + 1) % full_attention_interval != 0`, the two norms, `h = x + r`, `h + mlp(post_attention_layernorm(h))`); lines 2046 and 2047 (`make_cache`). `activations.py` lines 6 to 8: the `mx.compile` decorator on line 6, `swiglu(gate, x) = silu(gate) * x` on line 8. The unit cites lines 7 to 9; the difference is cosmetic.
@@ -58,8 +58,8 @@ Eight findings come first. Section 8 settles the open points. None of them chang
 - **C-10 MLX parameter filter.** `mlx/nn/layers/base.py` line 237: a value is a parameter only if it is a `dict`, `list` or `mx.array` and its key does not start with `_` (consistent with BMX-08 D16).
 - **C-11 Docs.** `docs/apple-silicon-limitations.md` B2 (line 160: "Use full attention or GDN by layer index", `language.py` line 1257), N3 (line 176: GDN window of 3 rows and float32 state; full-attention layers keep keys and values), B19 (line 175), B8 (line 233: norms as stored, no `+1`).
 - **C-12 Downstream text read.** BMX-14 lines 22 to 27 (steps 1 to 6: `make_cache(self.config)`, `layer(h, cache.layers[i], cache.offset)`, `h, cache.layers[i] = ...`, the offset increment) and lines 44 to 49 (criteria). BMX-19 lines 25, 37 and 43 (cache comparison by layer). BMX-24 line 9 (`parallel_with`) and its one criterion (identity of each export with its submodule object). BMX-18 line 39 (closure). BMX-15 and BMX-20 use only model-level calls.
-- **C-13 Plans read.** `plans/BMX-10.md` (structure example), `plans/BMX-13.md` (draft, then revised; no BMX-11 file), `plans/BMX-08.md` (D16: `_inv_freq` is not a parameter; C-14 and OP-5: the layer contract and float16 input), `plans/DECISIONS.md` (no entry names BMX-11; OP1, OP3, OP5 and OP10 bind it only indirectly), `plans/QUEUE.md` (BMX-11 is the M3 gate).
-- **C-14 Repository.** `git status --short` is empty before the probes and after them. HEAD is `960f022`. The commit that moved HEAD during planning changed only `plans/BMX-13.md`.
+- **C-13 Plans read.** `plans/BMX-10.md` (structure example), `plans/BMX-13.md` (done; no BMX-11 file), `plans/BMX-08.md` (D16: `_inv_freq` is not a parameter; C-14 and OP-5: the layer contract and float16 input), `plans/DECISIONS.md` (no entry names BMX-11; OP1, OP3, OP5 and OP10 bind it only indirectly), `plans/QUEUE.md` (BMX-11 is the M3 gate).
+- **C-14 Repository.** `git status --short` is empty before the probes and after them. HEAD was `960f022` during planning and is `0c849e8` (plus the commit of this draft) at revision. The commits in between changed `plans/BMX-13.md`, `units/BMX-13-model-class-constructor.md` (checkboxes), `plans/DECISIONS.md` (BMX-13 review line), and added `source.py`, `model.py` and `test_bonsai_model_init.py`. None is a file of this unit.
 - **C-15 Real pack.** `.models/Ternary-Bonsai-2.5-27B-mlx-2bit` exists in this container, so the `linux-local (pack)` test runs here and does not skip. `config.json` gives `hidden_size` 5120, `intermediate_size` 17408 and `num_hidden_layers` 64. Only the header was read (P-2); no tensor data was read.
 
 ### 2.2 Probes (run by the planner)
@@ -69,6 +69,8 @@ The probes ran in a scratch copy of `air_llm/` under `/tmp/bmx11-probe`, outside
 - **P-1 Tiny pack, the code of section 4 and the six tiny-pack tests.** `6 passed in 2.34s`. Covered: dispatch by `hasattr` (D2); strict loads of all eight layers, with `gate_proj.weight` `uint32` and `A_log` `float32` (D3); a float16 input of shape `(1, 5, 512)` gives a finite float32 output of shape `(1, 5, 512)` and states of shape `(1, 3, 1792)`, `(1, 6, 256, 64)` for layer 0 and `(1, 2, 5, 128)` for layer 3 (D10, AC3); position 5 of a 6-token prefill equals a 5-token prefill plus one decode call with `offset=5`, within `1e-3` relative, for layers 0 and 3, on the outputs and on each state component (AC4); the MLP equals the NumPy formula with the `down_proj` module applied, within `1e-4` relative (AC5); `make_cache` gives 8 `None` entries and `offset == 0` (AC6).
 - **P-2 Real pack, header only.** `BonsaiWeights.open` (header only) and `safe_open(...).get_slice(key)` gave the shapes and dtypes. `BonsaiDecoderLayer(cfg, i)` was built with zero-filled parameters, and no tensor data was read. For `i = 0` (GDN) and `i = 3` (attention): 32 keys each; the local names equal the module parameter names; shapes and dtypes equal for all 32. Examples: `mlp.gate_proj.weight` `(17408, 320)` `uint32`; `mlp.gate_proj.scales` `(17408, 40)` `float16`; `input_layernorm.weight` `(5120,)` `float32`; `linear_attn.A_log` `(48,)` `float32`; `self_attn.q_norm.weight` `(256,)` `float32`.
 - **P-3 Negative controls.** (a) `block.py` computes `silu(up_proj(x)) * gate_proj(x)`: `test_mlp_matches_numpy` fails with relative error 0.72. (b) The decode call of `test_prefill_equals_prefill_plus_decode` uses `offset=0` instead of `5`: the test fails on layer 3 (attention).
+
+- **P-4 Revision re-run (at `0c849e8`).** The three code blocks of section 4 were extracted verbatim into a scratch copy of `air_llm/` under `/tmp` (deleted afterwards). With `BONSAI_PACK_DIR=/nonexistent`, `T tests/test_bonsai_block.py tests/test_bonsai_package_init.py -rs` gave `10 passed, 2 skipped` (the two skips are the AC7 cases; the package-init tests pass with `block.py` and `cache.py` present). The header check of P-2 was repeated against the extracted `block.py`: layers 0 and 3 of the real pack have 32 keys each, equal to the module parameter names, with equal shapes.
 
 No real component was loaded and no tensor of the real pack was read.
 
@@ -95,7 +97,7 @@ No other unit changes `block.py`, `cache.py` or `test_bonsai_block.py` (C-4). Th
 - **`air_llm/airllm/bonsai_mlx/__init__.py`.** Owner BMX-23 (done). This unit adds nothing. The four names resolve to `block` and `cache` before and after the files exist, and BMX-24 checks them by identity once they exist. Both orders pass.
 - **`air_llm/tests/test_bonsai_package_init.py`.** BMX-24 (wave 4, parallel) appends one test. If BMX-11 merges first, the `block` and `cache` names are checked against the modules, and that passes because D1 makes them module-level objects. If BMX-24 merges first, those names are skipped until the files exist. Both orders pass.
 - **`air_llm/tests/conftest.py`.** BMX-14 may change the seed of `tiny_pack_dir` (its criterion 6). No assertion of this unit depends on the seed: the checks are shapes, finiteness, strict loads and relative errors between two paths of the same layer. Both orders pass.
-- **`air_llm/airllm/bonsai_mlx/model.py`.** BMX-13 (draft, then planned), BMX-14 and BMX-15 change it. BMX-11 does not. BMX-14 is blocked by BMX-11, so the order is fixed.
+- **`air_llm/airllm/bonsai_mlx/model.py`.** BMX-13 (done, merged at 9973517), BMX-14 and BMX-15 change it. BMX-11 does not. BMX-14 is blocked by BMX-11, so the order is fixed.
 - **`air_llm/airllm/bonsai_mlx/hadamard.py`.** BMX-05 and BMX-06 are done. This unit imports only `make_linear`; the embedding class that BMX-06 appended is not used here.
 
 ## 4. Procedure
@@ -330,7 +332,7 @@ Eight pytest items in total: six functions with one item each, and AC7 with two 
 - **BMX-19 (parity on the tiny pack).** It compares, after a prefill, the GDN window and state with `cache[i][0]` and `cache[i][1]`, and the attention keys and values with the reference `KVCache.state`, which is `(keys, values)` (mlx-vlm `cache.py` lines 270 and 271). The tuple order of D9 matches. The layout of the GDN window is that of BMX-10 D12.
 - **BMX-18 (demo gate).** Its closure lists `tests/test_bonsai_block.py` (line 39). The file name matches section 3.
 - **BMX-24 (parallel, wave 4).** Its test compares each export with the object of its submodule. `BonsaiMLP` and `BonsaiDecoderLayer` are module-level in `block.py`, and `BonsaiCache` and `make_cache` in `cache.py` (D1), so the identity holds after this unit merges. Before it merges, those names are skipped. Both orders pass (section 3.1).
-- **BMX-13 (parallel, wave 4).** The constructor does not import `block.py` or `cache.py`, and this unit does not import `source.py`, `model.py` or `test_bonsai_model_init.py`. No overlap; both orders pass.
+- **BMX-13 (parallel, wave 4; done).** The merged constructor (`model.py` at 9973517) does not import `block.py` or `cache.py`, and this unit does not import `source.py`, `model.py` or `test_bonsai_model_init.py`. No overlap.
 - **LMX-05 (parallel, wave 4).** It changes the Llama class and its tests only. No overlap.
 - **BMX-08 and BMX-10 (done).** This unit uses their merged signatures as they are (C-7). The probe P-1 ran them with the code of section 4, so the contract holds on the merged code.
 - **BMX-04, BMX-05, BMX-01 (done).** `BonsaiWeights.load` and `open`, `make_linear`, and the config fields and `is_linear_layer` are used as merged (C-3, C-8).
@@ -338,7 +340,11 @@ Eight pytest items in total: six functions with one item each, and AC7 with two 
 
 ## 7. Review parts
 
-One part: three new files, one code unit. The reviewer checks that only the three files of section 3 changed; that `__call__` of `BonsaiDecoderLayer` returns the state of the sub-layer and never a changed `offset`; that exactly one of `linear_attn` and `self_attn` exists on each layer (AC1); that `cache.py` imports no `mlx`; that AC7 shows `passed` and not `skipped`; that the two controls of step 6 fail; and that no file under `bonsai_mlx/` other than the two new files changed.
+One part, because the plan is small (three new files, one code unit).
+
+- **Part 1 — layer, cache and their tests.** Steps 0, 1, 2, 3, 4, 5, 6, 7 and 8. Tests: `test_dispatch` (AC1), `test_every_tiny_layer_loads_strict` (AC2), `test_layer_forward_and_state` (AC3), `test_prefill_equals_prefill_plus_decode` (AC4), `test_mlp_matches_numpy` (AC5), `test_make_cache` (AC6) and `test_real_pack_layer_loads_strict[0]`, `[3]` (AC7).
+
+Every step of section 4 and every test of section 5 is in this one part. The reviewer checks that only the three files of section 3 changed; that `__call__` of `BonsaiDecoderLayer` returns the state of the sub-layer and never a changed `offset`; that exactly one of `linear_attn` and `self_attn` exists on each layer (AC1); that `cache.py` imports no `mlx`; that AC7 shows `passed` and not `skipped`; that the two controls of step 6 fail; and that no file under `bonsai_mlx/` other than the two new files changed.
 
 ## 8. Open points
 
@@ -353,9 +359,10 @@ All are decided by the planner with the simplest option. None needs a person.
 - **OP-7. `cache.py` imports `BonsaiConfig` for the annotation.** `config.py` imports no `mlx` (BMX-01), so the import is safe. A `TYPE_CHECKING` guard would also do; the simpler form is kept.
 - **OP-8. No extra checks in the layer.** The layer does not reject a state of the other layer type, and it does not check the batch size. Reason: the unit lists none of these, the sub-layers check their own state (C-7), and batch 1 is enforced one level up (OP10, BMX-14).
 - **OP-9. A risk at pack sizes.** If AC7 fails for a reason in attention or GDN at pack sizes, the unit is blocked and the failing sub-layer is reported. The planner does not change BMX-08 or BMX-10 here (A-1).
+- **OP-10. AC4 also compares the states.** Besides the output at position 5, the test compares each state component of the two paths (`<= 1e-3` relative). This is stricter than the criterion's text and localizes a failure to the state. It does not weaken the criterion, and the probes P-1 and P-4 pass it.
 
 ## 9. Summary of checked and assumed
 
-Checked by reading, grep or probe: the unit and its two parameter-only history changes (C-1); the blockers and their closure (C-2); the tree (C-3); the waves and the symmetry of `parallel_with` (C-4); the reference lines for the MLP, the dispatch, the residual form and the cache (C-5); the Llama block (C-6); the merged attention and GDN signatures (C-7); the config fields (C-8); the fixtures (C-9); the MLX parameter filter (C-10); the docs rows (C-11); the downstream text (C-12); the other plans (C-13); the repository state (C-14); and the real pack's header (C-15). The probes P-1 (the code of section 4 against the six tiny-pack tests), P-2 (the real pack's header against the built layers 0 and 3) and P-3 (two negative controls) were run in a scratch copy.
+Checked by reading, grep or probe: the unit and its two parameter-only history changes (C-1); the blockers and their closure (C-2); the tree (C-3); the waves and the symmetry of `parallel_with` (C-4); the reference lines for the MLP, the dispatch, the residual form and the cache (C-5); the Llama block (C-6); the merged attention and GDN signatures (C-7); the config fields (C-8); the fixtures (C-9); the MLX parameter filter (C-10); the docs rows (C-11); the downstream text (C-12); the other plans (C-13); the repository state (C-14); and the real pack's header (C-15). The probes P-1 (the code of section 4 against the six tiny-pack tests), P-2 (the real pack's header against the built layers 0 and 3), P-3 (two negative controls) and the revision re-run P-4 were run in scratch copies.
 
 Assumed or not run: the real-pack forward at pack sizes (A-1); its time (A-2); its memory (A-3). AC7 decides all three at implementation time.
