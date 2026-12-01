@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:layers
 milestone: M3
 based_on: c70f8d6
-status: planned
+status: done
 ---
 
 # BMX-07 — Plan: Partial RoPE

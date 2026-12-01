@@ -38,12 +38,12 @@ The full-attention layers rotate only the first 64 of the 256 dimensions of each
 - `inv_freq` is passed in, so a layer computes it once.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_rope.py::test_inv_freq` asserts shape `(32,)` for `rotary_dim=64`, first value 1.0, last value `1e7 ** (-62 / 64)` within `1e-6` relative.
-- [ ] `linux-local` `T tests/test_bonsai_rope.py::test_matches_numpy` compares with a NumPy version of the five steps for `x` of shape `(1, 4, 6, 128)`, `rotary_dim=32`, `theta=1e7`, `offset=3`; max error `<= 1e-5`.
-- [ ] `linux-local` `T tests/test_bonsai_rope.py::test_pass_through_dims_unchanged` asserts `out[..., 32:]` equals `x[..., 32:]` exactly.
-- [ ] `linux-local` `T tests/test_bonsai_rope.py::test_offset_equals_slice` asserts that rotating positions `0..5` and taking the last row equals rotating one row with `offset=5`.
-- [ ] `linux-local` `T tests/test_bonsai_rope.py::test_relative_property` asserts that the dot product of the rotated parts of `rope(q, m)` and `rope(k, n)` is the same for `(m, n) = (2, 5)` and `(10, 13)` within `1e-4`.
-- [ ] `linux-local` `T tests/test_bonsai_rope.py::test_dtype_kept` asserts a float16 input gives a float16 output.
+- [x] `linux-local` `T tests/test_bonsai_rope.py::test_inv_freq` asserts shape `(32,)` for `rotary_dim=64`, first value 1.0, last value `1e7 ** (-62 / 64)` within `1e-6` relative.
+- [x] `linux-local` `T tests/test_bonsai_rope.py::test_matches_numpy` compares with a NumPy version of the five steps for `x` of shape `(1, 4, 6, 128)`, `rotary_dim=32`, `theta=1e7`, `offset=3`; max error `<= 1e-5`.
+- [x] `linux-local` `T tests/test_bonsai_rope.py::test_pass_through_dims_unchanged` asserts `out[..., 32:]` equals `x[..., 32:]` exactly.
+- [x] `linux-local` `T tests/test_bonsai_rope.py::test_offset_equals_slice` asserts that rotating positions `0..5` and taking the last row equals rotating one row with `offset=5`.
+- [x] `linux-local` `T tests/test_bonsai_rope.py::test_relative_property` asserts that the dot product of the rotated parts of `rope(q, m)` and `rope(k, n)` is the same for `(m, n) = (2, 5)` and `(10, 13)` within `1e-4`.
+- [x] `linux-local` `T tests/test_bonsai_rope.py::test_dtype_kept` asserts a float16 input gives a float16 output.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/rope.py` (new)
