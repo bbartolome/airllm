@@ -3,6 +3,8 @@ import argparse
 import json
 import time
 import gc
+import inspect
+import math
 import warnings
 from tqdm import tqdm
 from dataclasses import dataclass
@@ -32,6 +34,7 @@ class ModelArgs:
     vocab_size: int
     rope_theta: float
     rope_traditional: bool = True
+    rope_scaling: Optional[dict] = None
 
 def sanitize_config(config, weights=None):
     config.pop("model_type", None)
@@ -50,6 +53,50 @@ def sanitize_config(config, weights=None):
     for k in unused:
         config.pop(k, None)
     return config
+
+def llama3_rope_inv_freqs(head_dim, base, rope_scaling):
+    """Inverse frequencies (radians per position) of rope_type llama3, one per rotated pair (L12).
+
+    The same rule as transformers' _compute_llama3_parameters; the tests compare the two.
+    """
+    factor = rope_scaling["factor"]
+    low_freq_factor = rope_scaling["low_freq_factor"]
+    high_freq_factor = rope_scaling["high_freq_factor"]
+    orig = rope_scaling["original_max_position_embeddings"]
+    low_wavelen = orig / low_freq_factor
+    high_wavelen = orig / high_freq_factor
+    out = []
+    for i in range(head_dim // 2):
+        inv = 1.0 / base ** (2 * i / head_dim)
+        wavelen = 2 * math.pi / inv
+        if wavelen > low_wavelen:
+            out.append(inv / factor)
+        elif wavelen < high_wavelen:
+            out.append(inv)
+        else:
+            smooth = (orig / wavelen - low_freq_factor) / (high_freq_factor - low_freq_factor)
+            out.append((1 - smooth) * inv / factor + smooth * inv)
+    return out
+
+
+def _rope_scaling_from_config(config):
+    """The llama3 scaling dict of the config, or None for plain RoPE (L12)."""
+    scaling = getattr(config, "rope_scaling", None)
+    if not isinstance(scaling, dict):
+        scaling = getattr(config, "rope_parameters", None)
+    if not isinstance(scaling, dict):
+        return None
+    rope_type = scaling.get("rope_type", scaling.get("type", "default"))
+    if rope_type in (None, "default"):
+        return None
+    if rope_type != "llama3":
+        warnings.warn(f"rope_type {rope_type!r} is not supported; plain RoPE is used",
+                      UserWarning, stacklevel=3)
+        return None
+    scaling = dict(scaling)
+    if "original_max_position_embeddings" not in scaling:
+        scaling["original_max_position_embeddings"] = getattr(config, "max_position_embeddings", None)
+    return scaling
 
 def get_model_args_from_config(config):
     params = {}
@@ -79,6 +126,7 @@ def get_model_args_from_config(config):
         )
         rope_theta = 10000
     params["rope_theta"] = rope_theta
+    params["rope_scaling"] = _rope_scaling_from_config(config)
 
     sconfig = sanitize_config(params)
 
@@ -116,9 +164,19 @@ class Attention(nn.Module):
         self.wk = nn.Linear(args.dim, args.n_kv_heads * args.head_dim, bias=False)
         self.wv = nn.Linear(args.dim, args.n_kv_heads * args.head_dim, bias=False)
         self.wo = nn.Linear(args.n_heads * args.head_dim, args.dim, bias=False)
-        self.rope = nn.RoPE(
-            args.head_dim, traditional=args.rope_traditional, base=args.rope_theta
-        )
+        scaling = args.rope_scaling
+        if scaling is not None and scaling.get("rope_type") == "llama3":
+            # nn.RoPE takes wavelengths in freqs, so pass 1 / inv_freq (V18); base is ignored then (P-3)
+            if "freqs" not in inspect.signature(nn.RoPE.__init__).parameters:
+                raise RuntimeError("llama3 rope_scaling needs an mlx whose nn.RoPE accepts freqs "
+                                   "(checked with mlx 0.32.5)")
+            inv = llama3_rope_inv_freqs(args.head_dim, args.rope_theta, scaling)
+            self.rope = nn.RoPE(args.head_dim, traditional=args.rope_traditional,
+                                base=args.rope_theta, freqs=mx.array([1.0 / f for f in inv]))
+        else:
+            self.rope = nn.RoPE(
+                args.head_dim, traditional=args.rope_traditional, base=args.rope_theta
+            )
 
     def __call__(
         self,

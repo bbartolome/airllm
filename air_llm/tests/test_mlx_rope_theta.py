@@ -68,6 +68,10 @@ def _base_config(**overrides):
     return SimpleNamespace(**cfg)
 
 
+LLAMA3_SCALING = {"rope_type": "llama3", "factor": 8.0, "low_freq_factor": 1.0,
+                  "high_freq_factor": 4.0, "original_max_position_embeddings": 8192}
+
+
 class TestMlxRopeTheta(unittest.TestCase):
     def test_llama3_theta_is_respected(self):
         """Llama 3.x rope_theta=500000 must survive (issue #368)."""
@@ -120,6 +124,62 @@ class TestMlxRopeTheta(unittest.TestCase):
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             get_model_args_from_config(_base_config(rope_theta=500000))
+        self.assertEqual([w for w in caught if issubclass(w.category, UserWarning)], [])
+
+    def test_llama3_inv_freqs_match_transformers(self):
+        """AC 1 (L12): the frequency rule equals transformers' llama3 rule."""
+        from ..airllm.airllm_llama_mlx import llama3_rope_inv_freqs
+
+        try:
+            from transformers import LlamaConfig
+            from transformers.modeling_rope_utils import _compute_llama3_parameters
+        except ImportError as exc:
+            self.skipTest(f"transformers has no _compute_llama3_parameters: {exc}")
+        cfg = LlamaConfig(
+            hidden_size=4096, num_attention_heads=32, max_position_embeddings=131072,
+            rope_parameters={**LLAMA3_SCALING, "rope_theta": 500000.0},
+        )
+        ref, _ = _compute_llama3_parameters(cfg)
+        ref = ref.double().tolist()
+        ours = llama3_rope_inv_freqs(128, 500000.0, LLAMA3_SCALING)
+        self.assertEqual(len(ours), 64)
+        self.assertEqual(len(ref), 64)
+        rel = max(abs(a - b) / abs(b) for a, b in zip(ours, ref))
+        self.assertLessEqual(rel, 1e-6)
+
+    def test_llama3_freqs_fixed_points(self):
+        """AC 1 fallback: first frequency unchanged, last divided by factor."""
+        from ..airllm.airllm_llama_mlx import llama3_rope_inv_freqs
+
+        ours = llama3_rope_inv_freqs(128, 500000.0, LLAMA3_SCALING)
+        self.assertAlmostEqual(ours[0], 1.0, places=12)
+        unscaled = 1.0 / 500000.0 ** (126 / 128)
+        self.assertAlmostEqual(ours[-1] / (unscaled / 8.0), 1.0, places=9)
+
+    def test_rope_scaling_is_copied(self):
+        """AC 2: a config with rope_scaling keeps it; one without gives None."""
+        args = get_model_args_from_config(
+            _base_config(rope_theta=500000, rope_scaling=dict(LLAMA3_SCALING))
+        )
+        self.assertEqual(args.rope_scaling["rope_type"], "llama3")
+        args = get_model_args_from_config(_base_config(rope_theta=500000))
+        self.assertIsNone(args.rope_scaling)
+
+    def test_rope_parameters_llama3_is_copied(self):
+        """Extra: transformers 5 keeps the dict in rope_parameters (D14)."""
+        args = get_model_args_from_config(
+            _base_config(rope_theta=500000, rope_parameters=dict(LLAMA3_SCALING))
+        )
+        self.assertEqual(args.rope_scaling["rope_type"], "llama3")
+
+    def test_default_rope_type_is_none(self):
+        """Extra: rope_type default gives None and no warning (D14)."""
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            args = get_model_args_from_config(_base_config(
+                rope_theta=500000, rope_scaling={"rope_type": "default", "rope_theta": 500000.0}
+            ))
+        self.assertIsNone(args.rope_scaling)
         self.assertEqual([w for w in caught if issubclass(w.category, UserWarning)], [])
 
 
