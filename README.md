@@ -143,6 +143,8 @@ print(output)
  
  
 Note: During inference, the original model will first be decomposed and saved layer-wise. Please ensure there is sufficient disk space in the huggingface cache directory.
+
+On a Mac this example does not run; use the example in [MacOS](#macos) instead.
  
 
 ## Model Compression - 3x Inference Speed Up!
@@ -182,14 +184,37 @@ When initialize the model, we support the following configurations:
 
 ## MacOS
 
-Just install airllm and run the code the same as on linux. See more in [Quick Start](#quickstart).
+On a Mac, `AutoModel` uses the MLX backend by default, not the PyTorch code that runs on Linux. Install airllm and run the example below.
 
-* make sure you installed [mlx](https://github.com/ml-explore/mlx?tab=readme-ov-file#installation) and torch
-* you probably need to install python native see more [here](https://stackoverflow.com/a/65432861/21230266)
-* only [Apple silicon](https://support.apple.com/en-us/HT211814) is supported
-* only Llama-style models (`LlamaForCausalLM`, `MistralForCausalLM`) run on macOS for now; other architectures raise an error after `config.json` is fetched and before the weights are downloaded
+* [Apple silicon](https://support.apple.com/en-us/HT211814) with macOS 14.0 or later.
+* A native arm64 Python. Check it with `python3 -c "import platform; print(platform.machine())"`; it must print `arm64`. An Intel Mac, or a Python that runs under Rosetta, prints `x86_64`, and then `import airllm` stops with an error.
+* `pip install airllm` installs `mlx` on Apple silicon, as well as `torch` and the other dependencies. The `requirements.txt` in the repository root is for the training code in `training/` and `rlhf/`, not the Mac path: do not install it on a Mac, because it pins versions that conflict with `setup.py` or have no macOS arm64 wheel.
+
+The example uses a gated repo: accept its licence on Hugging Face and pass your token as `hf_token` to `from_pretrained`, as in [Configurations](#configurations).
+
+```python
+from airllm import AutoModel
+
+model = AutoModel.from_pretrained("meta-llama/Llama-3.1-8B-Instruct")
+
+input_ids = model.tokenizer("What is the capital of the United States?",
+                            return_tensors="np")["input_ids"]
+
+output = model.generate(input_ids, max_new_tokens=20)
+
+print(output)
+```
+
+`generate` takes the token ids as its first argument and returns the decoded text as a `str`.
 
 Example [python notebook](https://github.com/lyogavin/airllm/blob/main/air_llm/examples/run_on_macos.ipynb)
+
+Limits of the MLX backend:
+
+* The MLX backend, which is the default on a Mac, runs only `LlamaForCausalLM` and `MistralForCausalLM`. Other architectures raise a `ValueError` after `config.json` is fetched and before any weights are downloaded.
+* For Llama and Mistral checkpoints, decoding is greedy only; the `temperature` argument is accepted and not used.
+* No compression: the `compression` argument is not supported on the MLX backend.
+* Mistral checkpoints whose `config.json` sets a `head_dim` that differs from `hidden_size / num_attention_heads` (for example Mistral-Nemo) are not supported.
 
 
 ## Chat Models and Streaming Output
