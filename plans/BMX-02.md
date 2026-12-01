@@ -5,8 +5,8 @@ unit: units/BMX-02-tiny-pack-fixture.md
 module: bonsai-mlx
 phase: phase:foundations
 milestone: M2
-based_on: cd47bf9
-status: draft
+based_on: 3b89e84
+status: planned
 ---
 
 # BMX-02 — Plan: tiny pack fixture
@@ -29,14 +29,14 @@ Two findings come first. Neither changes the unit text.
 | # | Decision | Source | Status |
 |---|---|---|---|
 | D1 | The module exports exactly the I3 names: `EOS_IDS`, `TINY_TEXT_CONFIG`, `TINY_BLOCK`, `build_tiny_pack`, `swap_lm_head_rows`, `dequantize_np`, `real_pack_dir`. | `modules/bonsai-mlx.md` I3 (lines 145 to 172); unit Scope | Unit text |
-| D2 | `bonsai_fixtures.py` imports only the standard library, `numpy`, `safetensors` and `tokenizers`. It never imports `mlx` or `airllm`. | Unit Scope (first line); `modules/bonsai-mlx.md` "Package layout" paragraph (line 73) | Unit text |
+| D2 | `bonsai_fixtures.py` imports only the standard library, `numpy`, `safetensors.numpy` (`save_file`) and `tokenizers`, plus `from safetensors import safe_open` for the metadata in `swap_lm_head_rows`; importing `safetensors.numpy` already imports the `safetensors` package, so this adds no dependency. It never imports `mlx` or `airllm`. | Unit Scope (first line); `modules/bonsai-mlx.md` "Package layout" paragraph (line 73) | Unit text |
 | D3 | Keys: the I1 layout for the tiny sizes, 8 layers by default. 265 language keys (6 GDN layers × 32, 2 attention layers × 32, embed 4, norm 1, lm_head 4) plus 2 vision decoys, 267 in total. | `modules/bonsai-mlx.md` I1 (lines 83 to 96); unit criterion 1 | CHECKED: the arithmetic; the pack has 2057 language keys for 64 layers (`units/README.md` V15) |
 | D4 | Tiny sizes: `TINY_TEXT_CONFIG` of I3, block 512, `Dk` 64 and `Dv` 256 (so a swapped state orientation fails), vocabulary 248320 (the real one, so the EOS ids are real). | Unit Decisions, bullets 1 and 2; I3 | Unit text; CHECKED (V10: the reference runs these sizes) |
 | D5 | Real vocabulary size. | Unit Decisions, bullet 3 | CHECKED: the pack's `config.json` has `"vocab_size": 248320` (planning-host grep) |
 | D6 | The tiny `config.json` has the fields of the unit Scope and no others. Pack-only keys are left out: top-level `requires_runtime`, `hadamard_config`, `vision_config`, the three token ids, and the `text_config` keys beyond I3 (`attn_output_gate`, `mtp_*`, `dtype`, and so on). | Simplest option. Nothing reads them: `units/BMX-01-config-reader.md` line 32 ("read by nobody"); the reference is built from its own namespace in BMX-19 (`units/BMX-19-parity-mlx-vlm-tiny.md` line 22); `attn_output_gate` is not read in `mlx_vlm/models/qwen3_5/*.py` (grep, empty) | Planner choice |
 | D7 | `text_config.layer_types` is `"full_attention"` at index `i` when `(i + 1) % 4 == 0`, else `"linear_attention"`. This gives indices 3 and 7 for 8 layers. | Same pattern and strings in the pack's `text_config.layer_types` (CHECKED, planning-host read: `full_attention` at 3, 7, 11, ...); `units/BMX-01-config-reader.md` line 25 | CHECKED |
 | D8 | `TINY_TEXT_CONFIG` is never mutated. The builder uses `copy.deepcopy(TINY_TEXT_CONFIG)` and then sets `num_hidden_layers` and `layer_types`. | Planner choice (the nested `rope_parameters` dict must not be shared) | Planner choice |
-| D9 | `generation_config.json` has exactly the 8 fields of the unit: `bos_token_id` 248044, `do_sample` true, `eos_token_id` [248046, 248044], `pad_token_id` 248044, `temperature` 1.0, `top_k` 20, `top_p` 0.95. | Unit Scope; the pack's file | CHECKED: the pack's `generation_config.json` (Read) has the same values |
+| D9 | `generation_config.json` has exactly the 7 fields of the unit: `bos_token_id` 248044, `do_sample` true, `eos_token_id` [248046, 248044], `pad_token_id` 248044, `temperature` 1.0, `top_k` 20, `top_p` 0.95. | Unit Scope; the pack's file | CHECKED: the pack's `generation_config.json` (Read) has the same values |
 | D10 | `tokenizer.json` is a `WordLevel` model with the unit's vocabulary, `unk_token` `<unk>`, and a `Whitespace` pre-tokenizer. `tokenizer_config.json` sets `tokenizer_class` to `PreTrainedTokenizerFast`, not the pack's `Qwen2Tokenizer`. A Qwen2 tokenizer needs BPE merges that the tiny vocabulary does not have. | Unit Scope; V11 and V12 | CHECKED (V12, V19); the class choice is a planner choice |
 | D11 | Tensor init uses `np.random.default_rng(seed)`, one draw per key, in `sorted()` order of the full key names. The draw per kind is the one of the unit (section 4, step 2). The vision decoys are not specified by the unit: they are F16 `(rng.standard_normal(size) * 0.02)`, drawn last, because `language_model.` sorts before `vision_tower.`. | Unit Scope, "Tensor init" bullets. The decoy rule is a planner choice | Unit text; planner choice for the decoys |
 | D12 | The session fixture passes `seed=0` explicitly. This is the default, so the value is the same, but BMX-14 can change the seed by editing one token of that line. | Planner choice. `units/README.md` row for `conftest.py`; `units/BMX-14-streaming-forward.md` criterion 6 | Planner choice |
@@ -60,7 +60,7 @@ Planning-time state: `git status --short` was empty when the planning started. `
 
 - **C-1** `plans/MXP-01.md` has `status: done`. So the only blocker of BMX-02 (`blocked_by: ["MLX platform conftest and MLX test guards (MXP-01)"]`) is satisfied. `plans/BMX-02.md` did not exist before this draft.
 - **C-2** `air_llm/tests/conftest.py` is the MXP-01 version: imports `re`, `sys`, `Path`, and the `mlx` try block; defines `HAS_MLX`, `_TOP_LEVEL_AIRLLM`, `_MOCK_FILE`, `modules_to_ignore`, `collect_ignore`. The last line is `collect_ignore = modules_to_ignore(...)` followed by `\n` (checked with `od`), so an append lands on a new line. It has no `import pytest` and no `tiny_pack_dir`. `air_llm/tests/test_conftest_guards.py` exists (MXP-01).
-- **C-3** `air_llm/airllm/bonsai_mlx/` does not exist yet (BMX-23 has not merged). The plan does not need it.
+- **C-3** (revised) BMX-23 is now done (`aeb86f9`, `3b89e84`): `air_llm/airllm/bonsai_mlx/__init__.py` and `air_llm/tests/test_bonsai_package_init.py` exist. Neither is changed or needed by this plan; the step 8 baseline includes the BMX-23 tests.
 - **C-4** The `parallel_with` of BMX-02 is `[BMX-23, LMX-01, LMX-02, LMX-08, MTC-03, MXP-06, MXP-07]` (with the quoted names). Each of these lists BMX-02 back. This matches wave 1 of `units/README.md`.
 - **C-5** `units/BMX-02-tiny-pack-fixture.md` has three commits: `e725026` (created), `26ba761` (the MTC units were added; the planner did not read its diff to this unit), and `a2a4339` (the Navigator decisions; it changed the `parallel_with` line only). The unit has no revision note. `blocked_by` is unchanged.
 - **C-6** The pack's `config.json` (Read by the planner, parsed with `python3 -I`): `schema_version` 2, `model_type` `prism_hadamard_qwen35`, `base_model_type` `qwen3_5`, `tensor_namespace` `mlx-vlm-qwen3_5`, `gdn_activation_layout` `grouped`, `quantization` `{bits: 2, group_size: 128, mode: affine}`, `components` `{text: true, vision: true, mtp: false}`, `tie_word_embeddings` false, `text_config.model_type` `qwen3_5_text`, `text_config.vocab_size` 248320, `text_config.rope_parameters` `{mrope_interleaved, mrope_section [11, 11, 10], partial_rotary_factor 0.25, rope_theta 10000000, rope_type default}`, `text_config.layer_types` with `full_attention` at 3, 7, 11 and so on. `modules[0]` is `{path: lm_head, block: 1024, embedding: false, dtype: float16}`. Top-level keys include `requires_runtime`, `hadamard_config`, `vision_config` and the token ids.
@@ -124,37 +124,45 @@ def _packed(spec, path, n_in, n_out):       # P = language_model.<path>
     spec[base + "biases"] = ((n_out, n_in // 128), "float16", "scale")
     spec[base + "signs"] = ((n_in,), "float32", "signs")
 
+def _dense(spec, key, shape, kind):          # every dense tensor is float32
+    spec[_LM + key] = (shape, "float32", kind)
+
 def _spec(num_hidden_layers, with_vision_decoys=True):
     spec = {}
-    _packed(spec, "model.embed_tokens", H, V)           # embed: hidden -> vocab rows
+    _packed(spec, "model.embed_tokens", H, V)           # embed: weight (V, H // 16), signs (H,)
     for i in range(num_hidden_layers):
         L = f"model.layers.{i}."
-        linear = (i + 1) % 4 != 0
-        if linear:
+        if (i + 1) % 4 != 0:                             # GDN layer
             _packed(spec, L + "linear_attn.in_proj_qkv", H, CONV)
             _packed(spec, L + "linear_attn.in_proj_z", H, VALUE)
             _packed(spec, L + "linear_attn.out_proj", VALUE, H)
-            # dense: in_proj_a.weight, in_proj_b.weight (6, 512); conv1d.weight (1792, 4, 1);
-            # A_log (6,); dt_bias (6,); linear_attn.norm.weight (256,)
-        else:
+            _dense(spec, L + "linear_attn.in_proj_a.weight", (HV, H), "small")
+            _dense(spec, L + "linear_attn.in_proj_b.weight", (HV, H), "small")
+            _dense(spec, L + "linear_attn.conv1d.weight", (CONV, K, 1), "small")
+            _dense(spec, L + "linear_attn.A_log", (HV,), "A_log")
+            _dense(spec, L + "linear_attn.dt_bias", (HV,), "dt_bias")
+            _dense(spec, L + "linear_attn.norm.weight", (DV,), "norm")
+        else:                                            # attention layer
             _packed(spec, L + "self_attn.q_proj", H, 2 * NH * HEAD)
             _packed(spec, L + "self_attn.k_proj", H, NKV * HEAD)
             _packed(spec, L + "self_attn.v_proj", H, NKV * HEAD)
             _packed(spec, L + "self_attn.o_proj", NH * HEAD, H)
-            # dense: self_attn.q_norm.weight, k_norm.weight (128,)
+            _dense(spec, L + "self_attn.q_norm.weight", (HEAD,), "norm")
+            _dense(spec, L + "self_attn.k_norm.weight", (HEAD,), "norm")
         _packed(spec, L + "mlp.gate_proj", H, INTER)
         _packed(spec, L + "mlp.up_proj", H, INTER)
         _packed(spec, L + "mlp.down_proj", INTER, H)
-        # dense for both types: input_layernorm.weight, post_attention_layernorm.weight (512,) float32
+        _dense(spec, L + "input_layernorm.weight", (H,), "norm")
+        _dense(spec, L + "post_attention_layernorm.weight", (H,), "norm")
     _packed(spec, "lm_head", H, V)
-    spec[_LM + "model.norm.weight"] = ((H,), "float32", "norm")
+    _dense(spec, "model.norm.weight", (H,), "norm")
     if with_vision_decoys:
         spec["vision_tower.blocks.0.attn.qkv.weight"] = ((8, 8), "float16", "decoy")
         spec["vision_tower.pos_embed.weight"] = ((4, 8), "float16", "decoy")
     return spec
 ```
 
-Written out in full, the dense entries are the ones of I1, with the shapes given in the comments. The dense keys of a GDN layer are 8, and of an attention layer 4. Totals: 265 language keys for 8 layers, plus 2 decoys.
+The dense entries are the ones of I1. The dense keys of a GDN layer are 8 (with the two layer norms), and of an attention layer 4. The packed module records of `config.json` (step 4) are the `path`s passed to `_packed`. Totals: 265 language keys for 8 layers, plus 2 decoys.
 
 **Step 3. Init.** `build_tiny_pack` draws the tensors in one pass over `sorted(spec)`, from `rng = np.random.default_rng(seed)`. The draw per kind is the one of the unit:
 
@@ -169,7 +177,7 @@ Written out in full, the dense entries are the ones of I1, with the shapes given
 | `dt_bias` | `linear_attn.dt_bias` | `rng.uniform(0, 1, size).astype(np.float32)` |
 | `decoy` | the two vision keys | `(rng.standard_normal(size) * 0.02).astype(np.float16)` (planner choice, D11) |
 
-The kind is a function of the key's local name. The implementer writes a small function `_kind(key)` that returns it. Because the draws follow the sorted key order, the bytes depend only on `seed`.
+The kind is the third element of the spec entry (step 2); there is no separate `_kind` function. Because the draws follow the sorted key order, the bytes depend only on `seed`.
 
 **Step 4. `build_tiny_pack(dst, *, seed=0, num_hidden_layers=8, with_tokenizer=True, with_vision_decoys=True) -> Path`.**
 - `dst = Path(dst)`; `dst.mkdir(parents=True, exist_ok=True)`.
@@ -179,7 +187,7 @@ The kind is a function of the key's local name. The implementer writes a small f
   - `quantization` `{"bits": 2, "group_size": 128, "mode": "affine"}`; `components` `{"text": true, "vision": true, "mtp": false}`; `tie_word_embeddings` false;
   - `text_config` = `copy.deepcopy(TINY_TEXT_CONFIG)` with `num_hidden_layers` set and `layer_types` set (D7, D8);
   - `modules`: one record `{"path": p, "block": 512, "embedding": p == "model.embed_tokens", "dtype": "float16"}` for each packed module of the spec, with the path relative to `language_model.` (`model.embed_tokens`, `model.layers.<i>.<name>`, `lm_head`). There are 52 records for 8 layers, and one has `embedding` true (D3, D5, C-9).
-- `generation_config.json` with the 8 fields of D9.
+- `generation_config.json` with the 7 fields of D9, and no other key.
 - With `with_tokenizer=True`: `tokenizer.json` and `tokenizer_config.json`:
 
 ```python
@@ -230,9 +238,9 @@ return codes * s + b
 **Step 6. `air_llm/tests/test_bonsai_fixtures.py`.** Nine tests, with the names of the unit. Each uses `tiny_pack_dir` (read-only) or `tmp_path`. Key points:
 - `test_key_set`: `safe_open(..., framework="numpy").keys()`. The expected set is written in the test from the I1 table for 8 layers (not imported from the spec). Asserts 267 keys and set equality.
 - `test_dtypes_and_shapes`: for layer 0, layer 3, `embed`, `norm` and `lm_head`, every key of I1 with its dtype and shape (the examples of the unit are among them). Compare `arr.dtype == np.dtype(name)` and `arr.shape`.
-- `test_config_json_shape`: the top-level fields of the unit Scope; `text_config.num_hidden_layers == 8`; `len(layer_types) == 8`; 52 `modules` records, each with `block == 512` and `dtype == "float16"`; exactly one `embedding: true` (path `model.embed_tokens`). Then the `signs` clause: open `model.safetensors` with numpy and assert that each `*.signs` array has values only in `{-1.0, 1.0}` (OP-c).
+- `test_config_json_shape`: the top-level fields of the unit Scope; `text_config` without `layer_types` equals `TINY_TEXT_CONFIG`, and `layer_types` is the list of D7 for 8 layers; 52 `modules` records, each with `block == 512` and `dtype == "float16"`; exactly one `embedding: true` (path `model.embed_tokens`). Then the `signs` clause: open `model.safetensors` with numpy and assert that each `*.signs` array has values only in `{-1.0, 1.0}` (OP-c). It also asserts that `generation_config.json` equals the 7-field dict of D9 (the unit's Scope lists it, and no other criterion checks it; OP-l).
 - `test_deterministic`: `build_tiny_pack(tmp_path / "a", seed=0)` and `tmp_path / "b"` with the same seed have equal SHA-256 of `model.safetensors`. `tmp_path / "c"` with `seed=1` differs.
-- `test_swap_lm_head_rows`: `a = 5`, `b = 248046`. Hash every file of `tiny_pack_dir` before and after. Build `dst = tmp_path / "swapped"`. Assert, for the three `lm_head` tensors, row `a` of `dst` equals row `b` of the source and row `b` equals row `a`, and every other row is equal. Assert every other tensor is bitwise equal (`np.array_equal` and equal dtype). Assert the source hashes are unchanged.
+- `test_swap_lm_head_rows`: `a = 5`, `b = 248046`. Hash every file of `tiny_pack_dir` before and after. Build `dst = tmp_path / "swapped"`. Assert, for the three `lm_head` tensors, row `a` of `dst` equals row `b` of the source and row `b` equals row `a`, and every other row is equal. Assert every other tensor is bitwise equal (`np.array_equal` and equal dtype), and every other file of `dst` is byte-equal to the source file. Assert the source hashes are unchanged.
 - `test_dequantize_np`: the hand case of criterion 6. `weight` shape `(1, 8)`, each `uint32` equal to `sum((i % 4) << (2 * i) for i in range(16))`; `scales` `[[0.5]]` float16; `biases` `[[-1.0]]` float16. Expect the output of shape `(1, 128)` to equal `[-1.0, -0.5, 0.0, 0.5] * 32`.
 - `test_tokenizer_loads`: `AutoTokenizer.from_pretrained(str(tiny_pack_dir))`; `eos_token_id == 248046`; `decode([1, 77777, 2]) == "a b"`; `apply_chat_template([{"role": "user", "content": "a b c"}], add_generation_prompt=True, return_tensors="np", return_dict=False).tolist() == [[1, 2, 3]]`.
 - `test_size_and_time`: time `build_tiny_pack(tmp_path / "size")`; assert the elapsed time is under 30 s and the total size of the files (`sum(f.stat().st_size for f in d.rglob("*") if f.is_file())`, with `d` the returned directory) is under 120 × 10**6 bytes.
@@ -302,7 +310,7 @@ Notes on the table:
 - **BMX-15** (transitive). `swap_lm_head_rows(tiny, dst, s[3], 248046)` matches the signature (D14). `generation_defaults.eos_token_ids == (248046, 248044)` and `do_sample is True` come from the file (D9). The EOS argument is C-13.
 - **BMX-16**, **BMX-17**, **MTC-05** (transitive). `config.json` has `model_type` `prism_hadamard_qwen35`, so the routing sees the pack. The fixture directory is what `snapshot_download` and `hf_hub_download` are patched to return.
 - **BMX-18** (transitive). Builds the pack and swaps row 248046 or 248044 (both rows exist, the vocabulary is 248320).
-- **BMX-19** (transitive). The reference needs block 512 and 2-bit, group 128 (D4, D9 of the pack); the module record keys (C-10); the `language_model.*` keys with `strict=True` (I1 has no key outside this list, and the decoys use the `vision_tower.` prefix). The `layer_types` key is dropped by the reference step, as BMX-19 says.
+- **BMX-19** (transitive). The reference needs block 512 and 2-bit, group 128 (D4; the `quantization` field of step 4); the module record keys (C-10); the `language_model.*` keys with `strict=True` (I1 has no key outside this list, and the decoys use the `vision_tower.` prefix). The `layer_types` key is dropped by the reference step, as BMX-19 says.
 - **BMX-20** (transitive). The chat path on `"a b c"` gives 3 prompt tokens (`[1, 2, 3]`, AC7).
 - **BMX-22** (transitive). The README example runs on the tiny pack through `AutoModel` (D1, D2).
 
@@ -330,6 +338,7 @@ These are decided by the planner with the simplest option. No question is open f
 - **OP-h. Pack-only keys omitted from the tiny config.** D6. Nothing reads them (C-8, C-11). If the reference or a later unit needs one, the fixture gets it in this unit's file, and that is a change to this plan, not a blocker.
 - **OP-i. Offline check of the tokenizer.** A-2. The implementer runs `test_tokenizer_loads` with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` (step 8) and records the result. A failure there is a failure of the "no network" rule of the module, not of the fixture's content.
 - **OP-j. No change ID.** D22. The unit names none, and the traceability table has no row for BMX-02. The plan adds none. The unit is test infrastructure for the EOS criterion of B14 (`docs/apple-silicon-limitations.md` line 240).
+- **OP-l. `generation_config.json` check.** No criterion names it, but the unit's Scope fixes its content and BMX-12 and BMX-15 read it. The plan puts the check into `test_config_json_shape` (the unit's "fields listed in **Scope**"), so the list of nine tests is unchanged.
 - **OP-k. Size and time.** A-4 and A-5. Criterion 8 measures them. The sizes are fixed by I3, so if the build is over 30 s on the host the implementer reports the measured time and does not change the sizes.
 
 ## 9. Summary of checked and assumed
