@@ -67,11 +67,12 @@ def test_split_files_exist(tiny_dir):
         assert (split / f"{name}.mlx.done").exists(), name
 
 
-def test_missing_max_new_tokens_raises_today(tiny_dir):
-    # Pins fault L11 of docs/apple-silicon-limitations.md. LMX-05 replaces this test by name.
+def test_default_max_new_tokens(tiny_dir):
+    # L11: without max_new_tokens the default is 20, the README quick-start value
     model = AirLLMLlamaMlx(str(tiny_dir))
-    with pytest.raises(TypeError):
-        model.generate(PROMPT)
+    calls = _recorded_generate(model)
+    assert isinstance(model.generate(PROMPT), str)
+    assert len(calls[0][1]) == 20
 
 
 def test_persister_patch_is_undone():
@@ -238,3 +239,89 @@ def test_tiny_model_with_bias_generates(tmp_path, monkeypatch):
     use_mlx_persister(monkeypatch)
     path = build_tiny_llama(tmp_path / "tiny", config_overrides=BIAS_FLAGS, extra_tensors=_bias_tensors(0.5))
     assert isinstance(AirLLMLlamaMlx(str(path)).generate(PROMPT, max_new_tokens=3), str)
+
+
+def _counted_loads(monkeypatch):
+    """Count the calls to the persister's load_model from now on (a shard read)."""
+    from ..airllm.persist import ModelPersister
+    persister = ModelPersister.get_model_persister()
+    loads = []
+    original = persister.load_model
+
+    def counting(*args, **kwargs):
+        loads.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(persister, "load_model", counting)
+    return loads
+
+
+def _recorded_generate(model):
+    """Wrap model.model_generate. Each call appends (shape of x, token ids yielded) to the list returned."""
+    calls = []
+    original = model.model_generate
+
+    def wrapper(x, **kwargs):
+        ids = []
+        calls.append((tuple(x.shape), ids))
+        for tok in original(x, **kwargs):
+            ids.append(int(tok.item()))
+            yield tok
+
+    model.model_generate = wrapper
+    return calls
+
+
+def _prefill_records(model, monkeypatch):
+    """One prefill token. Per layer call: dtype of x, dtype of the mask, dtype of the cache keys, finiteness."""
+    from ..airllm.airllm_llama_mlx import TransformerBlock
+    records = []
+    original = TransformerBlock.__call__
+
+    def wrapper(self, x, mask=None, cache=None):
+        out, c = original(self, x, mask=mask, cache=cache)
+        records.append({"x": x.dtype, "mask": None if mask is None else mask.dtype,
+                        "cache": c[0].dtype, "finite": bool(mx.isfinite(out).all().item())})
+        return out, c
+
+    monkeypatch.setattr(TransformerBlock, "__call__", wrapper)
+    list(itertools.islice(model.model_generate(mx.array([[1, 3, 4]])), 1))
+    return records
+
+
+def test_mask_has_weight_dtype(tiny_dir, monkeypatch):
+    # L3: the prefill mask has the dtype of the loaded embedding (float16), not the default float32
+    records = _prefill_records(AirLLMLlamaMlx(str(tiny_dir)), monkeypatch)
+    masks = [r["mask"] for r in records if r["mask"] is not None]
+    assert len(masks) == 2
+    assert all(m == mx.float16 for m in masks)
+
+
+def test_residual_stream_stays_float16(tiny_dir, monkeypatch):
+    # L3: x entering layer 1 is float16; the cache of every layer is float16 (DAM-06 step 1)
+    records = _prefill_records(AirLLMLlamaMlx(str(tiny_dir)), monkeypatch)
+    assert records[1]["x"] == mx.float16
+    assert [r["cache"] for r in records] == [mx.float16, mx.float16]
+    assert all(r["finite"] for r in records)
+
+
+def test_one_dimensional_input(tiny_dir):
+    # L4: a 1-D prompt is one row; the text and the ids equal those of the 2-D prompt
+    model = AirLLMLlamaMlx(str(tiny_dir))
+    calls = _recorded_generate(model)
+    text_1d = model.generate(np.array([1, 3, 4]), max_new_tokens=3)
+    text_2d = model.generate(np.array([[1, 3, 4]]), max_new_tokens=3)
+    assert text_1d == text_2d
+    (shape_1d, ids_1d), (shape_2d, ids_2d) = calls
+    assert shape_1d == shape_2d == (1, 3)
+    assert ids_1d == ids_2d and len(ids_1d) == 3
+
+
+def test_invalid_max_new_tokens(tiny_dir, monkeypatch):
+    # L11: a value that is not an int >= 1 raises ValueError before any shard is read
+    model = AirLLMLlamaMlx(str(tiny_dir))
+    loads = _counted_loads(monkeypatch)
+    for bad in (0, -1, None, True, 2.5, "3"):
+        with pytest.raises(ValueError):
+            model.generate(PROMPT, max_new_tokens=bad)
+    assert loads == []

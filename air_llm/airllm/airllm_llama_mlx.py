@@ -5,6 +5,7 @@ import time
 import gc
 import inspect
 import math
+import numbers
 import warnings
 from tqdm import tqdm
 from dataclasses import dataclass
@@ -264,19 +265,25 @@ def sample(logits, temperature=0):
 
 
 def _coerce_to_mlx_array(x):
-    """Convert common tokenizer outputs to an MLX array for embedding lookup."""
-    if isinstance(x, mx.array):
-        return x
+    """Convert common tokenizer outputs to an MLX array of shape (batch, length) for embedding lookup.
 
-    try:
-        import torch
-    except ImportError:
-        torch = None
+    A one-dimensional prompt gets a leading batch axis (L4). Any other rank than 2 raises ValueError.
+    """
+    if not isinstance(x, mx.array):
+        try:
+            import torch
+        except ImportError:
+            torch = None
 
-    if torch is not None and isinstance(x, torch.Tensor):
-        x = x.detach().cpu().numpy()
+        if torch is not None and isinstance(x, torch.Tensor):
+            x = x.detach().cpu().numpy()
 
-    return mx.array(x)
+        x = mx.array(x)
+    if x.ndim == 1:
+        x = mx.expand_dims(x, 0)
+    elif x.ndim != 2:
+        raise ValueError(f"the prompt must have shape (length,) or (1, length), found {x.shape}")
+    return x
 
 
 class AirLLMLlamaMlx:
@@ -361,7 +368,11 @@ class AirLLMLlamaMlx:
             return AutoTokenizer.from_pretrained(self.model_local_path, trust_remote_code=True)
 
 
-    def generate(self, x, temperature=0, max_new_tokens=None, **kwargs):
+    def generate(self, x, temperature=0, max_new_tokens=20, **kwargs):
+        # L11: checked before any shard is read (model_generate reads only when it is iterated)
+        if (not isinstance(max_new_tokens, numbers.Integral) or isinstance(max_new_tokens, bool)
+                or max_new_tokens < 1):
+            raise ValueError(f"max_new_tokens must be an int >= 1, found {max_new_tokens!r}")
         x = _coerce_to_mlx_array(x)
         tokens = []
         for token in self.model_generate(x, temperature=temperature):
@@ -388,13 +399,14 @@ class AirLLMLlamaMlx:
         self.record_memory('before_tok_embeddings')
         self.tok_embeddings = nn.Embedding(self.model_args.vocab_size, self.model_args.dim)
         #w0 = self.tok_embeddings.weight[0][0]
-        mask = mask.astype(self.tok_embeddings.weight.dtype)
 
         self.record_memory('before_loading_tok')
         update_weights = ModelPersister.get_model_persister().load_model(self.layer_names_dict['embed'], self.checkpoint_path)
 
         self.record_memory('after_loading_tok')
         self.tok_embeddings.update(update_weights['tok_embeddings'])
+        # L3: the mask takes the dtype of the loaded embedding (float16), so it does not promote the residual stream
+        mask = mask.astype(self.tok_embeddings.weight.dtype)
         #w1 = self.tok_embeddings.weight[0][0]
 
         #assert w0 != w1, f"weight should change after updates, weights: {update_weights}"

@@ -45,6 +45,15 @@ class TestMlxInputTypes(unittest.TestCase):
         self.assertIsInstance(converted, mx.array)
         self.assertEqual(converted.tolist(), [[1, 2, 3]])
 
+    def test_rank_one_gets_batch_axis_and_other_ranks_raise(self):
+        from ..airllm.airllm_llama_mlx import _coerce_to_mlx_array
+
+        self.assertEqual(_coerce_to_mlx_array([1, 2, 3]).shape, (1, 3))
+        with self.assertRaises(ValueError):
+            _coerce_to_mlx_array([[[1, 2, 3]]])
+        with self.assertRaises(ValueError):
+            _coerce_to_mlx_array(5)
+
 
 if __name__ == "__main__":
     unittest.main()
