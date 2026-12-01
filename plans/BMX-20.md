@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: 4358618
-status: planned
+status: done
 ---
 
 # BMX-20 — Plan: check script

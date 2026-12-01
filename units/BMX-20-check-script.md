@@ -43,15 +43,15 @@ The deferred Mac checks (DAM-02, DAM-03, DAM-04) and the Linux smoke (BMX-21) ne
 - The chat template path is tested on the tiny pack, whose tokenizer has a minimal template (BMX-02). `return_dict=False` is passed because transformers 5.24.1 returns a dict by default.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_check_script.py::test_runs_on_tiny_pack` runs `python scripts/bonsai_check.py --pack <tiny> --raw --prompt "a b c" --max-new-tokens 4 --json <tmp>/r.json` in a subprocess from the repository root and asserts exit status 0, that the JSON has every key of the report without the compare keys, `device == "cpu"`, `len(generated_ids) <= 4`, `len(first_step_top) == 10`, and `prefill_seconds > 0`.
-- [ ] `linux-local` `::test_chat_path_on_tiny_pack` runs without `--raw` with `--prompt "a b c"` and asserts `prompt_token_count == 3` and the same `generated_ids` as the `--raw` run.
-- [ ] `linux-local` `::test_reference_uses_the_same_eos_rule` replaces `reference_run` with a recorder and asserts it receives `eos_token_ids == (248046, 248044)`; on the pack with swapped rows (EOS at step 3) and a stub reference that returns the same 3 ids, `ids_match` is true and `stopped_at_eos` is true.
-- [ ] `linux-local` `::test_ids_equal_generate_ids` asserts `generated_ids` of the report equals `AirLLMBonsaiMlx(tiny).generate_ids([[1, 2, 3]], max_new_tokens=4)`.
-- [ ] `linux-local` `::test_prompt_tokens_option` runs with `--prompt-tokens 40 --max-new-tokens 1` and asserts `prompt_token_count == 40`.
-- [ ] `linux-local` `::test_compare_flag_with_stub` imports the script by path with `importlib.util`, replaces its function `reference_run` with a stub that returns the script's own ids and top logits, calls `main([...,"--compare-mlx-vlm"])`, and asserts the return value 0 and `ids_match` true in the JSON; with a stub that returns other ids, the return value is 1.
-- [ ] `linux-local` `::test_compare_flag_without_mlx_vlm` asserts exit status 2 in the first venv.
-- [ ] `linux-local` `::test_writes_nothing_without_json` asserts the pack directory and the working directory are unchanged after a run.
-- [ ] `linux-local` `"$VENV/bin/python" scripts/bonsai_check.py --help` exits 0 and names every argument above.
+- [x] `linux-local` `T tests/test_bonsai_check_script.py::test_runs_on_tiny_pack` runs `python scripts/bonsai_check.py --pack <tiny> --raw --prompt "a b c" --max-new-tokens 4 --json <tmp>/r.json` in a subprocess from the repository root and asserts exit status 0, that the JSON has every key of the report without the compare keys, `device == "cpu"`, `len(generated_ids) <= 4`, `len(first_step_top) == 10`, and `prefill_seconds > 0`.
+- [x] `linux-local` `::test_chat_path_on_tiny_pack` runs without `--raw` with `--prompt "a b c"` and asserts `prompt_token_count == 3` and the same `generated_ids` as the `--raw` run.
+- [x] `linux-local` `::test_reference_uses_the_same_eos_rule` replaces `reference_run` with a recorder and asserts it receives `eos_token_ids == (248046, 248044)`; on the pack with swapped rows (EOS at step 3) and a stub reference that returns the same 3 ids, `ids_match` is true and `stopped_at_eos` is true.
+- [x] `linux-local` `::test_ids_equal_generate_ids` asserts `generated_ids` of the report equals `AirLLMBonsaiMlx(tiny).generate_ids([[1, 2, 3]], max_new_tokens=4)`.
+- [x] `linux-local` `::test_prompt_tokens_option` runs with `--prompt-tokens 40 --max-new-tokens 1` and asserts `prompt_token_count == 40`.
+- [x] `linux-local` `::test_compare_flag_with_stub` imports the script by path with `importlib.util`, replaces its function `reference_run` with a stub that returns the script's own ids and top logits, calls `main([...,"--compare-mlx-vlm"])`, and asserts the return value 0 and `ids_match` true in the JSON; with a stub that returns other ids, the return value is 1.
+- [x] `linux-local` `::test_compare_flag_without_mlx_vlm` asserts exit status 2 in the first venv.
+- [x] `linux-local` `::test_writes_nothing_without_json` asserts the pack directory and the working directory are unchanged after a run.
+- [x] `linux-local` `"$VENV/bin/python" scripts/bonsai_check.py --help` exits 0 and names every argument above.
 
 ## Files
 - `scripts/bonsai_check.py` (new)
