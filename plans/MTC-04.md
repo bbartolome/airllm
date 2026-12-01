@@ -4,7 +4,7 @@ title: "Compression guard"
 unit: units/MTC-04-compression-guard.md
 module: mac-torch-compat
 based_on: 46afada
-status: draft
+status: planned
 ---
 
 # MTC-04 — Plan: compression guard
@@ -21,7 +21,7 @@ Summary: compression needs CUDA, because the quantizer calls `.cuda()` (`utils.p
 | D2 | The check is in `AirLLMBaseModel.__init__`, not in `utils.py`. `utils.py` is not changed. | Unit, Decisions, second bullet; `airllm_lora.py` lines 110 and 117 and 418 and 425 pass `compression` to `super().__init__` (C6) |
 | D3 | The check runs before the `bitsandbytes` check (line 138 at HEAD), so a Mac user is not sent to install a package that cannot work. | Unit, Decisions, third bullet |
 | D4 | `check_compression_supported(compression, cuda_available: bool) -> None` is a module-level pure function. The constructor passes `torch.cuda.is_available()`. The constructor tests patch `torch.cuda.is_available`. | Unit, Scope and Decisions, fourth bullet; `modules/mac-torch-compat.md` "Cross-cutting decisions" (test rule) |
-| D5 | The guard is placed above the `ModelPersister.require("safetensors")` statement that MTC-03 added. It therefore raises before the persister is created and before any download. `plans/MTC-03.md` 6.1 and DAM-10 step 2 rely on this. The unit does not state this order; the planner chose it. | `plans/MTC-03.md` 6.1; `units/DAM-10-mac-torch-exports-lora-example.md` step 2; `airllm_base.py` line 151 (C1) |
+| D5 | The guard is placed above the `ModelPersister.require("safetensors")` statement that MTC-03 added. It therefore raises before the persister is created and before any download. `plans/MTC-03.md` 6.1 and DAM-10 step 2 rely on this. The order follows from the unit: the unit puts the call before the `bitsandbytes` check, and that check is above the `require` line (C1). | `plans/MTC-03.md` 6.1; `units/DAM-10-mac-torch-exports-lora-example.md` step 2; `airllm_base.py` line 151 (C1) |
 | D6 | The guard returns at once for `compression is None` and does not validate other values. Any other value counts as compression, as line 138 already does (`is not None`). | Unit, Scope; `airllm_base.py` line 138 (C1) |
 | D7 | The error text is fixed here (section 3.1). DAM-10 records it and MTC-08 paraphrases it. | Unit, Scope (text rule); `units/DAM-10-*.md` step 2; `units/MTC-08-*.md` Scope |
 | D8 | The tests import the top-level `airllm` tree, as the unit's AC names do (`airllm.airllm_base.bitsandbytes_installed`) and as MTC-03's test does. | Unit ACs; `plans/MTC-03.md` D8 |
@@ -155,7 +155,7 @@ Notes:
 
 `T` is `cd /Users/bbartolome/workspace/airllm/air_llm && PYTHONDONTWRITEBYTECODE=1 "$VENV/bin/python" -m pytest -q -p no:cacheprovider`, with `VENV=${AIRLLM_VENV:-$HOME/.venvs/airllm-bonsai}` (`units/README.md` lines 84 to 101).
 
-0. **Pre-check.** `git status --short` is empty for the two files of this plan. Each anchor of section 3.1 occurs once in `airllm_base.py`: `class AirLLMBaseModel:`, `if compression is not None and not bitsandbytes_installed:`, and `ModelPersister.require("safetensors")`. If an anchor is missing, stop and report; MTC-03 must already be merged.
+0. **Pre-check.** `git status --short -- air_llm/airllm/airllm_base.py air_llm/tests/test_compression_guard.py` is empty (other agents share the tree; other paths, such as `plans/`, may show changes and are not this plan's concern). Each anchor of section 3.1 occurs once in `airllm_base.py`: `class AirLLMBaseModel:`, `if compression is not None and not bitsandbytes_installed:`, and `ModelPersister.require("safetensors")`. If an anchor is missing, stop and report; MTC-03 must already be merged.
 1. **Baseline, before any edit.** `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_automodel.py --deselect tests/test_compression.py`. Record passed (N0), skipped (S0) and failed. Expect 0 failed.
 2. **Red.** Write `tests/test_compression_guard.py` (3.2). Run `T tests/test_compression_guard.py`. Expected: `test_no_cuda_raises` and `test_none_and_cuda_pass` fail with `AttributeError` (no `check_compression_supported` yet); `test_constructor_rejects_before_split` fails (`Failed` from `_fail_split` for `installed=True`); `test_constructor_passes_with_cuda` passes (3.2). Record the output.
 3. **Green.** Insert A and B (3.1). Run the same file. Expected: four passed.
@@ -169,7 +169,7 @@ Notes:
    - (g) remove `macOS` from the message: test 1 fails.
 5. **Neighbour files (AC 5).** `T tests/test_base_requires_safetensors.py tests/test_expert_streaming_compression.py`. Expected: passed, no failure.
 6. **Full suite (AC 6).** `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_automodel.py --deselect tests/test_compression.py`. Expected: 0 failed; passed = N0 + 4; skipped = S0.
-7. **Tree.** `git status --short` lists exactly `air_llm/airllm/airllm_base.py` (modified) and `air_llm/tests/test_compression_guard.py` (new). `git diff` shows one added function (about ten lines with its blank lines) and one added call line, and nothing else. No commit: the orchestrator commits.
+7. **Tree.** `git status --short -- air_llm` lists exactly `air_llm/airllm/airllm_base.py` (modified) and `air_llm/tests/test_compression_guard.py` (new). `git diff` shows one added function (about ten lines with its blank lines) and one added call line, and nothing else. No commit: the orchestrator commits.
 
 ## 5. One test for each acceptance criterion
 
@@ -209,7 +209,7 @@ MTC-03 plan 6.1 asked for two things, both met here: the `monkeypatch` of the pe
 
 ### 6.3 Other files
 
-No other draft or planned plan changes `airllm_base.py` (MTC-03 plan C14; re-checked for this plan: `plans/MTC-02.md` lines 86 and 366, `plans/MTC-07.md` line 47 and `plans/BMX-18.md` line 158 do not change it). `utils.py` (LMX-08, in review) is not changed here.
+`plans/MTC-07.md` C-7 cites `airllm_base.py` lines 161, 162, 195, 935 and 936 as facts; MTC-07 does not edit the file, and this plan's insertions (about ten lines above the class, one in `__init__`) only shift those numbers, so MTC-07 stays correct in either merge order. `plans/MTC-02.md` imports `airllm_base` in a darwin-patched child; insertion A adds no import-time work, so that child is unaffected. No other draft or planned plan changes `airllm_base.py` (MTC-03 plan C14; re-checked for this plan: `plans/MTC-02.md` lines 86 and 366, `plans/MTC-07.md` line 47 and `plans/BMX-18.md` line 158 do not change it). `utils.py` (LMX-08, in review) is not changed here.
 
 ### 6.4 Test-suite interactions
 
@@ -223,6 +223,13 @@ No other draft or planned plan changes `airllm_base.py` (MTC-03 plan C14; re-che
 - **O4. darwin without mlx.** `conftest.py` ignores the new file there (C8). This is not a `linux-local` case; the Mac check is DAM-10 step 2.
 - **O5. Unit README row.** `units/README.md` line 174 says "Two statements in `__init__`". MTC-04 also adds a module-level function. The row is still correct for the `__init__` statements; the orchestrator may reword it.
 - **O6. The CUDA call runs on every construction**, even with `compression=None`. The unit states the call literally, so this plan keeps it. The cost is negligible (C5). A short-circuit `compression is not None and not ...` would also be correct; it was not chosen, so that mutation (f) stays meaningful.
+
+## 7a. Reviser checks (HEAD `99ac3e1`)
+
+- **R1** Re-read `airllm_base.py` as merged by MTC-03: the anchors of 3.1 (`class AirLLMBaseModel:`, the `bitsandbytes` `if`, `ModelPersister.require("safetensors")`) each occur once, in the order of C1. `persist/model_persister.py` has the module global `model_persister`, and `require` sets it only through `_new_persister`, so test 3's `is None` assertion holds exactly when the guard raises above `require` (mutation (c) is meaningful). In the MTC-04-first order the assertion also holds (no `require` line).
+- **R2** Ran, outside the repository and without writing files, the body of `test_constructor_passes_with_cuda` with `torch.cuda.is_available` patched to True before `airllm` was imported (the worst case for import-time CUDA probes): the constructor reached the patched split (marker raised). This verifies A3, A4 and C5 for test 4.
+- **R3** The mutations (a) to (g) were traced against the test code: each fails the test named in step 4 (in (b) the `installed=False` pass raises `ImportError`, which `pytest.raises(ValueError)` does not catch).
+- **R4** No other draft or planned plan changes `airllm_base.py` or the new test file (searched `plans/*.md` with status draft, planned, review or implementation; see 6.3).
 
 ## 8. Not changed by this plan
 
