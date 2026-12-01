@@ -6,7 +6,7 @@ phase: phase:torch-guards
 milestone: M7
 deferred: false
 blocked_by: [MTC-03]
-parallel_with: ["Bonsai MLX component loader (BMX-04)", "Bonsai MLX packed embedding (BMX-06)", "Bonsai MLX gated full attention (BMX-08)", "Bonsai MLX GDN layer (BMX-10)", "Llama MLX llama3 rope_scaling (LMX-03)", "MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
+parallel_with: ["Bonsai MLX config reader (BMX-01)", "Bonsai MLX key map and key index (BMX-03)", "Bonsai MLX Hadamard transform and packed linear (BMX-05)", "Bonsai MLX partial RoPE (BMX-07)", "Bonsai MLX gated delta recurrence (BMX-09)", "Bonsai MLX sampler and generation defaults (BMX-12)", "Llama MLX llama3 rope_scaling (LMX-03)"]
 unblocks: ["Deferred Apple manual Mac torch exports, LoRA and example (DAM-10)", MTC-08]
 ---
 

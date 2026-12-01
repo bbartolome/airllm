@@ -6,7 +6,7 @@ phase: phase:hardening
 milestone: M5
 deferred: false
 blocked_by: [BMX-15]
-parallel_with: [BMX-18, "Llama MLX index order and ignore list (LMX-08)", "Mac torch compat AutoModel torch backend (MTC-05)"]
+parallel_with: [BMX-18, "Mac torch compat AutoModel torch backend (MTC-05)"]
 unblocks: [BMX-21, "Deferred Apple manual Bonsai output against mlx-vlm (DAM-02)", "Deferred Apple manual Bonsai peak memory (DAM-03)", "Deferred Apple manual Bonsai speed (DAM-04)"]
 ---
 

@@ -17,14 +17,13 @@ Nothing in this plan has run on Apple silicon (doc section 1; review section 2).
 
 ## Scope
 On an Apple silicon Mac that meets review section 7:
+0. Closure check, before anything else: this unit is blocked by the terminal units of every code module (BMX-17, BMX-19, BMX-21, BMX-22; MXP-06, MXP-07; LMX-06, LMX-08; MTC-08). Walk `blocked_by` transitively from this unit and confirm that the closure holds all 48 code units (23 BMX, 8 MXP, 8 LMX, 9 MTC) and that each is merged. If a code unit was added since and is not in the closure, add its terminal unit to `blocked_by` first. (The planner's generator asserts the same on every change.)
 1. Create the venv outside the worktree (`$HOME/.venvs/airllm-bonsai`) with the install procedure of `units/README.md` ("The Linux venv", without the `--extra-index-url` line), then `pip install /path/to/mlx-vlm`. Separately, to prove P1: `python -m venv /tmp/p1 && /tmp/p1/bin/pip install ./air_llm && /tmp/p1/bin/python -c "import mlx.core, psutil, numpy"`.
 2. Run `python3 scripts/apple_silicon_check.py --collect --hash-pack --model-dir .models/Ternary-Bonsai-2.5-27B-mlx-2bit`.
 3. Run `cd air_llm && PYTHONDONTWRITEBYTECODE=1 python -m pytest tests -q -p no:cacheprovider -rs`.
 4. Run `python -c "import mlx.core as mx, mlx.nn as nn; print(mx.default_device(), mx.metal.is_available(), nn.Embedding(8,8).weight.dtype)"`.
 5. Run, from `air_llm/`: `python -c "import airllm; print(airllm.AirLLMBonsaiMlx, airllm.AirLLMLlamaMlx, airllm.AutoModel)"`.
 Record the outputs in a `## Result` section of this file.
-
-The suite of step 3 must contain every code unit's tests. So this unit is blocked by the terminal unit of every chain of code units: BMX-17, BMX-19, BMX-21, BMX-22, MXP-06, MXP-07, LMX-06, LMX-08 and MTC-08. Closure check (done by the planner's generator on every change, and to be repeated when a unit is added): the transitive `blocked_by` closure of DAM-01 holds all 46 code units (22 BMX, 8 MXP, 8 LMX, 8 MTC).
 
 ## Out of scope
 - Fixing failures. A failing test becomes a finding for the unit that owns the code.

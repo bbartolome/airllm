@@ -5,8 +5,8 @@ module: bonsai-mlx
 phase: phase:layers
 milestone: M3
 deferred: false
-blocked_by: ["MLX platform conftest and MLX test guards (MXP-01)"]
-parallel_with: [BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-12, "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", "Mac torch compat base class requires safetensors (MTC-03)"]
+blocked_by: [BMX-23, "MLX platform conftest and MLX test guards (MXP-01)"]
+parallel_with: [BMX-01, BMX-03, BMX-05, BMX-07, BMX-12, "Llama MLX llama3 rope_scaling (LMX-03)", "Mac torch compat Compression guard (MTC-04)"]
 unblocks: [BMX-10]
 ---
 
@@ -53,6 +53,5 @@ Forty-eight of the 64 layers are Gated DeltaNet layers. Their core is a recurren
 - [ ] `linux-local` `T tests/test_bonsai_gated_delta.py::test_no_metal_api` reads `gated_delta.py` as text and asserts it contains neither `metal_kernel` nor `mx.metal`.
 
 ## Files
-- `air_llm/airllm/bonsai_mlx/__init__.py` (new if missing; fixed content)
 - `air_llm/airllm/bonsai_mlx/gated_delta.py` (new)
 - `air_llm/tests/test_bonsai_gated_delta.py` (new)

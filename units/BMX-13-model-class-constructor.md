@@ -6,7 +6,7 @@ phase: phase:generation
 milestone: M4
 deferred: false
 blocked_by: [BMX-01, BMX-04]
-parallel_with: [BMX-11, "Llama MLX bias flags (LMX-04)"]
+parallel_with: [BMX-11, "Llama MLX generate input handling (LMX-05)"]
 unblocks: [BMX-14, BMX-16, BMX-17]
 ---
 

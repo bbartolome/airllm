@@ -5,8 +5,8 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 deferred: false
-blocked_by: ["MLX platform conftest and MLX test guards (MXP-01)"]
-parallel_with: [BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-09, "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", "Mac torch compat base class requires safetensors (MTC-03)"]
+blocked_by: [BMX-23, "MLX platform conftest and MLX test guards (MXP-01)"]
+parallel_with: [BMX-01, BMX-03, BMX-05, BMX-07, BMX-09, "Llama MLX llama3 rope_scaling (LMX-03)", "Mac torch compat Compression guard (MTC-04)"]
 unblocks: [BMX-15]
 ---
 
@@ -50,6 +50,5 @@ The MLX Llama class decodes greedily, ignores `top_k` and `top_p`, and has no en
 - [ ] `linux-local` `T tests/test_bonsai_sampling.py::test_large_vocab` runs `sample_next` with `top_k=20, top_p=0.95, temperature=1.0` on random logits of shape `(1, 248320)` and asserts the result is an int in range, in under 2 s.
 
 ## Files
-- `air_llm/airllm/bonsai_mlx/__init__.py` (new if missing; fixed content)
 - `air_llm/airllm/bonsai_mlx/sampling.py` (new)
 - `air_llm/tests/test_bonsai_sampling.py` (new)

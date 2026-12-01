@@ -5,7 +5,7 @@ module: mac-torch-compat
 phase: phase:torch-guards
 milestone: M7
 deferred: false
-blocked_by: ["Bonsai MLX README Bonsai section (BMX-22)", MTC-04, MTC-05, MTC-06, MTC-07]
+blocked_by: ["Bonsai MLX README Bonsai section (BMX-22)", MTC-04, MTC-05, MTC-06, MTC-07, MTC-09]
 parallel_with: []
 unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)"]
 ---
@@ -13,12 +13,12 @@ unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)"]
 # MTC-08 — README torch backend
 
 ## Why
-MTC-02 to MTC-07 change what a Mac user can do: the torch classes and the LoRA classes can be imported, `AutoModel` has a `backend` keyword, and compression gives a clear error. The README's MacOS section (written by MXP-08, extended by BMX-22) does not say so, and its limits list would be out of date.
+MTC-02 to MTC-07 and MTC-09 change what a Mac user can do: the torch classes and the LoRA classes can be imported, `AutoModel` has a `backend` keyword, and compression gives a clear error. The README's MacOS section (written by MXP-08, extended by BMX-22) does not say so, and its limits list would be out of date.
 
 ## Scope
 In the `## MacOS` section of `README.md`, after the limits list and before the Bonsai subsection, add a short subsection `### PyTorch backend on macOS (experimental)`:
 - `AutoModel.from_pretrained(repo, backend="torch")` uses the PyTorch classes on the MPS device. The default of `AutoModel` stays MLX. The torch classes can also be imported by name on a Mac (`from airllm import AirLLMBaseModel`); importing them does not change the default.
-- One process can use one backend. Creating a torch model after an MLX Llama model raises an error. Creating an MLX Llama model after a torch model is not supported and is not detected: use a new process.
+- One process can use one backend. Creating a torch model after an MLX Llama model, or an MLX Llama model after a torch model, raises an error that says so: use a new process. The Bonsai class is not affected.
 - The status: not verified on Apple silicon until `units/DAM-09` has a result.
 - `compression` needs an NVIDIA GPU and raises an error on a Mac.
 - The LoRA classes can be imported on macOS and default to the best device; training on MPS is unverified (`units/DAM-10`).

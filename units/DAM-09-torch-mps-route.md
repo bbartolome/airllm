@@ -5,7 +5,7 @@ module: deferred-apple-manual
 phase: phase:deferred
 milestone: MD
 deferred: true
-blocked_by: [DAM-01, MTC-05]
+blocked_by: [DAM-01, MTC-05, MTC-09]
 parallel_with: [DAM-02, DAM-03, DAM-06, DAM-07, DAM-10]
 unblocks: []
 ---
@@ -13,14 +13,14 @@ unblocks: []
 # DAM-09 — Torch MPS route
 
 ## Why
-Doc F1 says the PyTorch MPS route "was not run", and review section 6 lists "whether the MPS route works after a fix" as open. MTC-01, MTC-02, MTC-03 and MTC-05 make the route reachable; only a Mac can show that it runs.
+Doc F1 says the PyTorch MPS route "was not run", and review section 6 lists "whether the MPS route works after a fix" as open. MTC-01, MTC-02, MTC-03, MTC-05 and MTC-09 make the route reachable and guarded; only a Mac can show that it runs.
 
 ## Scope
 On the Mac of DAM-01, from `air_llm/`:
 1. `python -c "import torch; print(torch.backends.mps.is_available())"`.
 2. With a small standard checkpoint (for example `Qwen/Qwen2.5-0.5B-Instruct`): `AutoModel.from_pretrained(repo, backend="torch")`, then the Linux quick start of the README with `max_new_tokens=20`. Record the class name, `model.device`, the output text and the time per token.
 3. The same prompt with Hugging Face `AutoModelForCausalLM` on MPS; compare the 20 greedy tokens.
-4. In one process, in the guarded order only: construct an MLX Llama model, then call `AutoModel.from_pretrained(repo, backend="torch")`; record the error. The other order (torch first, then the MLX Llama class) is unsupported and not guarded (MTC-01); it is not tested here.
+4. Both orders, each in its own fresh process: (a) construct an MLX Llama model, then call `AutoModel.from_pretrained(repo, backend="torch")`; (b) call `AutoModel.from_pretrained(repo, backend="torch")`, then construct an MLX Llama model with `AutoModel.from_pretrained(<Llama repo>)`. Record both errors.
 5. Qwen3.5 through the torch route: `AutoModel.from_pretrained(<smallest Qwen3.5 checkpoint at hand>, backend="torch")` and 5 new tokens. This architecture has its own class (`ARCH_OVERRIDES` maps `Qwen3_5ForConditionalGeneration` to `AirLLMQwen3_5`, `auto_model.py` line 25), and the LoRA class of DAM-10 extends it. When no Qwen3.5 checkpoint fits the disk, record "not run" and the size that was needed.
 Record everything in `## Result`.
 
@@ -36,7 +36,8 @@ Record everything in `## Result`.
 - [ ] `apple-manual` Step 1 prints `True`.
 - [ ] `apple-manual` Step 2 returns text; the class is a torch class, `model.device` is `mps`, and the shards on disk are `.safetensors` files, not `.mlx.npz`.
 - [ ] `apple-manual` Step 3: the 20 tokens are equal, or the first differing position and both tokens are recorded.
-- [ ] `apple-manual` Step 4 raises the `RuntimeError` of MTC-01 before any shard download.
+- [ ] `apple-manual` Step 4 (a) raises the `RuntimeError` of MTC-01 before any shard download of the second model.
+- [ ] `apple-manual` Step 4 (b) raises the same `RuntimeError` (MTC-09) before any shard download of the second model.
 - [ ] `apple-manual` Step 5: the class name, the device and the 5 tokens are recorded, or "not run" with the reason.
 
 ## Files

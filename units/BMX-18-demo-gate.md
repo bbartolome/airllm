@@ -6,7 +6,7 @@ phase: phase:generation
 milestone: M4
 deferred: false
 blocked_by: [BMX-15, BMX-16]
-parallel_with: [BMX-20, "Llama MLX index order and ignore list (LMX-08)", "Mac torch compat AutoModel torch backend (MTC-05)"]
+parallel_with: [BMX-20, "Mac torch compat AutoModel torch backend (MTC-05)"]
 unblocks: [BMX-22]
 ---
 
@@ -36,7 +36,7 @@ This is the gate of `phase:generation` and of milestone M4. It proves the whole 
 - [ ] `linux-local` `T tests/test_bonsai_demo.py::test_generation_is_deterministic` asserts two greedy runs on two model objects give the same ids.
 - [ ] `linux-local` `T tests/test_bonsai_demo.py::test_chat_prompt_and_decoded_text` builds the ids with `model.tokenizer.apply_chat_template([{"role": "user", "content": "a b c"}], add_generation_prompt=True, return_tensors="np", return_dict=False)`, asserts they equal `[[1, 2, 3]]`, and asserts `model.generate(ids, max_new_tokens=4, eos_token_id=[])` equals `model.tokenizer.decode(model.generate_ids(ids, max_new_tokens=4, eos_token_id=[]), skip_special_tokens=True)`.
 - [ ] `linux-local` `T tests/test_bonsai_demo.py::test_demo_script_runs` runs the script of the **Demo** section in a subprocess with the venv's Python, with the pack path as its argument, and asserts exit status 0, that the first line is `AirLLMBonsaiMlx`, that a line starts with `text:`, and that the last output line starts with `stopped at EOS`.
-- [ ] `linux-local` The test files of this unit's closure pass together, with `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1`: `T tests/test_conftest_guards.py tests/test_bonsai_config.py tests/test_bonsai_fixtures.py tests/test_bonsai_keymap.py tests/test_bonsai_loader.py tests/test_bonsai_hadamard.py tests/test_bonsai_rope.py tests/test_bonsai_attention.py tests/test_bonsai_gated_delta.py tests/test_bonsai_gdn.py tests/test_bonsai_block.py tests/test_bonsai_sampling.py tests/test_bonsai_model_init.py tests/test_bonsai_forward.py tests/test_bonsai_generate.py tests/test_bonsai_automodel.py tests/test_bonsai_demo.py` gives 0 failed. The list is explicit, so the verdict does not depend on which units outside the closure (MXP-02 … MXP-08, BMX-17, BMX-19 … BMX-22, LMX) are merged. Tests that read the real pack skip when it is absent.
+- [ ] `linux-local` The test files of this unit's closure pass together, with `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1`: `T tests/test_conftest_guards.py tests/test_platform_guard.py tests/test_bonsai_package_init.py tests/test_bonsai_config.py tests/test_bonsai_fixtures.py tests/test_bonsai_keymap.py tests/test_bonsai_loader.py tests/test_bonsai_hadamard.py tests/test_bonsai_rope.py tests/test_bonsai_attention.py tests/test_bonsai_gated_delta.py tests/test_bonsai_gdn.py tests/test_bonsai_block.py tests/test_bonsai_sampling.py tests/test_bonsai_model_init.py tests/test_bonsai_forward.py tests/test_bonsai_generate.py tests/test_bonsai_automodel.py tests/test_bonsai_demo.py` gives 0 failed. The list is explicit, so the verdict does not depend on which units outside the closure (MXP-02 … MXP-04, MXP-06 … MXP-08, BMX-17, BMX-19 … BMX-22, LMX, MTC) are merged. Tests that read the real pack skip when it is absent.
 - [ ] `linux-local` `git status --short` after the run shows only this unit's file.
 
 ## Demo (M4)

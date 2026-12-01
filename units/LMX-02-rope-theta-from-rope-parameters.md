@@ -6,7 +6,7 @@ phase: phase:llama-fixes
 milestone: M6
 deferred: false
 blocked_by: ["MLX platform conftest and MLX test guards (MXP-01)"]
-parallel_with: ["Bonsai MLX config reader (BMX-01)", "Bonsai MLX tiny pack fixture (BMX-02)", "Bonsai MLX key map and key index (BMX-03)", "Bonsai MLX Hadamard transform and packed linear (BMX-05)", "Bonsai MLX partial RoPE (BMX-07)", "Bonsai MLX gated delta recurrence (BMX-09)", "Bonsai MLX sampler and generation defaults (BMX-12)", LMX-01, "Mac torch compat base class requires safetensors (MTC-03)"]
+parallel_with: ["Bonsai MLX tiny pack fixture (BMX-02)", "Bonsai MLX package init with lazy exports (BMX-23)", LMX-01, LMX-08, "Mac torch compat base class requires safetensors (MTC-03)", "MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
 unblocks: [LMX-03]
 ---
 

@@ -5,8 +5,8 @@ module: bonsai-mlx
 phase: phase:packed-modules
 milestone: M2
 deferred: false
-blocked_by: ["MLX platform conftest and MLX test guards (MXP-01)"]
-parallel_with: [BMX-01, BMX-02, BMX-03, BMX-07, BMX-09, BMX-12, "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", "Mac torch compat base class requires safetensors (MTC-03)"]
+blocked_by: [BMX-23, "MLX platform conftest and MLX test guards (MXP-01)"]
+parallel_with: [BMX-01, BMX-03, BMX-07, BMX-09, BMX-12, "Llama MLX llama3 rope_scaling (LMX-03)", "Mac torch compat Compression guard (MTC-04)"]
 unblocks: [BMX-06, BMX-08, BMX-10]
 ---
 
@@ -51,6 +51,5 @@ Every packed linear of the pack rotates its input at run time: multiply by `sign
 - [ ] `linux-local` `T tests/test_bonsai_hadamard.py::test_make_linear` asserts a path in `packed_blocks` gives a `HadamardQuantizedLinear` with that block, and another path gives an `nn.Linear` without a bias.
 
 ## Files
-- `air_llm/airllm/bonsai_mlx/__init__.py` (new if missing; fixed content)
 - `air_llm/airllm/bonsai_mlx/hadamard.py` (new)
 - `air_llm/tests/test_bonsai_hadamard.py` (new)

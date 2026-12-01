@@ -5,8 +5,8 @@ module: bonsai-mlx
 phase: phase:foundations
 milestone: M2
 deferred: false
-blocked_by: ["MLX platform conftest and MLX test guards (MXP-01)"]
-parallel_with: [BMX-02, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12, "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", "Mac torch compat base class requires safetensors (MTC-03)"]
+blocked_by: [BMX-23, "MLX platform conftest and MLX test guards (MXP-01)"]
+parallel_with: [BMX-03, BMX-05, BMX-07, BMX-09, BMX-12, "Llama MLX llama3 rope_scaling (LMX-03)", "Mac torch compat Compression guard (MTC-04)"]
 unblocks: [BMX-08, BMX-10, BMX-13]
 ---
 
@@ -49,6 +49,5 @@ The pack's `config.json` has `model_type` `prism_hadamard_qwen35` and nests the 
 - [ ] `linux-local (pack)` `T tests/test_bonsai_config.py::test_real_pack_config` asserts: `hidden_size` 5120, `intermediate_size` 17408, `num_hidden_layers` 64, `vocab_size` 248320, `num_attention_heads` 24, `num_key_value_heads` 4, `head_dim` 256, `rope_theta` 1e7, `rotary_dim` 64, `key_dim` 2048, `value_dim` 6144, `conv_dim` 10240, `linear_conv_kernel_dim` 4, the attention layers are `3, 7, …, 63` (16 of them), `len(packed_blocks) == 402`, every block is 1024, `embedding_paths == {"model.embed_tokens"}`.
 
 ## Files
-- `air_llm/airllm/bonsai_mlx/__init__.py` (new if missing; fixed content, see the module file)
 - `air_llm/airllm/bonsai_mlx/config.py` (new)
 - `air_llm/tests/test_bonsai_config.py` (new)

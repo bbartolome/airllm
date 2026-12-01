@@ -6,7 +6,7 @@ phase: phase:torch-route
 milestone: M7
 deferred: false
 blocked_by: [MTC-01]
-parallel_with: ["Bonsai MLX config reader (BMX-01)", "Bonsai MLX tiny pack fixture (BMX-02)", "Bonsai MLX key map and key index (BMX-03)", "Bonsai MLX Hadamard transform and packed linear (BMX-05)", "Bonsai MLX partial RoPE (BMX-07)", "Bonsai MLX gated delta recurrence (BMX-09)", "Bonsai MLX sampler and generation defaults (BMX-12)", "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)"]
+parallel_with: ["Bonsai MLX tiny pack fixture (BMX-02)", "Bonsai MLX package init with lazy exports (BMX-23)", "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", "Llama MLX index order and ignore list (LMX-08)", "MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
 unblocks: [MTC-04, MTC-05]
 ---
 
@@ -27,7 +27,7 @@ After MTC-01 a class can ask for a persister kind, but the torch base class does
 - The call is before the split, because the split itself persists through the global (`utils.py` lines 664 to 816).
 - On Linux the call changes nothing: the default kind is already `safetensors`.
 - When an MLX persister is already active in the process, the constructor raises the `RuntimeError` of MTC-01 before any shard download (through `AutoModel` with a repo id, `config.json` has been fetched by then).
-- The reverse order (a torch class first, then `AirLLMLlamaMlx`) is not guarded; see MTC-01.
+- The other order (a torch class first, then `AirLLMLlamaMlx`) is refused by MTC-09.
 - On Linux the constructor now raises where it did not before in one case only: an MLX persister was put in the global by hand (LMX-01's `use_mlx_persister` does this, for the MLX class only, and undoes it). The last criterion guards against other effects.
 
 ## Acceptance criteria

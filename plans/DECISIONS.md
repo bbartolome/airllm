@@ -41,3 +41,20 @@ None yet. The round-2 plan changes will be recorded here when they are committed
   - **OP6 (F1, F3, F9, F10): RESOLVED by the owner, supersedes the open entry.** The owner chose to create units for F1, F3, F9 and F10 in module `mac-torch-compat` (prefix MTC, milestone M7), with deferred Apple-host checks DAM-09 and DAM-10. `airllm_base.py` is now changed by MTC-03 and MTC-04. The earlier "stay untouched" choice no longer applies. Unit changes will be recorded in the next planner round.
   - **OP1 (generate sampling default): OPEN.** `generate` is greedy by default. The class must not read `do_sample: true` from the pack's `generation_config.json` as a default; only the caller's argument counts.
   - All round-1 entries above are PROVISIONAL. The implementation Navigator may re-open one with evidence, through `navigator:pair`.
+
+## 2026-12-01: Navigator decisions, delegated by the owner
+
+The owner delegated all open decisions to the Navigator, so that the implementation run and its child sessions are not blocked. The owner approved these choices. Each entry was checked against the source before it was recorded.
+
+- **MTC-OP1 (one persister per process).** One persister per process, checked in both directions. The MLX Llama class requires the MLX persister when it is constructed, and the torch base class requires the safetensors persister, as MTC-03 already does. Mixing is refused with a clear error whichever class comes first.
+  - Reason: the current check runs only on the torch side. `air_llm/airllm/airllm_llama_mlx.py` calls `ModelPersister.get_model_persister()` at seven places (lines 275, 320, 347, 367, 416, 437, 453), so one check at construction covers all of them. The change touches the LMX file, so the shared-file order must be updated.
+- **MTC-OP2 and MTC-OP3.** No automatic torch fallback on macOS. The MLX gate error names `backend="torch"`. Compression on a Mac is rejected with a clear error, not ported to a quantizer.
+  - Reason: a silent fallback would hide a slow path, and a quantizer port is outside the Bonsai goal. Revisit after DAM-09, and only with evidence.
+- **Torch import and default decoding.** Torch classes are importable by name on darwin. `AutoModel`'s default backend stays MLX. Generation is greedy unless the caller passes `do_sample=True`; the pack's `do_sample` flag is never read as a default. This closes OP1 for the Navigator's purposes, and the owner approved it.
+  - Reason: keeps the Mac default unchanged and the output explicit and reproducible.
+- **Shared file `air_llm/airllm/bonsai_mlx/__init__.py`.** One owner. The six BMX units that add to it (BMX-01, 03, 05, 07, 09, 12) must not touch it. An earlier unit creates the file with all exports, using lazy imports or stubs. No parallel pair may share a file, and no same-content exception is stated.
+  - Reason: the same-content exception is fragile and hard to check. If the owner unit is too large, serialise the six units instead.
+- **Hard blocker and DAM ordering.** `MXP-05` is a hard blocker of `BMX-16`, so the M4 closure becomes 19 units. `DAM-01` is blocked by the terminal unit of every code module. `DAM-03` and `DAM-04` run one at a time (`DAM-04` is blocked by `DAM-03`, already in place).
+  - Reason: the orchestrator makes a unit available only from `blocked_by` (`prompt.md` line 60). Waves are not enforced, so the order that matters must be a blocker, not only a wave.
+- **Orchestrator policy.** At most 3 implementers at once, and only for units with disjoint files and all blockers done. At most 2 reviewers at once, one per finished unit, never the unit's own implementer. A blocked unit is marked blocked with its reason, and the other ready units continue. On a usage limit, the orchestrator stops launching, commits, and records the state, then resumes from unit status on restart without retrying in a loop. A decision missing from the plan is settled by the Navigator and recorded here. DAM units never run in the container and never block a code unit.
+  - Reason: bounds parallel cost and merge conflicts, and lets the run survive a usage limit without a human.

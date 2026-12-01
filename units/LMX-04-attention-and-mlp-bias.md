@@ -6,7 +6,7 @@ phase: phase:llama-fixes
 milestone: M6
 deferred: false
 blocked_by: [LMX-03]
-parallel_with: ["Bonsai MLX decoder layer and cache (BMX-11)", "Bonsai MLX model class constructor (BMX-13)"]
+parallel_with: ["Bonsai MLX component loader (BMX-04)", "Bonsai MLX packed embedding (BMX-06)", "Bonsai MLX gated full attention (BMX-08)", "Bonsai MLX GDN layer (BMX-10)"]
 unblocks: [LMX-05]
 ---
 

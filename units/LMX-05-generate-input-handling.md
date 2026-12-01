@@ -6,7 +6,7 @@ phase: phase:llama-fixes
 milestone: M6
 deferred: false
 blocked_by: [LMX-04]
-parallel_with: ["Bonsai MLX streaming forward (BMX-14)", "Bonsai MLX AutoModel routing (BMX-16)", "Bonsai MLX hub repo id source (BMX-17)"]
+parallel_with: ["Bonsai MLX decoder layer and cache (BMX-11)", "Bonsai MLX model class constructor (BMX-13)"]
 unblocks: [LMX-06]
 ---
 

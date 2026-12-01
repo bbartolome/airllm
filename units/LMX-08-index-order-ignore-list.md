@@ -6,7 +6,7 @@ phase: phase:split
 milestone: M6
 deferred: false
 blocked_by: [LMX-07]
-parallel_with: ["Bonsai MLX demo gate (BMX-18)", "Bonsai MLX check script (BMX-20)", "Mac torch compat AutoModel torch backend (MTC-05)"]
+parallel_with: ["Bonsai MLX tiny pack fixture (BMX-02)", "Bonsai MLX package init with lazy exports (BMX-23)", LMX-01, LMX-02, "Mac torch compat base class requires safetensors (MTC-03)", "MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
 unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)", "Deferred Apple manual 70B split (DAM-07)"]
 ---
 

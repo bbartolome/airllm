@@ -7,7 +7,7 @@ milestone: M7
 deferred: false
 blocked_by: []
 parallel_with: ["Llama MLX single-file split (LMX-07)", MTC-06, MTC-07, "MLX platform conftest and MLX test guards (MXP-01)", "MLX platform CUDA test skips (MXP-02)", "MLX platform offline AutoModel test (MXP-03)", "MLX platform setup.py dependencies (MXP-04)", "MLX platform arm64 import guard (MXP-05)", "MLX platform README Mac path (MXP-08)"]
-unblocks: [MTC-03]
+unblocks: [MTC-03, MTC-09]
 ---
 
 # MTC-01 — Persister kind and require
@@ -20,7 +20,7 @@ The persister is one process-wide object chosen by the platform alone: on darwin
   - A pure function `persister_kind_for(platform: str) -> str`: `"mlx"` for `"darwin"`, else `"safetensors"`.
   - `ModelPersister.get_model_persister()` keeps its behaviour, now written with `persister_kind_for(sys.platform)`.
   - A new classmethod `ModelPersister.require(kind: str)`: `kind` is `"mlx"` or `"safetensors"` (else `ValueError`). When no persister exists yet, create one of that kind and return it. When one of the same kind exists, return it. When one of the other kind exists, raise `RuntimeError` whose text says that one process can use one backend only, names both kinds, and says to start a new process.
-  - Only the torch base class calls `require` (MTC-03), with `"safetensors"`. So the guarded order is: an MLX persister is active, then a torch class is created. The other order is **not guarded**: when a torch class has created the safetensors persister and `AirLLMLlamaMlx` is created afterwards in the same process, `AirLLMLlamaMlx` calls `get_model_persister()`, gets the safetensors persister, and fails later with an unclear error. That order is unsupported and documented (MTC-08); `airllm_llama_mlx.py` is not changed.
+  - Two classes call `require`: the torch base class with `"safetensors"` (MTC-03) and the MLX Llama class with `"mlx"` (MTC-09). So mixing the two backends in one process is refused with this error whichever class is created first.
   - The kind of an existing persister is read from its class name: `MlxModelPersister` is kind `"mlx"`, `SafetensorModelPersister` is kind `"safetensors"`; any other class raises `RuntimeError` naming the class. This is the same name test as `utils.py` line 682 and `airllm_base.py` line 806 already do.
 - New test `air_llm/tests/test_persister_require.py`.
 
@@ -28,9 +28,9 @@ The persister is one process-wide object chosen by the platform alone: on darwin
 - Calling `require` from any model class (MTC-03). A persister per model object instead of per process (decision in **Decisions**). Any change to `MlxModelPersister` or `SafetensorModelPersister`.
 
 ## Decisions
-- **Chosen option for the persister part of F1: fix, with one backend per process.** A per-object persister would be the full fix, but `utils.py` calls `ModelPersister.get_model_persister()` at six places (lines 456, 664, 682, 739, 814, 816; the import is at line 28; CHECKED) and `utils.py` belongs to LMX-07 and LMX-08. The process-wide rule needs no change there. Open point MTC-OP1.
-- In the guarded order, mixing raises instead of swapping the object: an MLX model object that already exists would otherwise load safetensors shards on its next token.
-- `get_model_persister()` does not call `require`; code that does not ask for a kind behaves as today. So the MLX Llama class, the Bonsai class (which uses no persister) and every existing test are unaffected. CHECKED: the existing split tests assign the global directly (`tests/test_kimi_k3_split.py` line 35).
+- **Chosen option for the persister part of F1: fix, with one backend per process, checked in both directions** (`plans/DECISIONS.md`, Navigator decisions, MTC-OP1). A per-object persister would be the full fix, but `utils.py` calls `ModelPersister.get_model_persister()` at six places (lines 456, 664, 682, 739, 814, 816; the import is at line 28; CHECKED) and `utils.py` belongs to LMX-07 and LMX-08. The process-wide rule needs no change there.
+- Mixing raises instead of swapping the object: an MLX model object that already exists would otherwise load safetensors shards on its next token.
+- `get_model_persister()` does not call `require`; code that does not ask for a kind behaves as today. So this unit alone changes nothing for the MLX Llama class, the Bonsai class (which uses no persister) or any existing test; MTC-03 and MTC-09 add the calls. CHECKED: the existing split tests assign the global directly (`tests/test_kimi_k3_split.py` line 35).
 - `"mlx"` imports `mlx_model_persister` lazily, as today (line 25).
 
 ## Acceptance criteria

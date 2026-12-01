@@ -1,6 +1,6 @@
 ## Llama MLX
 
-This module corrects the existing MLX class for Llama and Mistral checkpoints, `AirLLMLlamaMlx` in `air_llm/airllm/airllm_llama_mlx.py`, and the single-file path of the split in `air_llm/airllm/utils.py`. It implements L1 to L12, P9 and P14 of `docs/apple-silicon-limitations.md`. It is independent of the Bonsai MLX module: no file is shared, no BMX unit depends on an LMX unit, and nothing here is on the critical path to the Bonsai demo (OP2, decided in `plans/DECISIONS.md`: the module stays, in the waves of `units/README.md`).
+This module corrects the existing MLX class for Llama and Mistral checkpoints, `AirLLMLlamaMlx` in `air_llm/airllm/airllm_llama_mlx.py`, and the single-file path of the split in `air_llm/airllm/utils.py`. It implements L1 to L12, P9 and P14 of `docs/apple-silicon-limitations.md`. One file of this module is changed by another module afterwards: MTC-09 adds one statement to the constructor in `airllm_llama_mlx.py`, after LMX-06. It is independent of the Bonsai MLX module: no file is shared with it, no BMX unit depends on an LMX unit, and nothing here is on the critical path to the Bonsai demo (OP2, decided in `plans/DECISIONS.md`: the module stays, in the waves of `units/README.md`).
 
 ### Ordering
 

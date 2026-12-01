@@ -10,14 +10,15 @@ All code units are complete on Linux with `mlx[cpu]` and a tiny synthetic pack. 
 
 ### Ordering
 
-BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-09 and BMX-12 start together after MXP-01. They share no file and agree only through the interfaces below. BMX-11 is the first unit that joins the two branches (weights and math): it loads every layer of the tiny pack into the layer modules with `strict=True`, so a mismatch between the fixture, the key map, the loader and the module attribute names is found there, not in the demo.
+BMX-23 comes first: it creates the package file with all lazy exports and is the only unit that ever changes it. BMX-01, BMX-03, BMX-05, BMX-07, BMX-09 and BMX-12 start together after BMX-23, and BMX-02 after MXP-01. They share no file and agree only through the interfaces below. BMX-11 is the first unit that joins the two branches (weights and math): it loads every layer of the tiny pack into the layer modules with `strict=True`, so a mismatch between the fixture, the key map, the loader and the module attribute names is found there, not in the demo.
 
 ### Dependency graph
 
 ```
 "MLX platform conftest (MXP-01)"
+ └─ BMX-23 package __init__ with lazy exports (single owner of that file); BMX-01, 03, 05, 07, 09, 12 below need it
  ├─ BMX-01 config reader (N9, B3, B5)
- ├─ BMX-02 tiny pack fixture
+ ├─ BMX-02 tiny pack fixture   (needs MXP-01 only)
  ├─ BMX-03 key map and key index (B18, F12, B11, B16)
  │    └─ BMX-04 component loader, stored dtypes (N8, N10, B9)  (needs 02, 03)      ══> phase:foundations (all four)
  ├─ BMX-05 Hadamard transform + packed linear (B10, N1)
@@ -42,10 +43,10 @@ BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-09 and BMX-12 start together after M
 
 ### Parallelism
 
-- After MXP-01: BMX-01, BMX-02, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12 in parallel.
-- Then BMX-04, BMX-06, BMX-08, BMX-10 in parallel.
-- Then BMX-11 and BMX-13 in parallel.
-- Then BMX-14, BMX-16, BMX-17 in parallel; then BMX-15 and BMX-19; then BMX-18 and BMX-20; then BMX-21 and BMX-22.
+The waves are in `units/README.md` and are advisory; only `blocked_by` makes a unit available.
+
+- After BMX-23: BMX-01, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12 in parallel, with BMX-02.
+- Then BMX-04, BMX-06, BMX-08, BMX-10 in parallel; then BMX-11 and BMX-13; then BMX-14 and BMX-17, with BMX-16 once MXP-05 is merged; then BMX-15 and BMX-19; then BMX-18 and BMX-20; then BMX-21 and BMX-22.
 - Chains caused by a shared file: BMX-05 → BMX-06 (`hadamard.py`); BMX-13 → BMX-14 → BMX-15 (`model.py`); BMX-13 → BMX-17 (`source.py`).
 
 ### Package layout
@@ -54,7 +55,7 @@ All new code is in `air_llm/airllm/bonsai_mlx/`. Tests are in `air_llm/tests/` a
 
 | File | Unit | Content |
 |---|---|---|
-| `__init__.py` | first BMX unit to merge | Exactly one line: `"""MLX runtime for the Ternary-Bonsai pack (model_type prism_hadamard_qwen35)."""` and a final newline. No imports, ever. Any BMX unit that finds the file missing creates it with this content |
+| `__init__.py` | BMX-23, and no other unit | The docstring and lazy exports (PEP 562 `__getattr__`) of every public name in this table. Importing the package imports no submodule and no `mlx` |
 | `config.py` | BMX-01 | `BonsaiConfig`, `read_raw_config`, `is_bonsai_config`, `load_bonsai_config` |
 | `keymap.py` | BMX-03 | `component_names`, `component_prefix`, `BonsaiKeyIndex` |
 | `loader.py` | BMX-04 | `BonsaiWeights` |
@@ -69,7 +70,7 @@ All new code is in `air_llm/airllm/bonsai_mlx/`. Tests are in `air_llm/tests/` a
 | `source.py` | BMX-13, BMX-17 | `resolve_pack_dir` |
 | `model.py` | BMX-13, BMX-14, BMX-15 | `AirLLMBonsaiMlx` |
 
-`config.py`, `keymap.py` and `source.py` must not import `mlx`. Because `__init__.py` is empty, `airllm.auto_model` can import `airllm.bonsai_mlx.config` on a machine without MLX (BMX-16 relies on this). `tests/bonsai_fixtures.py` must not import `mlx` either.
+`config.py`, `keymap.py` and `source.py` must not import `mlx`. Because `__init__.py` imports nothing eagerly (BMX-23), `airllm.auto_model` can import `airllm.bonsai_mlx.config` on a machine without MLX (BMX-16 relies on this). `tests/bonsai_fixtures.py` must not import `mlx` either.
 
 ### Shared interfaces
 

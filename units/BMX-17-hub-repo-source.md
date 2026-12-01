@@ -6,7 +6,7 @@ phase: phase:generation
 milestone: M4
 deferred: false
 blocked_by: [BMX-13]
-parallel_with: [BMX-14, BMX-16, "Llama MLX generate input handling (LMX-05)"]
+parallel_with: [BMX-14, BMX-16, "Llama MLX constructor checks and cleanup (LMX-06)"]
 unblocks: ["Deferred Apple manual Apple host and test suite (DAM-01)"]
 ---
 

@@ -5,8 +5,8 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 deferred: false
-blocked_by: [BMX-13]
-parallel_with: [BMX-14, BMX-17, "Llama MLX generate input handling (LMX-05)"]
+blocked_by: [BMX-13, "MLX platform arm64 import guard (MXP-05)"]
+parallel_with: [BMX-14, BMX-17, "Llama MLX constructor checks and cleanup (LMX-06)"]
 unblocks: [BMX-18, "Mac torch compat Torch class exports on macOS (MTC-02)", "Mac torch compat AutoModel torch backend (MTC-05)"]
 ---
 
@@ -34,11 +34,11 @@ unblocks: [BMX-18, "Mac torch compat Torch class exports on macOS (MTC-02)", "Ma
 - The check is on the raw `model_type`, not on `architectures`: the pack's `config.json` has no top-level `architectures` field (CHECKED), and `AutoConfig` cannot load it (V11). Source: B1.
 - **S1 (plans/DECISIONS.md):** no `config.json` download for every repo id. `get_architecture` already calls `AutoConfig` for every repo id (`auto_model.py` lines 42 to 47), before the macOS gate at line 65. The Bonsai fallback runs only after that call has failed, so a repo id that resolves today makes no extra network call. When the fallback also fails, the caller sees the original error.
 - A local directory is read first, before `AutoConfig`: the read is a local file, and it avoids running `AutoConfig` with `trust_remote_code=True` (line 44) on a pack that does not need it.
-- `auto_model.py` imports `bonsai_mlx.config` directly. That is safe without MLX: `bonsai_mlx/__init__.py` has no imports and `config.py` does not import `mlx` (module layout rule; BMX-01 proves it with a subprocess test). So there is no second copy of the config reader and no literal model-type string in `auto_model.py`. Only `bonsai_mlx.model` needs MLX, and it is imported inside `_bonsai_class()`.
+- `auto_model.py` imports `bonsai_mlx.config` directly. That is safe without MLX: `bonsai_mlx/__init__.py` has only lazy exports and imports nothing when the package is imported (BMX-23), and `config.py` does not import `mlx` (module layout rule; BMX-01 proves it with a subprocess test). So there is no second copy of the config reader and no literal model-type string in `auto_model.py`. Only `bonsai_mlx.model` needs MLX, and it is imported inside `_bonsai_class()`.
 - The routing is in `from_pretrained`, for both platform branches, so that Linux with `mlx[cpu]` and macOS behave the same. This is what makes the M4 demo run on Linux.
 - Only the architecture lookup is inside the `try`, never the model constructor: an error raised while a model is built must not be turned into a Hub lookup.
 - The darwin export cannot be executed on Linux. Its proof on Linux is a text check; the real import is DAM-01.
-- This unit and MXP-05 both change `airllm/__init__.py`; the hunks do not overlap and either order is correct.
+- This unit and MXP-05 both change `airllm/__init__.py`. MXP-05 is a hard blocker of this unit (`plans/DECISIONS.md`, Navigator decisions, "Hard blocker"), so the order is MXP-05, then this unit; this unit keeps the guard call above line 8 as MXP-05 wrote it.
 - Every test of this unit patches `AutoConfig`, `get_architecture`, `get_module_class` or `hf_hub_download`; none needs the network and none runs `tests/test_automodel.py` (that file needs the network until MXP-03, which is not a blocker of this unit).
 
 ## Acceptance criteria

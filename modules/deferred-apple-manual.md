@@ -11,14 +11,14 @@ DAM-01 prepares the Mac host and runs the test suite on Metal; the other Mac che
 ### Dependency graph
 
 ```
-DAM-01 host check, install, test suite on Apple silicon   (needs the terminal units of all code chains:
+DAM-01 host check, install, test suite on Apple silicon   (needs the terminal units of every code module:
                                                             BMX-17, 19, 21, 22; MXP-06, 07; LMX-06, 08; MTC-08)
  ├─ DAM-02 Bonsai output against mlx-vlm: first logits, first 20 tokens   (needs BMX-20)
  ├─ DAM-03 Bonsai peak memory                                              (needs BMX-20)
  │    └─ DAM-04 Bonsai prefill and decode speed; Metal kernel decision     (needs BMX-20, DAM-03: never measured together)
  ├─ DAM-06 Llama points of section 10                                      (needs LMX-06)
  ├─ DAM-07 70B split: peak memory and time                                 (needs LMX-08)
- ├─ DAM-09 PyTorch MPS route through AutoModel(backend="torch")            (needs MTC-05)
+ ├─ DAM-09 PyTorch MPS route through AutoModel(backend="torch")            (needs MTC-05, MTC-09)
  └─ DAM-10 macOS: torch exports, compression error, example, LoRA          (needs MTC-02, MTC-04, MTC-06, MTC-07)
 DAM-05 Intel Mac or Rosetta: install and import error                      (needs MXP-04, MXP-05)
 DAM-08 first CI runs on GitHub                                             (needs MXP-06, MXP-07)

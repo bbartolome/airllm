@@ -6,7 +6,7 @@ phase: phase:torch-route
 milestone: M7
 deferred: false
 blocked_by: ["Bonsai MLX AutoModel routing (BMX-16)", MTC-02, MTC-03]
-parallel_with: ["Bonsai MLX demo gate (BMX-18)", "Bonsai MLX check script (BMX-20)", "Llama MLX index order and ignore list (LMX-08)"]
+parallel_with: ["Bonsai MLX demo gate (BMX-18)", "Bonsai MLX check script (BMX-20)"]
 unblocks: ["Deferred Apple manual Torch MPS route (DAM-09)", MTC-08]
 ---
 
