@@ -31,11 +31,11 @@ MTC-01 and MTC-03 refuse to create a torch class when an MLX persister is active
 - The mock path of `tests/test_mlx_rope_theta.py` is not affected: the call is inside the constructor, which that file never runs.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_mlx_llama_requires_mlx_persister.py::test_torch_first_then_mlx_llama_raises` sets the global to `None` with `monkeypatch`, calls `ModelPersister.require("safetensors")` (what a torch class does), patches `airllm.airllm_llama_mlx.find_or_create_local_splitted_path` to fail the test when called, and asserts `AirLLMLlamaMlx("x")` raises `RuntimeError` whose text contains `mlx`, `safetensors` and `process`.
-- [ ] `linux-local` `::test_mlx_first_then_torch_raises` sets the global to `None`, patches the split of the MLX class to raise a marker exception, constructs `AirLLMLlamaMlx("x")` (the marker is raised and the global is now an `MlxModelPersister`), then asserts `AirLLMBaseModel("x")` raises `RuntimeError` before its own split is called.
-- [ ] `linux-local` `::test_constructor_creates_mlx_persister` sets the global to `None` and asserts that after the constructor (split patched to raise a marker) the global is an `MlxModelPersister`, on the Linux host.
-- [ ] `linux-local` `T tests/test_mlx_llama_generate.py tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py` still pass, and `T tests/test_mlx_rope_theta.py --noconftest` passes.
-- [ ] `linux-local` The suite without the network and CUDA files has no new failure: `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_automodel.py --deselect tests/test_compression.py` gives 0 failed.
+- [x] `linux-local` `T tests/test_mlx_llama_requires_mlx_persister.py::test_torch_first_then_mlx_llama_raises` sets the global to `None` with `monkeypatch`, calls `ModelPersister.require("safetensors")` (what a torch class does), patches `airllm.airllm_llama_mlx.find_or_create_local_splitted_path` to fail the test when called, and asserts `AirLLMLlamaMlx("x")` raises `RuntimeError` whose text contains `mlx`, `safetensors` and `process`.
+- [x] `linux-local` `::test_mlx_first_then_torch_raises` sets the global to `None`, patches the split of the MLX class to raise a marker exception, constructs `AirLLMLlamaMlx("x")` (the marker is raised and the global is now an `MlxModelPersister`), then asserts `AirLLMBaseModel("x")` raises `RuntimeError` before its own split is called.
+- [x] `linux-local` `::test_constructor_creates_mlx_persister` sets the global to `None` and asserts that after the constructor (split patched to raise a marker) the global is an `MlxModelPersister`, on the Linux host.
+- [x] `linux-local` `T tests/test_mlx_llama_generate.py tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py` still pass, and `T tests/test_mlx_rope_theta.py --noconftest` passes.
+- [x] `linux-local` The suite without the network and CUDA files has no new failure: `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 T tests --deselect tests/test_automodel.py --deselect tests/test_compression.py` gives 0 failed.
 
 ## Files
 - `air_llm/airllm/airllm_llama_mlx.py`

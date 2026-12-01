@@ -6,7 +6,7 @@ module: mac-torch-compat
 phase: phase:torch-guards
 milestone: M7
 based_on: b1e299e
-status: planned
+status: done
 ---
 
 # MTC-09 — Plan: MLX Llama requires the MLX persister
