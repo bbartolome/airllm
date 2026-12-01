@@ -211,10 +211,57 @@ Example [python notebook](https://github.com/lyogavin/airllm/blob/main/air_llm/e
 
 Limits of the MLX backend:
 
-* The MLX backend, which is the default on a Mac, runs only `LlamaForCausalLM` and `MistralForCausalLM`. Other architectures raise a `ValueError` after `config.json` is fetched and before any weights are downloaded.
+* The MLX backend, which is the default on a Mac, runs only `LlamaForCausalLM`, `MistralForCausalLM` and the Ternary-Bonsai pack. Other architectures raise a `ValueError` after `config.json` is fetched and before any weights are downloaded.
 * For Llama and Mistral checkpoints, decoding is greedy only; the `temperature` argument is accepted and not used.
 * No compression: the `compression` argument is not supported on the MLX backend.
 * Mistral checkpoints whose `config.json` sets a `head_dim` that differs from `hidden_size / num_attention_heads` (for example Mistral-Nemo) are not supported.
+
+### Ternary-Bonsai 2.5 (MLX pack)
+
+The Ternary-Bonsai 2.5 27B pack (`model_type` `prism_hadamard_qwen35`) stores its language model with 2-bit weights, and a Hadamard rotation is applied to them at run time. AirLLM reads the text part of the pack only.
+
+Download the pack with the Hugging Face CLI, and pass the local directory:
+
+```bash
+hf download prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit --local-dir ./bonsai-25-mlx
+```
+
+Or pass the repo id `prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit` to `AutoModel.from_pretrained`: AirLLM then downloads only the six files it reads. The whole pack takes about 9 GB of disk, and the six files take about 8.6 GB of it. AirLLM reads `model.safetensors` in place and makes no split copy.
+
+```python
+from airllm import AutoModel
+
+MODEL_PATH = "./bonsai-25-mlx"
+model = AutoModel.from_pretrained(MODEL_PATH)
+
+input_ids = model.tokenizer.apply_chat_template(
+    [{"role": "user", "content": "What is the capital of the United States?"}],
+    add_generation_prompt=True,
+    return_tensors="np",
+    return_dict=False,
+)
+
+text = model.generate(input_ids, max_new_tokens=64)
+print(text)
+```
+
+`generate` takes token ids, so the chat template is applied in your code, as above. It returns the decoded text as a `str`.
+
+Options of `generate`:
+
+* `max_new_tokens`: the maximum number of new tokens. The default is 20.
+* Decoding is greedy by default. `do_sample=True` turns on sampling with `temperature` 1.0, `top_k` 20 and `top_p` 0.95, the values in the pack's `generation_config.json`. A `temperature`, `top_k` or `top_p` that you pass replaces its value. Passing them without `do_sample=True` has no effect, and a warning is issued.
+* Generation stops at `<|im_end|>` (token 248046) or `<|endoftext|>` (token 248044). The stop token is not returned.
+
+Limits of this class:
+
+* Batch size 1: one sequence per call.
+* No images, no video and no MTP head.
+* Every generated token reads the weights from disk again, so decoding is slow.
+* `compression` is rejected with a `ValueError`, because the pack is already 2-bit.
+* Linux with `mlx[cpu]` runs the tests, but Linux is not a target platform.
+
+Status: until `units/DAM-02` (output parity with mlx-vlm on Apple silicon), `units/DAM-03` (peak memory) and `units/DAM-04` (speed) have a result, the Mac path is unverified.
 
 
 ## Chat Models and Streaming Output
