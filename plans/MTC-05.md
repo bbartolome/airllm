@@ -4,7 +4,7 @@ title: "Plan: AutoModel backend keyword, opt-in PyTorch route on macOS"
 unit: units/MTC-05-automodel-torch-backend.md
 module: mac-torch-compat
 based_on: b57759f
-status: planned
+status: done
 ---
 
 # MTC-05 — Plan: AutoModel backend keyword
