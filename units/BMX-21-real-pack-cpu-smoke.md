@@ -50,6 +50,6 @@ Host (Linux aarch64, read from `uname -sm` and `/proc/meminfo`):
 - `MemAvailable`: 1,829,688 kB (about 1.8 GB), shared with other agents
 - `SwapTotal`: 4,194,300 kB; `SwapFree`: 1,595,916 kB (about 2.5 GB of swap in use)
 
-The time and memory estimates are unmeasured: about 28 to 40 min and a peak of 1.6 to 2.0 GB. Both are above the test's RAM guard (2800 MiB, the same as the `peak_rss_mb` bound) and exceed the free RAM here, so no run is made.
+The time and memory estimates are unmeasured: about 28 to 40 min and a peak of 1.6 to 2.0 GB. The estimated peak (1.6 to 2.0 GB) exceeds the free RAM here (about 1.8 GB, shared with other agents), and the measured `MemAvailable` is below the guard's 2800 MiB, so the test would skip on this host; no run is made.
 
 A run on a larger host can fill this section later with its JSON report and decoded text, without a contract change. No JSON report and no decoded text are recorded, since no run took place.
