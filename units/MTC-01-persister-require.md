@@ -34,15 +34,15 @@ The persister is one process-wide object chosen by the platform alone: on darwin
 - `"mlx"` imports `mlx_model_persister` lazily, as today (line 25).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_persister_require.py::test_kind_for_platform` asserts `"mlx"` for `"darwin"` and `"safetensors"` for `"linux"` and `"win32"`.
-- [ ] `linux-local` `::test_require_creates` sets the global to `None` with `monkeypatch` and asserts `require("safetensors")` returns a `SafetensorModelPersister` and that a second call returns the same object.
-- [ ] `linux-local` `::test_require_conflict_raises` sets the global to a `SafetensorModelPersister` and asserts `require("mlx")` raises `RuntimeError` whose text contains `mlx`, `safetensors` and `process`; the global is unchanged afterwards.
-- [ ] `linux-local` `::test_require_mlx` (`pytest.importorskip("mlx.core")`) sets the global to `None` and asserts `require("mlx")` returns an `MlxModelPersister`.
-- [ ] `linux-local` `::test_require_invalid_kind` asserts `ValueError` for `"torch"`.
-- [ ] `linux-local` `::test_darwin_branch_of_get_model_persister` (`pytest.importorskip("mlx.core")`) sets the global to `None`, sets `sys.platform` to `"darwin"` with `monkeypatch.setattr` (no module is re-imported; the method reads the platform at call time, lines 17 to 21), and asserts `get_model_persister()` returns an `MlxModelPersister`.
-- [ ] `linux-local` `::test_unknown_persister_class` sets the global to an object of another class and asserts `require("safetensors")` raises `RuntimeError` naming that class.
-- [ ] `linux-local` `::test_get_model_persister_unchanged` sets the global to `None` and asserts `get_model_persister()` returns a `SafetensorModelPersister` on the Linux host.
-- [ ] `linux-local` `T tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_check_space.py` still pass in the same run as this file.
+- [x] `linux-local` `T tests/test_persister_require.py::test_kind_for_platform` asserts `"mlx"` for `"darwin"` and `"safetensors"` for `"linux"` and `"win32"`.
+- [x] `linux-local` `::test_require_creates` sets the global to `None` with `monkeypatch` and asserts `require("safetensors")` returns a `SafetensorModelPersister` and that a second call returns the same object.
+- [x] `linux-local` `::test_require_conflict_raises` sets the global to a `SafetensorModelPersister` and asserts `require("mlx")` raises `RuntimeError` whose text contains `mlx`, `safetensors` and `process`; the global is unchanged afterwards.
+- [x] `linux-local` `::test_require_mlx` (`pytest.importorskip("mlx.core")`) sets the global to `None` and asserts `require("mlx")` returns an `MlxModelPersister`.
+- [x] `linux-local` `::test_require_invalid_kind` asserts `ValueError` for `"torch"`.
+- [x] `linux-local` `::test_darwin_branch_of_get_model_persister` (`pytest.importorskip("mlx.core")`) sets the global to `None`, sets `sys.platform` to `"darwin"` with `monkeypatch.setattr` (no module is re-imported; the method reads the platform at call time, lines 17 to 21), and asserts `get_model_persister()` returns an `MlxModelPersister`.
+- [x] `linux-local` `::test_unknown_persister_class` sets the global to an object of another class and asserts `require("safetensors")` raises `RuntimeError` naming that class.
+- [x] `linux-local` `::test_get_model_persister_unchanged` sets the global to `None` and asserts `get_model_persister()` returns a `SafetensorModelPersister` on the Linux host.
+- [x] `linux-local` `T tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_check_space.py` still pass in the same run as this file.
 
 ## Files
 - `air_llm/airllm/persist/model_persister.py`

@@ -6,7 +6,7 @@ module: mac-torch-compat
 phase: phase:torch-route
 milestone: M7
 based_on: 7af526a9da5a777a5ffa5677cb000970e885e374
-status: planned
+status: done
 ---
 
 # MTC-01 — Plan: persister kind and require
