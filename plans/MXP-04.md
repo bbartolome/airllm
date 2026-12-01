@@ -6,12 +6,12 @@ module: mlx-platform
 phase: phase:packaging
 milestone: M5
 based_on: 1238f2a
-status: draft
+status: planned
 ---
 
 # MXP-04 — Plan: setup.py dependencies
 
-This plan implements `units/MXP-04-setup-dependencies.md`. It changes two files: `air_llm/setup.py` (one comment line and three entries added to `install_requires`, nothing removed) and one new test file, `air_llm/tests/test_setup_requirements.py`. No other file changes. The plan was written on `1238f2a`. The only commit after `73eb374` touches `plans/BMX-19.md` (CHECKED, `git diff --stat`), and the tree was clean when the planner checked it.
+This plan implements `units/MXP-04-setup-dependencies.md`. It changes two files: `air_llm/setup.py` (one comment line and three entries added to `install_requires`, nothing removed) and one new test file, `air_llm/tests/test_setup_requirements.py`. No other file changes. The plan was written on `1238f2a` and reviewed on `c44c1a3`. The commits after `73eb374` touch only `plans/BMX-19.md` and `plans/MXP-04.md` (CHECKED, `git diff --stat 73eb374..HEAD`), so no file under `air_llm/` changed and every line number below still holds.
 
 In this plan **T** is the command of `units/README.md` ("The check command"): `cd air_llm && PYTHONDONTWRITEBYTECODE=1 "$VENV/bin/python" -m pytest -q -p no:cacheprovider <test path>`, with `VENV="${AIRLLM_VENV:-$HOME/.venvs/airllm-bonsai}"`.
 
@@ -45,7 +45,7 @@ In this plan **T** is the command of `units/README.md` ("The check command"): `c
 - **C9** The venv `$HOME/.venvs/airllm-bonsai` exists (`ls`). Its packages, read from metadata: `mlx` 0.32.5, `psutil` 7.2.2, `numpy` 2.5.5, `pytest` 9.2.0, `packaging` 26.4.
 - **C10** Metadata of the venv: `pytest` requires `packaging>=24`; `transformers` requires `packaging>=20.0`. So `packaging` is present wherever pytest runs (D7).
 - **C11** Docs: `docs/apple-silicon-review.md` line 44 says `mlx` 0.32.5 and `torch` 2.15.0 need macOS 14.0 or later. Lines 96 and 97 of section 7 list `psutil` and `numpy` among the host requirements. `docs/apple-silicon-limitations.md` line 49 is F6 ("a new install cannot import AirLLM until mlx is installed by hand"), line 50 is F7, line 247 is P1, line 248 is P2.
-- **C12** No other unit changes `air_llm/setup.py` or the new test file (C3). The tree is clean at `1238f2a` (`git status --short` prints nothing).
+- **C12** No other unit changes `air_llm/setup.py` or the new test file (C3). The tree was clean at `1238f2a` (`git status --short` printed nothing). At review (`c44c1a3`) the only change in the tree is this plan.
 - **C13** Probe P-B, in a copy outside the repository: `git archive 73eb374 air_llm` (the `air_llm` tree did not change at `1238f2a`, C12) into `/tmp/mxp04-probe`, the test file of section 4 step 3 written there, and the candidate of step 2 applied to the copy's `setup.py`. Results in section 5.
 - **C14** Packaging evaluation (probe P-B): `Requirement('mlx>=0.32.4; sys_platform == "darwin" and platform_machine == "arm64"')` parses; its name is `mlx`, its specifier `>=0.32.4`, and `marker.evaluate` with the dict of AC1 gives `True` for `darwin`/`arm64`, `False` for `darwin`/`x86_64` and `False` for `linux`/`aarch64`. A dict with only two keys is accepted.
 
@@ -215,7 +215,7 @@ Guard checks, not criteria:
 
 One part. The change is four lines in one file and one new test file.
 
-- **Part 1: `setup.py` lines and the test file.** The reviewer checks: the `setup.py` diff is four added lines after line 38 and nothing else (step 7); the marker text matches D1 (G1); the test file matches step 3 exactly; AC1 to AC3 pass alone and together; M1 to M3 fail as stated (step 6).
+- **Part 1: `setup.py` lines and the test file.** Steps 0 to 9; AC1, AC2, AC3; guards G1 to G4; mutations M1 to M3. The reviser checks: the `setup.py` diff is four added lines after line 38 and nothing else (step 7); the marker text matches D1 (G1); the test file matches step 3 exactly; AC1 to AC3 pass alone and together (step 4); the full suite has the same failed count and 3 more passed (step 5, G3); M1 to M3 fail as stated (step 6, G4).
 
 ## 8. Agreement with the other units
 
@@ -224,7 +224,7 @@ The files this plan changes are not changed by any other unit (C3, C12). So no m
 - **MXP-07** (blocked by MXP-04). Its `declared-dependencies` step installs `./air_llm` without an editable install and imports `mlx.core`, `psutil` and `numpy` (C6). This plan adds `mlx` (on arm64 macOS only), `psutil` and `numpy`, so that step needs nothing more. Agreement: yes.
 - **DAM-01** (P1 check). The non-editable install into `/tmp/p1` brings `mlx` through the marker (C7). It needs the marker text of D1 exactly. Agreement: yes.
 - **DAM-05** (blocked by MXP-04 and MXP-05). On `x86_64` the marker is false, so pip does not request `mlx` (C7). The failure DAM-05 records is `torch` (F7), which this unit does not change. Agreement: yes.
-- **MXP-08** (blocked by MXP-04, C5). Its sentence "`pip install airllm` installs `mlx` on Apple silicon" becomes true with this unit. Its draft plan `plans/MXP-08.md` still says `blocked_by: []` (its OP-1). That is stale, see OP-2. The unit file itself is correct.
+- **MXP-08** (blocked by MXP-04, C5). Its sentence "`pip install airllm` installs `mlx` on Apple silicon" becomes true with this unit. Its draft plan `plans/MXP-08.md` changes only `README.md`, so the two plans share no file. Its gate G1 (`grep -c 'sys_platform == "darwin" and platform_machine == "arm64"' air_llm/setup.py` prints 1 or more) is met by step 2 of this plan, which gives exactly 1 (G1 here). Since MXP-08 is blocked by MXP-04, only the order MXP-04 then MXP-08 is possible. Its D7, R-6 and section 8 already record the blocker; only its OP-1 still says `blocked_by: []`, see OP-2. Agreement: yes.
 - **MXP-06** (Linux CI). It installs the Linux list, which already names `psutil` and `numpy`. The new `mlx` entry is false on Linux (A-P1), so the Linux install does not change. Agreement: yes.
 - **MXP-05** (done). It edits `air_llm/airllm/__init__.py` only. The guard raises before any third-party import on `x86_64` (`plans/MXP-05.md` C-8), so the new entries do not affect it.
 - **LMX-06** (line 32 of its unit). It keeps `sentencepiece` in `setup.py`; this plan keeps that entry. Agreement: yes.
@@ -233,14 +233,15 @@ The files this plan changes are not changed by any other unit (C3, C12). So no m
 ## 9. Open points
 
 - **OP-1. `packaging` is not declared.** The test imports `packaging`, which is not in `setup.py`, `units/README.md` or the module's list. It is a dependency of pytest (`packaging>=24`) and transformers (`packaging>=20.0`) (C10). The module says "no new test dependency". The planner keeps it undeclared (D7). If the owner wants an explicit test dependency, add `packaging` to "The Linux venv" in `units/README.md` and to MXP-07's install list. Not done here.
-- **OP-2. Stale planning text, not changed here.** A unit or module change belongs to its owner. (a) `plans/MXP-08.md` OP-1 says MXP-08 has `blocked_by: []`. Its unit file has `[MXP-04]` since commit 6d1f1c4 (C5), so the reviser should drop OP-1. (b) `units/README.md` line 147 lists MXP-08 in wave 0. Because MXP-08 is blocked by MXP-04, it belongs in wave 1, so line 148 would list it too. (c) MXP-08's `parallel_with` still lists wave-0 units (MXP-01, MXP-02, MXP-03, MXP-05, LMX-07, MTC-01, MTC-06, MTC-07). (d) `modules/mlx-platform.md` line 7 ("MXP-01 … MXP-05 and MXP-08 have no blockers") and line 24 ("in parallel from the start") have the same problem. MXP-04's own `parallel_with` is correct: it lists the rest of wave 0 without MXP-08.
+- **OP-2. Stale planning text, not changed here.** A unit or module change belongs to its owner. (a) `plans/MXP-08.md` OP-1 says MXP-08 has `blocked_by: []`. Its unit file has `[MXP-04]` since commit 6d1f1c4 (C5), so MXP-08's reviser should drop OP-1. (b) `units/README.md` line 147 lists MXP-08 in wave 0. Because MXP-08 is blocked by MXP-04, it belongs in wave 1, so line 148 would list it too. (c) MXP-08's `parallel_with` still lists wave-0 units (MXP-01, MXP-02, MXP-03, MXP-05, LMX-07, MTC-01, MTC-06, MTC-07). (d) `modules/mlx-platform.md` line 7 ("MXP-01 … MXP-05 and MXP-08 have no blockers") and line 24 ("in parallel from the start") have the same problem. MXP-04's own `parallel_with` is correct: it lists the rest of wave 0 without MXP-08.
 - **OP-3. Real pip and the real Mac are not run.** A-P1, A-P2 and A-P3 are checked by DAM-01, DAM-05 and, on CI, MXP-07 (DAM-08).
 - **OP-4. The floor.** A11 is not checked against PyPI here; the planner has only mlx-vlm's floor and the venv's 0.32.5.
 - **OP-5. No upper bounds.** `psutil` and `numpy` are unbounded, as decided (D3). A future incompatibility would be a new unit.
 
 ## 10. Summary of checked and assumed
 
-- **Checked by reading**: `air_llm/setup.py` (lines 1 to 48), `requirements.txt`, `air_llm/tests/conftest.py` (lines 16 to 32), the imports of `airllm_llama_mlx.py` and `persist/mlx_model_persister.py`, the front matter and Files sections of all units (C3, C5), the scope of MXP-07, DAM-01 and DAM-05, the docs rows P1, P2, F6, F7, the review lines 44 and 96 to 97, mlx-vlm's `requirements.txt` line 1, the venv metadata, and git state (no cited file changed since `73eb374`; the commit after it touches only `plans/BMX-19.md`).
+- **Checked by reading**: `air_llm/setup.py` (lines 1 to 48), `requirements.txt`, `air_llm/tests/conftest.py` (lines 16 to 32), the imports of `airllm_llama_mlx.py` and `persist/mlx_model_persister.py`, the front matter and Files sections of all units (C3, C5), the scope of MXP-07, DAM-01 and DAM-05, the docs rows P1, P2, F6, F7, the review lines 44 and 96 to 97, mlx-vlm's `requirements.txt` line 1, the venv metadata, and git state (no cited file changed since `73eb374`; the commits after it touch only `plans/BMX-19.md` and `plans/MXP-04.md`).
+- **Re-run at review** (`c44c1a3`, in a copy under `/tmp`, deleted afterwards): the step-3 text taken from this plan, against the current `setup.py` (2 failed, 1 passed) and with step 2 applied (each of AC1 to AC3 alone: `1 passed`); M1, M2 and M3 each `1 failed, 2 passed`, with the named test failing.
 - **Checked by running**, in `/tmp/mxp04-probe` (a `git archive` copy, not the repository): the three tests against the current `setup.py` (2 failed, 1 passed); the three tests against the candidate of step 2 (3 passed); mutations M1 (1 failed), M2 (1 failed) and M3 (1 failed); the `ast` lookup of `install_requires` on the candidate; and `packaging`'s parse and evaluation of the marker (True, False, False).
 - **Assumed, not run**: A11 (the floor), A-P1 (pip's use of the marker), A-P2 (arm64 wheels of `psutil` and `numpy`), A-P3 (the macOS resolution with `mlx[cpu]==0.32.5`).
 - **Open**: OP-1 (`packaging`), OP-2 (stale planning text in `plans/MXP-08.md`, `units/README.md` and `modules/mlx-platform.md`), OP-3 to OP-5.
