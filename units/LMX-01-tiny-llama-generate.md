@@ -33,13 +33,13 @@ Three MLX test files exist, but none builds a model or calls `generate` (P9; CHE
 - `AutoConfig` and `AutoTokenizer` load the tiny directory locally, with no network (the config has `model_type` `llama`).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_mlx_llama_generate.py::test_generate_returns_text` builds the tiny checkpoint, constructs `AirLLMLlamaMlx(str(path))`, calls `generate(np.array([[1, 3, 4]]), max_new_tokens=3)` and asserts a `str` is returned.
-- [ ] `linux-local` `::test_model_generate_yields_tokens` takes 3 items from `model_generate(mx.array([[1, 3, 4]]))` and asserts each is an `mx.array` of shape `(1,)` with a value in `[0, 128)`.
-- [ ] `linux-local` `::test_generation_is_deterministic` asserts two model objects on the same directory give the same 3 tokens.
-- [ ] `linux-local` `::test_split_files_exist` asserts that `<path>/splitted_model/` holds `model.embed_tokens.mlx.npz`, `model.layers.0.mlx.npz`, `model.layers.1.mlx.npz`, `model.norm.mlx.npz`, `lm_head.mlx.npz` and their `.mlx.done` markers.
-- [ ] `linux-local` `::test_missing_max_new_tokens_raises_today` asserts `TypeError` for `generate(ids)` (pins the fault of L11).
-- [ ] `linux-local` `::test_persister_patch_is_undone` asserts that after a test that used `use_mlx_persister`, `airllm.persist.model_persister.model_persister` is back to its previous value.
-- [ ] `linux-local` `T tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py` still pass in the same run as this file (the patch does not leak): `T tests/test_mlx_llama_generate.py tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py`.
+- [x] `linux-local` `T tests/test_mlx_llama_generate.py::test_generate_returns_text` builds the tiny checkpoint, constructs `AirLLMLlamaMlx(str(path))`, calls `generate(np.array([[1, 3, 4]]), max_new_tokens=3)` and asserts a `str` is returned.
+- [x] `linux-local` `::test_model_generate_yields_tokens` takes 3 items from `model_generate(mx.array([[1, 3, 4]]))` and asserts each is an `mx.array` of shape `(1,)` with a value in `[0, 128)`.
+- [x] `linux-local` `::test_generation_is_deterministic` asserts two model objects on the same directory give the same 3 tokens.
+- [x] `linux-local` `::test_split_files_exist` asserts that `<path>/splitted_model/` holds `model.embed_tokens.mlx.npz`, `model.layers.0.mlx.npz`, `model.layers.1.mlx.npz`, `model.norm.mlx.npz`, `lm_head.mlx.npz` and their `.mlx.done` markers.
+- [x] `linux-local` `::test_missing_max_new_tokens_raises_today` asserts `TypeError` for `generate(ids)` (pins the fault of L11).
+- [x] `linux-local` `::test_persister_patch_is_undone` asserts that after a test that used `use_mlx_persister`, `airllm.persist.model_persister.model_persister` is back to its previous value.
+- [x] `linux-local` `T tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py` still pass in the same run as this file (the patch does not leak): `T tests/test_mlx_llama_generate.py tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py`.
 
 ## Demo (M6, first half)
 `T tests/test_mlx_llama_generate.py -q`: a random 2-layer Llama model is split into MLX shards and generates 3 tokens through `AirLLMLlamaMlx` on the Linux CPU backend.

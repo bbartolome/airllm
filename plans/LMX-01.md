@@ -6,7 +6,7 @@ module: llama-mlx
 phase: phase:llama-harness
 milestone: M6
 based_on: b98d9f9f23875acc2e0ff89e2b75938e394cced9
-status: planned
+status: done
 ---
 
 # LMX-01 — Plan: tiny Llama generate harness
