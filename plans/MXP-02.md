@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:test-base
 milestone: M1
 based_on: 73666e60609ec1cc0463f7262c92f0b185287948
-status: draft
+status: planned
 ---
 
 # MXP-02 — Plan: CUDA test skips
@@ -24,7 +24,7 @@ This plan implements `units/MXP-02-cuda-test-skips.md`. It changes one file, `ai
 | D5 | Nothing else in the file changes. No import is added, moved or removed. `import torch` (line 4) and the top-level `from airllm.utils import ...` (line 7) stay. Line 7 must stay at the top level, because the ignore scan of MXP-01 matches it. | Unit MXP-02, Out of scope (the import at line 7 belongs to MXP-01); `plans/MXP-01.md` section 8, which says MXP-02 "must keep [its] top-level `airllm` imports", and its criterion AC5. |
 | D6 | The `sys.path.insert(0, '../airllm')` line (line 5) and the bodies of the tests stay as they are. They are not in the way. | Unit MXP-02, Scope (only the skips). |
 | D7 | Compression is not made to work without CUDA. The F3 failure stays open. | Unit MXP-02, Out of scope; OP6 in `plans/DECISIONS.md` (open, owner not confirmed). |
-| D8 | No file other than `air_llm/tests/test_compression.py` changes. | Unit MXP-02, Files. `units/README.md`, "Files that more than one unit changes" (lines 154 to 171): `test_compression.py` is in no row (CHECKED, C-11). |
+| D8 | No file other than `air_llm/tests/test_compression.py` changes. | Unit MXP-02, Files. `units/README.md`, "Files that more than one unit changes" (the table under line 161): `test_compression.py` is in no row (CHECKED, C-11). |
 | D9 | Environment: the shared venv `$HOME/.venvs/airllm-bonsai`; the command T of `units/README.md`, run from `air_llm/`, with `PYTHONDONTWRITEBYTECODE=1` and `-p no:cacheprovider`. No `pip install -e`, no npm, no Node. | `prompt.md`, Environment; `units/README.md`, "The Linux venv" and "The check command, called T". |
 
 Search of `plans/DECISIONS.md` for MXP-02: no entry names the unit (CHECKED by grep). The only open entry that touches this unit is OP6, through D7. No Navigator decision is needed: the unit file settles every choice in this plan.
@@ -45,9 +45,10 @@ The runs used `$HOME/.venvs/airllm-bonsai` from `air_llm/`, with `PYTHONDONTWRIT
 - **C-8** Probe B (a copy in `/tmp`): Probe A plus the code of `plans/MXP-01.md` section 4, steps 1 to 3 (the conftest, the guard test file, and the skip change in `test_mlx_input_types.py`). The whole suite gives `66 passed, 2 skipped, 1 deselected` and no failure. `T tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py` gives `6 passed`. The `--noconftest` control gives `3 passed, 3 skipped`, which confirms MXP-01 A-6.
 - **C-9** In Probe A, the top-level import rule of MXP-01 (`^(from|import)\s+(\.\.)?airllm`, multiline) still matches `test_compression.py`.
 - **C-10** `air_llm/tests/test_default_device.py` lines 17 to 26 replace `torch.cuda.is_available` while a test runs, and restore it in `tearDown`. The decorator reads the value once, when the module is imported, which is during collection and before any test runs. In Probes A and B both tests still skip in the whole suite, so the run-time replacement does not reach them.
-- **C-11** `blocked_by` and `unblocks`: MXP-02 has `blocked_by: []` and `unblocks: [MXP-06, MXP-07]`. MXP-06 and MXP-07 both list MXP-02 in `blocked_by`. The `parallel_with` list of MXP-02 names MXP-01, MXP-03, MXP-04, MXP-05, MXP-08 and LMX-07, and each of them names MXP-02 back (grep). The Files lists of those units do not contain `test_compression.py`: MXP-01 (three test files), MXP-03 (`test_automodel.py`), MXP-04 (`setup.py`, a new test), MXP-05 (`_platform_guard.py`, `__init__.py`, a new test), MXP-08 (`README.md`), LMX-07 (`utils.py`, a new test).
-- **C-12** `plans/` holds `DECISIONS.md`, `QUEUE.md` and `MXP-01.md` (committed as a draft at `73666e6`). No `plans/MXP-02.md` existed before this plan. `plans/DECISIONS.md` has no MXP-02 entry.
-- **C-13** While this plan was written, `plans/MXP-01.md` had uncommitted changes that this planner did not make. Another agent was revising it. This plan does not touch that file. Its current section 5a states the whole-suite counts for both merge orders, and they agree with C-6 and C-8.
+- **C-11** `blocked_by` and `unblocks`: MXP-02 has `blocked_by: []` and `unblocks: [MXP-06, MXP-07]`. MXP-06 and MXP-07 both list MXP-02 in `blocked_by`. The `parallel_with` list of MXP-02 names MXP-01, MXP-03, MXP-04, MXP-05, MXP-08, LMX-07, MTC-01, MTC-06 and MTC-07 (wave 0 of `units/README.md`), and each of them names MXP-02 back (grep). The Files lists of those units do not contain `test_compression.py`: MXP-01 (three test files), MXP-03 (`test_automodel.py`), MXP-04 (`setup.py`, a new test), MXP-05 (`_platform_guard.py`, `__init__.py`, a new test), MXP-08 (`README.md`), LMX-07 (`utils.py`, a new test), MTC-01 (`persist/model_persister.py`, a new test), MTC-06 (`airllm_lora.py`, a new test), MTC-07 (`inference_example.py`, a new test). (Reviser, at `a2a4339`.)
+- **C-12** `plans/` holds `DECISIONS.md`, `QUEUE.md`, `MXP-01.md` and this plan. At `a2a4339` `plans/MXP-01.md` has status `planned` and the branch `unit/MXP-01` exists. `plans/DECISIONS.md` has no MXP-02 entry. No file under `air_llm/` changed between `73666e6` (`based_on`) and `a2a4339` (reviser, `git diff --stat`).
+- **C-13** `plans/MXP-01.md` (planned) section 5a allows only the 2 CUDA failures of `test_compression.py` while MXP-02 is not merged, and no failure once it is. This agrees with C-6 and C-8 in both merge orders. This plan does not touch that file.
+- **C-14** Reviser, at `a2a4339`: Probe A repeated on a fresh copy of `air_llm/` in a temporary directory: `T tests/test_compression.py -rs` gives `2 skipped`, with `SKIPPED [1] tests/test_compression.py:18: needs CUDA (bitsandbytes compression)` and `...:46: ...`. The copy was deleted.
 
 ### 2.2 Read from the docs, not run
 
@@ -117,24 +118,26 @@ Additional check, not a unit criterion. The orchestrator runs it under `prompt.m
   - MXP-01 not on `feat/bonsai-mlx`: `60 passed, 5 skipped, 1 deselected, 5 subtests passed`, 0 failed (C-6);
   - MXP-01 on `feat/bonsai-mlx`: `66 passed, 2 skipped, 1 deselected, 5 subtests passed`, 0 failed (C-8).
 
-  In both cases the two `SKIPPED ... needs CUDA` lines are present, and `failed` does not appear.
+  These counts are for reference only. Other wave-0 units (MXP-03 … MXP-05, LMX-07, MTC-01, MTC-06, MTC-07) add tests, so the passed count grows with each merge, and once MXP-03 is merged `tests/test_automodel.py` no longer needs the deselect. The pass condition of R1 is: `failed` does not appear, there is no collection error, and the two `SKIPPED ... needs CUDA` lines are present.
 
 ## 6. Decisions the reviser should confirm
 
-- **R-1. AC2.** The unit's literal `git diff --stat` cannot show the change after the commit. The plan uses the three-dot form against `feat/bonsai-mlx`, which shows the same change. The text of the criterion is not changed.
-- **R-2. R1 counts.** They come from the probes and depend on the state of `feat/bonsai-mlx` at check time. The orchestrator uses the line that matches that state.
-- **R-3. Decorator style.** `unittest.skipUnless` (D4), not `pytest.mark.skipif`. The reviser confirms that this is the smallest option.
+- **R-1. AC2.** Confirmed by the reviser. The unit's literal `git diff --stat` cannot show the change after the commit. The plan uses the three-dot form against `feat/bonsai-mlx`, which shows the same change. The text of the criterion is not changed.
+- **R-2. R1 counts.** Confirmed by the reviser, with a change: the counts are for reference only, because other wave-0 units add tests. The pass condition is 0 failed and the two `needs CUDA` skip lines (section 5).
+- **R-3. Decorator style.** Confirmed by the reviser: `unittest.skipUnless` (D4), not `pytest.mark.skipif`. It needs no new import and matches the file's `unittest.TestCase` style.
 
 ## 7. Review parts
 
-One part: steps 1 to 7, and criteria AC1 and AC2. The reviser confirms this.
+- **Part 1 (the whole unit).** Steps 1, 2, 3, 4, 5, 6 and 7 (section 4). Tests: AC1 and AC2 (section 5). R1 is not a criterion; the reviewer reads its result in the report. The reviewer also checks that the diff adds exactly the two decorator lines of step 1 and changes nothing else.
 
 ## 8. Agreement with the downstream units and the other plans
 
 - **MXP-06 and MXP-07** (`blocked_by` includes MXP-02). MXP-06's third criterion runs the whole test command and needs exit 0. MXP-07 defines a macOS workflow step that runs the same command. With MXP-02 merged, the two CUDA tests skip and the exit is 0 (C-6, C-8). Without it, a host with mlx gets the failures of C-2. The blocker is correct. On macOS, the file is collected only when mlx is installed (MXP-01's `collect_ignore`), and then it skips (A-1). No change to MXP-06 or MXP-07 is needed.
 - **MXP-03** (wave 0, parallel). Its third criterion runs `--deselect tests/test_compression.py` and notes that MXP-02 is parallel. After MXP-02 the deselect is no longer needed, but it still gives 0 failed. Its Files (`test_automodel.py`) do not overlap with this plan. MXP-03's planner decides whether to keep the deselect. No change here.
-- **MXP-01** (wave 0, parallel; draft in `plans/MXP-01.md`, with a revision in progress). No shared file. Its ignore scan still matches `test_compression.py` after this change (C-9). Its whole-suite counts depend on the merge order, and its section 5a states both: `2 failed` before MXP-02 and no failure after it. That agrees with C-6 and C-8. Its criterion AC6, the grep of "MLX is only available on macOS" equal to 0, holds in both orders. No change to this plan is needed.
-- **BMX units, LMX units, MXP-04, MXP-05, MXP-08**: none changes `test_compression.py` (C-11). No change.
+- **MXP-01** (wave 0, parallel; `plans/MXP-01.md` is planned and `unit/MXP-01` exists). No shared file. Its ignore scan still matches `test_compression.py` after this change (C-9). Its whole-suite counts depend on the merge order, and its section 5a states both: `2 failed` before MXP-02 and no failure after it. That agrees with C-6 and C-8. Its criterion AC6, the grep of "MLX is only available on macOS" equal to 0, holds in both orders. No change to this plan is needed.
+- **BMX units, LMX units, MTC units, MXP-04, MXP-05, MXP-08**: none changes `test_compression.py` (C-11). No change.
+- **MTC-03, MTC-04, MTC-09** run the suite with `--deselect tests/test_compression.py`; that gives the same result whether MXP-02 is merged or not. MTC-04 adds a guard in `airllm_base.py` and a new `test_compression_guard.py`, not in this file; the skip here stays correct after it. No change.
+- **BMX-18** lists its test files explicitly and does not include `test_compression.py`. No change.
 - `units/README.md` line 99 ("2 failed (CUDA, fixed by MXP-02)") describes the baseline before any unit. It stays correct after the merge. No change.
 - `docs/apple-silicon-limitations.md` row P6: no change.
 
