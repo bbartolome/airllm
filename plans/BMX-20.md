@@ -6,12 +6,14 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: 4358618
-status: draft
+status: planned
 ---
 
 # BMX-20 — Plan: check script
 
 This plan implements `units/BMX-20-check-script.md`. It adds two files, `scripts/bonsai_check.py` and `air_llm/tests/test_bonsai_check_script.py`. It changes no product code and no other file. It is based on HEAD `4358618` with a clean tree. The files of section 2 changed between `e6aa8cd` and `4358618` only in `units/DAM-02-bonsai-output-vs-mlx-vlm.md` (step 3) and `plans/DECISIONS.md` (one line); `git diff --name-only` over `scripts`, `air_llm/airllm/bonsai_mlx`, the test fixtures and the unit files of this plan shows nothing else.
+
+Revised at HEAD `8a01d9d`, which adds only this plan to `4358618`. The revision changed three things: every test run passes `--pack` explicitly, because the default is the real 27B pack present on this host (D19, section 4); the precondition of the EOS test requires `s[0..3]` pairwise distinct (D21); and the optional Linux probe in the second venv (old step 7) is removed, because that venv has no torch and `import airllm` needs torch on Linux (C-17). No unit file was changed.
 
 Eight findings come first. None needs a person; each is settled in section 1 or in section 8.
 
@@ -46,9 +48,9 @@ Eight findings come first. None needs a person; each is settled in section 1 or 
 | D16 | Output. A text report: one `key: value` line per key, `first_step_top` and `generated_ids` each on their own lines, and a verdict line when compared. With `--json PATH` the JSON is written after the text and before the verdict is returned, so exit 1 still leaves the report. Nothing is written otherwise, and nothing goes into the pack. | Unit Scope 4 ("writes no file unless `--json` is given") | Unit text; the order is a plan choice |
 | D17 | `--logit-tol` is a float, default `DEFAULT_LOGIT_TOL = 0.05`, a module constant. The real-pack bar is applied by DAM-02 on a Mac and is not run here. | Unit Decisions bullet 4; `modules/bonsai-mlx.md` line 312 | Unit text |
 | D18 | `mlx_vlm` is imported only inside `reference_run`. `mlx.core`, `numpy`, `json`, `argparse`, `time`, `resource` and `airllm.bonsai_mlx.model` are imported at the top of the script. | Unit "Structure" and Decisions; `modules/bonsai-mlx.md` "Reference" (the new code must not import mlx-vlm) | Unit text |
-| D19 | Test environment. The subprocess tests run `sys.executable` with `PYTHONDONTWRITEBYTECODE=1`, `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. The run tests use `cwd=REPO`; test 8 uses an empty temporary directory as `cwd`. In-process tests load the script by path inside the test function and call `pytest.importorskip("mlx.core")` first. | `units/README.md` "Testing principles" (no network, nothing written into the repository); `modules/bonsai-mlx.md` "Testing principles"; `air_llm/tests/test_bonsai_automodel.py` line 70 (the `_run_child` pattern) | Unit text; the environment variables are a plan choice |
+| D19 | Test environment. Every run of the script in a test, subprocess or in-process `main`, passes `--pack` explicitly with `tiny_pack_dir` or a copy of it; only test 9 (`--help`) omits it. Without `--pack` the script would use `BONSAI_PACK_DIR` or the real 27B pack under `.models/`, which exists on this host (C-12). The subprocess tests run `sys.executable` with `PYTHONDONTWRITEBYTECODE=1`, `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. The run tests use `cwd=REPO`; test 8 uses an empty temporary directory as `cwd`. In-process tests load the script by path inside the test function and call `pytest.importorskip("mlx.core")` first. | `units/README.md` "Testing principles" (no network, nothing written into the repository); `modules/bonsai-mlx.md` "Testing principles"; `air_llm/tests/test_bonsai_automodel.py` line 70 (the `_run_child` pattern) | Unit text; the environment variables are a plan choice |
 | D20 | Test 7 is skipped when `importlib.util.find_spec("mlx_vlm")` is not None. Otherwise it asserts exit status 2 and the text `mlx_vlm` on stderr. | Unit criterion 7 ("in the first venv"); plan choice (O-10) | Plan choice |
-| D21 | No test hard-codes a generated token. Expected ids come from `generate_ids` or from another run. The EOS test builds `s` at run time and checks its precondition: `s[0..2]` distinct and none in the EOS set, and `s[3]` not in the EOS set. | BMX-14 criterion (distinct greedy tokens); BMX-15 criterion `test_stops_at_eos_248046` | Plan choice |
+| D21 | No test hard-codes a generated token. Expected ids come from `generate_ids` or from another run. The EOS test builds `s` at run time and checks its precondition: `s[0..3]` pairwise distinct and none in the EOS set. Distinctness of `s[3]` from `s[0..2]` is needed: if `s[j] == s[3]` for some `j < 3`, the swap of rows `s[3]` and 248046 makes step `j` pick 248046, and the stop comes before step 3. This is the precondition form of BMX-15 (`plans/BMX-15.md` D20, `len(set(s)) == 8`), which also holds. | BMX-14 criterion (distinct greedy tokens); BMX-15 criterion `test_stops_at_eos_248046` | Plan choice |
 
 ## 2. Facts checked and assumed
 
@@ -70,10 +72,11 @@ Eight findings come first. None needs a person; each is settled in section 1 or 
 - **C-14 BMX-15.** Its unit Scope 5 to 8 sets the stop rule that D4 copies. Its criteria include `test_no_extra_forward` (6 calls for 6 tokens), the two swap-based EOS tests, and `generation_defaults.eos_token_ids == (248046, 248044)` on the tiny pack. `plans/BMX-15.md` line 28 (D5) and line 240 say that BMX-20 copies the rule.
 - **C-15 Docs.** `docs/apple-silicon-limitations.md` section 10 (lines 279 to 292): the four items in the unit's Why are there (rows at lines 284, 290, 291 and 292). `docs/apple-silicon-review.md` does not describe this script.
 - **C-16 Decisions.** Used from `plans/DECISIONS.md`: OP1, OP3, OP4, OP5, OP7 and OP10; the section "2026-12-01: Navigator decisions, delegated by the owner" (entry "Torch import and default decoding"). Two later entries do not touch BMX-20: the BMX-17 and BMX-22 entry and the DAM-02 loosening (commit `91a87ac`, step 3 only).
+- **C-17 Second venv and `import airllm` (revision).** `air_llm/airllm/__init__.py` lines 17 to 20: off darwin it imports `airllm_base`, whose line 8 is `import torch`. In `$HOME/.venvs/airllm-bonsai-vlm/bin/python -I -B`, `importlib.util.find_spec("torch")` is None. So on Linux the script cannot run in the second venv; on darwin the package imports the Bonsai class without torch (lines 13 to 16).
 
 ### 2.2 Assumed (not run)
 
-- **A-1** `mlx_vlm.load(pack_dir)` accepts the pack and returns mlx-vlm's prism model, with `strict=True` loading of the whole pack including the vision tower and the processor (unit A12; `units/README.md` A12). The pack's own path does not use `mlx_vlm.load` (C-11). The tiny pack has no processor files and no vision tower, and BMX-19 says `load` needs them, so Linux cannot prove A-1 with the tiny pack. DAM-02 proves it on a Mac. Section 4, step 7 is an optional probe of the failure path.
+- **A-1** `mlx_vlm.load(pack_dir)` accepts the pack and returns mlx-vlm's prism model, with `strict=True` loading of the whole pack including the vision tower and the processor (unit A12; `units/README.md` A12). The pack's own path does not use `mlx_vlm.load` (C-11). The tiny pack has no processor files and no vision tower, and BMX-19 says `load` needs them, so Linux cannot prove A-1 with the tiny pack. DAM-02 proves it on a Mac. No Linux probe is planned: on Linux the script's top-level import of `airllm.bonsai_mlx.model` runs `airllm/__init__.py`, whose non-darwin branch imports `airllm_base` and so torch (lines 17 to 20; `airllm_base.py` line 8 is `import torch`), and the second venv has no torch (C-10). The script therefore cannot reach `reference_run` there (revision, C-17).
 - **A-2** `lm(ids, cache=lm.make_cache()).logits` gives logits of shape `(1, L, V)` for the prompt ids, and `[:, -1, :]` is the last position. This is the call BMX-19 makes on its hand-built model (`out.logits`).
 - **A-3** The GPU branch of `device` (`mx.DeviceType.gpu`) is not run on Linux. The CPU branch is CHECKED (C-13).
 - **A-4** `mx.argmax` returns the lowest index among equal maxima. This matters only for exact ties.
@@ -117,7 +120,9 @@ The implementer works in a clean tree with `VENV="${AIRLLM_VENV:-$HOME/.venvs/ai
 
 **Step 6. Tree and imports.** `git status --short` shows exactly `?? scripts/bonsai_check.py` and `?? air_llm/tests/test_bonsai_check_script.py`. `grep -n "import mlx_vlm" scripts/bonsai_check.py` shows one line, inside `reference_run`.
 
-**Step 7. Optional probe, not a test and not committed.** In the second venv (`$AIRLLM_VLM_VENV`, default `$HOME/.venvs/airllm-bonsai-vlm`), build the tiny pack into a new directory under `/tmp` with `build_tiny_pack`, then run `scripts/bonsai_check.py --pack <tmp pack> --raw --prompt "a b c" --max-new-tokens 4 --compare-mlx-vlm` with `PYTHONDONTWRITEBYTECODE=1`. Record the exit status and the first lines of the message in the implementer's report. Exit 0 or 1 means `mlx_vlm.load` accepted the tiny pack; exit 2 with the traceback is expected if it needs the processor files. Delete the `/tmp` directory afterwards. This is the only way to test A-1 on Linux, and it proves nothing about the real pack.
+There is no step 7. The draft's optional probe in the second venv was removed at revision: that venv has no torch, so on Linux the script fails at `import airllm` before `reference_run` is reached (A-1, C-17), and the probe could prove nothing about the real pack anyway.
+
+**Never the real pack.** The real pack is present on this host (C-12), and it is the script's default `--pack`. Every run in steps 1 to 5 and in every test passes `--pack` with the tiny pack or a copy of it, except `--help`. No command of this plan runs the script without `--pack`.
 
 ## 5. One test for each acceptance criterion
 
@@ -126,12 +131,12 @@ All tests are `linux-local` and live in `air_llm/tests/test_bonsai_check_script.
 | # | Test (criterion) | Runs | Asserts | Red run |
 |---|---|---|---|---|
 | 1 | `::test_runs_on_tiny_pack` (criterion 1) | Subprocess: `--pack <tiny> --raw --prompt "a b c" --max-new-tokens 4 --json <tmp>/r.json` | Exit 0; `set(report) == EXPECTED_KEYS`; `len(generated_ids) <= 4`; `len(first_step_top) == 10`; `prefill_seconds > 0`; `device == ("gpu" if metal_available else "cpu")`, which is `"cpu"` on Linux (O-8) | Fails: exit 2, no file |
-| 2 | `::test_chat_path_on_tiny_pack` (criterion 2) | Two subprocess runs: raw and chat, `"a b c"`, `--max-new-tokens 4` | Both `prompt_token_count == 3`; `generated_ids` equal | Fails |
+| 2 | `::test_chat_path_on_tiny_pack` (criterion 2) | Two subprocess runs, each with `--pack <tiny>`: raw and chat, `"a b c"`, `--max-new-tokens 4` | Both `prompt_token_count == 3`; `generated_ids` equal | Fails |
 | 3 | `::test_reference_uses_the_same_eos_rule` (criterion 3) | Script loaded by path. (a) Tiny pack, `--compare-mlx-vlm`, with `reference_run` replaced by a recorder that returns the ids and top of a prior run without compare. (b) `s` = `generate_ids([[1, 2, 3]], max_new_tokens=8, eos_token_id=[])` on the tiny pack, with the precondition of D21; `swap_lm_head_rows(tiny, tmp/"eos3", s[3], 248046)`; a stub that returns the ids and top of a prior run on that swapped pack | (a) The recorder's `eos_token_ids == (248046, 248044)`. (b) JSON `generated_ids == s[:3]`, `ids_match` true, `stopped_at_eos` true; `main` returns 0 | Fails at `main` (no script) |
-| 4 | `::test_ids_equal_generate_ids` (criterion 4) | In-process `main` with `--raw --prompt "a b c" --max-new-tokens 4 --json` | JSON `generated_ids == AirLLMBonsaiMlx(tiny).generate_ids([[1, 2, 3]], max_new_tokens=4)` | Fails |
-| 5 | `::test_prompt_tokens_option` (criterion 5) | Subprocess: `--prompt-tokens 40 --max-new-tokens 1` | Exit 0; `prompt_token_count == 40`; `decode_seconds_per_token is None` (no decode step, D7) | Fails |
+| 4 | `::test_ids_equal_generate_ids` (criterion 4) | In-process `main` with `--pack <tiny> --raw --prompt "a b c" --max-new-tokens 4 --json <tmp>/r.json` | JSON `generated_ids == AirLLMBonsaiMlx(tiny).generate_ids([[1, 2, 3]], max_new_tokens=4)` | Fails |
+| 5 | `::test_prompt_tokens_option` (criterion 5) | Subprocess: `--pack <tiny> --prompt-tokens 40 --max-new-tokens 1` (default prompt; the tiny tokenizer maps its five words to `<unk>`, id 0, so the 40 ids are 0) | Exit 0; `prompt_token_count == 40`; `decode_seconds_per_token is None` (no decode step, D7) | Fails |
 | 6 | `::test_compare_flag_with_stub` (criterion 6) | Script loaded by path. A run without compare gives the ids and top. Then `main(... --compare-mlx-vlm)` with stub A (the same ids and top), stub B (other ids), stub C (the same ids, each top logit + 0.2) | A: returns 0, JSON `ids_match` true, `max_top_logit_diff <= DEFAULT_LOGIT_TOL`. B: returns 1, `ids_match` false. C (added here, covers the tolerance path): returns 1, `max_top_logit_diff` about 0.2. Also `DEFAULT_LOGIT_TOL == 0.05` | Fails |
-| 7 | `::test_compare_flag_without_mlx_vlm` (criterion 7) | Skipped when `find_spec("mlx_vlm")` is not None. Else a subprocess: `--raw --prompt "a b c" --max-new-tokens 2 --compare-mlx-vlm` | Return code 2 and `"mlx_vlm"` in stderr (D20) | Fails on the stderr assertion; the missing file also gives 2 |
+| 7 | `::test_compare_flag_without_mlx_vlm` (criterion 7) | Skipped when `find_spec("mlx_vlm")` is not None. Else a subprocess: `--pack <tiny> --raw --prompt "a b c" --max-new-tokens 2 --compare-mlx-vlm` | Return code 2 and `"mlx_vlm"` in stderr (D20) | Fails on the stderr assertion; the missing file also gives 2 |
 | 8 | `::test_writes_nothing_without_json` (criterion 8) | Subprocess with `cwd` an empty `tmp_path/"work"`: `--pack <tiny> --raw --prompt "a b c" --max-new-tokens 2` | Exit 0; the names, sizes and `st_mtime_ns` of the tiny pack's files are equal before and after; the working directory is still empty | Fails |
 | 9 | `::test_help_names_every_argument` (criterion 9, the `--help` command) | Subprocess: `--help`, from `REPO` | Exit 0; stdout contains `--pack`, `--prompt`, `--raw`, `--prompt-tokens`, `--max-new-tokens`, `--show-top`, `--json`, `--compare-mlx-vlm` and `--logit-tol` | Fails |
 
@@ -155,7 +160,11 @@ Test 3 uses `s` only from the same run, never a stored sequence, so a change of 
 
 ## 7. Review parts
 
-One part. The reviewer runs the test file and the closure of step 4, then checks the following: only the two files of section 3 changed (`git status --short`); the red run of step 1 gave the failures stated in section 5; `import mlx_vlm` occurs once, inside `reference_run`; `main` calls `reference_run` by its global name with keyword arguments; the own run uses `make_cache` and `forward` and never `generate_ids`; the JSON is written before the verdict is returned; the exit statuses of D14; test 7 asserts `mlx_vlm` on stderr; test 1 compares `device` with `metal_available`; no test writes into the repository.
+One part: the plan is small (two new files, one script and its test file).
+
+- **Part 1.** Steps 0, 1, 2, 3, 4, 5 and 6 of section 4, with tests 1 to 9 of section 5 (criteria 1 to 9).
+
+The reviewer runs the test file and the full suite of step 4, then checks the following: every script run in the tests passes `--pack` with the tiny pack or a copy (only `--help` omits it; D19); only the two files of section 3 changed (`git status --short`); the red run of step 1 gave the failures stated in section 5; `import mlx_vlm` occurs once, inside `reference_run`; `main` calls `reference_run` by its global name with keyword arguments; the own run uses `make_cache` and `forward` and never `generate_ids`; the JSON is written before the verdict is returned; the exit statuses of D14; test 7 asserts `mlx_vlm` on stderr; test 1 compares `device` with `metal_available`; no test writes into the repository.
 
 ## 8. Open points
 
