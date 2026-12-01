@@ -352,6 +352,9 @@ class AirLLMLlamaMlx:
         self.initial_available = psutil.virtual_memory().available / 1024 / 1024
 
 
+        # One backend per process (MTC-OP1): this class splits and loads through the MLX persister.
+        ModelPersister.require("mlx")
+
 
         self.model_local_path, self.checkpoint_path = find_or_create_local_splitted_path(model_local_path_or_repo_id,
                                                                                          layer_shards_saving_path,
