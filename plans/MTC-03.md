@@ -4,7 +4,7 @@ title: "Torch base class requires the safetensors persister"
 unit: units/MTC-03-base-class-requires-safetensors.md
 module: mac-torch-compat
 based_on: 8d8ea8c938a0686656b552ad53b1c7c03d38571b
-status: draft
+status: planned
 ---
 
 # MTC-03 — Plan: base class requires safetensors
@@ -47,6 +47,7 @@ Summary: before the split, the torch base class calls `ModelPersister.require("s
 - **C13** `plans/DECISIONS.md` lines 41, 49, 50, 87 and `units/README.md` lines 172 to 185 say what is recorded in 1; the module's table row F1 and open points MTC-OP1 to MTC-OP3 are as quoted. `units/MTC-03-*.md` has no revision note (grep for "revis", "changed" and "note" finds none).
 - **C14** Files of other units that name `airllm_base.py`, checked by grep of `units/*.md` and `plans/*.md`: `units/MTC-04-compression-guard.md` changes it; `units/MTC-02-*.md`, `units/MTC-06-*.md` and `units/DAM-09-*.md` mention it without changing it (`units/DAM-10-*.md` does not); `plans/LMX-02.md` and `plans/LMX-08.md` (both draft or in review) list no shared file with this unit (LMX-08 changes only `utils.py`). No other draft or planned plan changes `airllm_base.py`.
 - **C15** The unit's `airllm_base.py` line numbers (84, 138 to 140, 150, 158, 167) are current. Its `utils.py` numbers (664 to 816) are stale: LMX-07 moved them. The persister calls in the split are now at 678, 696, 754 and 834.
+- **C16** (Reviser, at `46db0f3`.) Offline reachability, read-only run in the venv without writing a file: with `airllm.airllm_base.find_or_create_local_splitted_path` patched to raise a marker and the global set to `None`, `AirLLMBaseModel("x")` raises the marker and leaves the global `None` (the red state of test 1 in step 3). `airllm.persist.mlx_model_persister.MlxModelPersister` imports in the venv. `airllm/persist/__init__.py` only does `from .model_persister import ModelPersister`, so `from airllm.persist import model_persister` gives the submodule.
 
 ### 2.2 Assumed (not verified in this round)
 
@@ -132,12 +133,12 @@ Run the tests from `air_llm/`. Define `T` as `cd /Users/bbartolome/workspace/air
 3. Write the test file (3.2). Run `T tests/test_base_requires_safetensors.py`. Expected red: test 1 fails at the final `assert` (the global is still `None`), test 2 fails with `Failed` from `_fail_split`, test 3 fails at the final `assert`. Record the output.
 4. Insert the statement (3.1). Run the same file. Expected green: three passed (or three skipped if mlx is absent; in the venv mlx is present, so three passed).
 5. Mutation check, one at a time, restoring the line after each:
-   - (a) move the `require` line below the `find_or_create_local_splitted_path(` statement: test 1 fails.
-   - (b) replace it with `ModelPersister.get_model_persister()`: test 3 fails (the patched kind `"mlx"` makes an MLX persister); test 1 still passes on Linux.
-   - (c) replace it with `ModelPersister.require("mlx")`: tests 1 and 3 fail.
-   - (d) delete the line: tests 1 and 2 fail.
+   - (a) move the `require` line below the `find_or_create_local_splitted_path(` statement: all three tests fail (the patched split runs first: tests 1 and 3 leave the global `None`, test 2 hits `_fail_split`).
+   - (b) replace it with `ModelPersister.get_model_persister()`: tests 2 and 3 fail (test 2: the active MLX persister is returned without error, then `_fail_split` runs; test 3: the patched kind `"mlx"` makes an MLX persister); test 1 still passes on Linux.
+   - (c) replace it with `ModelPersister.require("mlx")`: all three tests fail (tests 1 and 3: the global becomes an `MlxModelPersister`; test 2: the MLX persister is accepted and `_fail_split` runs).
+   - (d) delete the line: all three tests fail (same outcomes as step 3).
 6. Run `T tests/test_default_device.py tests/test_expert_streaming_compression.py` (AC 4). Expected: pass.
-7. Run the full AC 5 command. Expected: 0 failed; passed count equal to the baseline plus 3 (the new tests); skipped count unchanged.
+7. Run the full AC 5 command. Expected: 0 failed; passed count equal to the baseline plus 3 (the new tests); skipped count unchanged. Also check the AC's own bound: the passed count is at least 60 (the unit's baseline; it may only grow).
 8. Check the diff: `git status --short` lists exactly `air_llm/airllm/airllm_base.py` (modified) and `air_llm/tests/test_base_requires_safetensors.py` (new). `git diff` shows one added comment line, one added statement, one blank line. Do not commit (the orchestrator commits).
 
 ## 5. Test for each acceptance criterion
@@ -163,10 +164,11 @@ Both orders are correct:
 - MTC-04 first: the same placement results, since the guard is above the `require` line in both orders. The `require` line is still directly above the split.
 - This unit's tests use `compression` unset, so they pass with or without MTC-04. MTC-04's guard raises before the persister is created, so a `compression="4bit"` constructor without CUDA fails with `ValueError` before any shard download in both orders (DAM-10 step 2 relies on this).
 - MTC-04's AC 5 runs this unit's test file, which exists only after MTC-03. The `blocked_by` entry of MTC-04 encodes that; no change is needed.
+- After this unit, every `AirLLMBaseModel` construction calls `require("safetensors")` before the split. MTC-04's `test_constructor_passes_with_cuda` expects the marker from the patched split, so its planner must set the persister global to `None` (or a `SafetensorModelPersister`) with `monkeypatch` first, as the tests here do; otherwise an MLX persister left in the global by another test would give `RuntimeError` instead of the marker. Noted for the MTC-04 planner; no unit change is needed.
 
 ### 6.2 MTC-09 (`airllm_llama_mlx.py`, blocked by LMX-06 and MTC-01)
 
-MTC-09's AC 2, `test_mlx_first_then_torch_raises`, expects `AirLLMBaseModel("x")` to raise `RuntimeError` after an MLX Llama model has created the MLX persister. That behaviour is this unit's. If MTC-09 merges before MTC-03, AC 2 fails at its last assertion. This unit is correct in either order: its tests do not use MTC-09. The gap is in MTC-09's `blocked_by` (open point O1). The planner of MTC-09 should use the top-level `airllm` tree too, as D8 says.
+MTC-09's AC 2, `test_mlx_first_then_torch_raises`, expects `AirLLMBaseModel("x")` to raise `RuntimeError` after an MLX Llama model has created the MLX persister. That behaviour is this unit's. Without MTC-03, `AirLLMBaseModel("x")` does not read the persister before its split, so AC 2 fails at its last assertion. This unit is correct in either order: its tests do not use MTC-09. The order is now a blocker: commit `00f07eb` added MTC-03 to MTC-09's `blocked_by` and MTC-09 to this unit's `unblocks` (O1, resolved). MTC-09 stays in wave 6 (MTC-03 is in wave 1), so the waves and `parallel_with` lists do not change. `modules/mac-torch-compat.md` (dependency graph, "MTC-09 ... (needs 01; ...)") does not show the new edge; module files are not changed by revisers, so this is noted for the orchestrator. The planner of MTC-09 should use the top-level `airllm` tree too, as D8 says.
 
 ### 6.3 MTC-05 (`auto_model.py`, blocked by BMX-16, MTC-02, MTC-03)
 
@@ -189,15 +191,23 @@ MTC-02 (`airllm/__init__.py`, `airllm/_exports.py`) and MTC-07 (`inference_examp
 
 ### 6.7 Units that share no file with this unit
 
-`utils.py` (LMX-07 done, LMX-08 in revision) is not changed here; the unit's stale line numbers are replaced by the current ones (C15). The units in `parallel_with` of MTC-03 (LMX-01, LMX-02, LMX-08, BMX-02, BMX-23, MXP-06, MXP-07) change none of `airllm_base.py` (C14).
+`utils.py` (LMX-07 done, LMX-08 in review on its branch) is not changed here; the unit's stale line numbers are replaced by the current ones (C15). The units in `parallel_with` of MTC-03 (LMX-01, LMX-02, LMX-08, BMX-02, BMX-23, MXP-06, MXP-07) change none of `airllm_base.py` (C14).
 
 ## 7. Open points
 
-- **O1 (MTC-09 `blocked_by`).** MTC-09 is not blocked by MTC-03, but its AC 2 needs MTC-03's torch-side check (6.2). Suggested to the orchestrator: add MTC-03 to MTC-09's `blocked_by`, or have MTC-09 mark AC 2 as after MTC-03. This plan does not change that unit. MTC-03 is correct in either order.
+- **O1 (MTC-09 `blocked_by`): RESOLVED by the reviser.** MTC-09's AC 2 needs MTC-03's torch-side check (6.2). Commit `00f07eb` (`docs(MTC-03,MTC-09): block MTC-09 on MTC-03`) adds MTC-03 to `blocked_by` of `units/MTC-09-*.md` and MTC-09 to `unblocks` of `units/MTC-03-*.md`. No cycle (MTC-03 is blocked by MTC-01 only). MTC-09 was not in the pipeline (no plan, no branch). Left for the orchestrator: the module file's dependency graph does not show the edge.
 - **O2 (baseline numbers in AC 5).** The unit's "60 passed, 3 skipped" predates the MXP, LMX, BMX and MTC-01 merges; `units/README.md` line 103 gives another set of numbers for an earlier point. The plan fixes no number: the implementer records the count at step 2 and requires 0 failed and a passed count that is the baseline plus the three new tests. The orchestrator may update the unit's numbers.
-- **O3 (stale `utils.py` line numbers in the unit).** The unit's 664 to 816 and 88 to 101 do not match the current file (C15). No effect on this code; the plan uses current lines and text anchors.
+- **O3 (stale `utils.py` line numbers in the unit).** The unit's 664 to 816 do not match the current file (C15); its 88 to 101 for `default_device()` are current (C5). No effect on this code; the plan uses current lines and text anchors.
 - **O4 (darwin without mlx).** `conftest.py` ignores this file there (C10). No action for `linux-local`; a Mac run is DAM-09's.
 
 ## 8. Not changed by this plan
 
-`persist/model_persister.py`, `utils.py`, `conftest.py`, `airllm_lora.py`, `auto_model.py`, `airllm/__init__.py`, `docs/apple-silicon-limitations.md`, `README.md`, `units/*`, `modules/*` and `plans/*` other than this file. The unit file and the module file are not edited by the planner.
+`persist/model_persister.py`, `utils.py`, `conftest.py`, `airllm_lora.py`, `auto_model.py`, `airllm/__init__.py`, `docs/apple-silicon-limitations.md`, `README.md`, `units/*`, `modules/*` and `plans/*` other than this file. The unit file and the module file are not edited by the planner. (The reviser's blocker change in commit `00f07eb`, O1, is a unit-file change outside this plan's code.)
+
+## 9. Review parts
+
+One part (small plan).
+
+| Part | Steps | Tests and checks | Files |
+|---|---|---|---|
+| P1 | Section 4, steps 1 to 8 (with 3.1 and 3.2) | `test_constructor_requires_safetensors` (AC 1), `test_conflict_raises_before_split` (AC 2), `test_constructor_does_not_use_the_platform_default` (AC 3), the AC 4 command, the AC 5 command | `air_llm/airllm/airllm_base.py`, `air_llm/tests/test_base_requires_safetensors.py` |
