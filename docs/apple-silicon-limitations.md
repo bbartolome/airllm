@@ -7,7 +7,7 @@
 - The findings come from reading the code and the model files.
 - No test was run on Apple silicon.
 - Each finding gives a file and a line number.
-- Section 9 lists the points that need a test on Apple silicon.
+- Section 10 lists the points that need a test on Apple silicon.
 
 ## 2. Summary
 
@@ -19,13 +19,14 @@
 - The README quick-start code fails.
 - Each generated token reads all model weights from disk.
 - Long prompts and long contexts need much memory.
-- The Bonsai 2.5 MLX pack needs new model code. It also needs a transform that AirLLM does not have.
+- The Bonsai 2.5 MLX pack needs a new model class. The class needs a new cache and a new transform.
+- The Bonsai pack is complete on disk. Its weight file is 8,595,477,990 bytes.
 
 ## 3. Why only Llama and Mistral pass
 
 1. On macOS, `auto_model.py` checks the model architecture against a fixed list. Line 31 defines the list.
 2. Lines 69 to 73 raise a `ValueError` for any other architecture.
-3. The check runs before any download starts.
+3. The check runs after `AutoConfig` reads the model configuration. An unknown model type fails there first.
 4. The Mac path uses one class that AirLLM defines by hand. The class is in `airllm_llama_mlx.py`.
 5. The class has its own normalization, attention, feed-forward, and block code.
 6. The class does not call a Hugging Face model.
@@ -40,16 +41,19 @@ A failure means the use case stops.
 
 | ID | Failure | Location |
 |---|---|---|
-| B1 | The PyTorch MPS path cannot run on macOS. | `auto_model.py` lines 65 to 74; `__init__.py` lines 5 to 10 |
-| B2 | Only Llama and Mistral pass the check. A direct call to the MLX class skips the check. | `auto_model.py` lines 31, 69 to 73 |
-| B3 | Compression fails. The code calls `.cuda()`, which needs an NVIDIA GPU. | `utils.py` lines 513, 523, 575 to 577 |
-| B4 | Pre-quantized checkpoints fail. Quantization handling is commented out. Packed integers are cast to float16. | `airllm_llama_mlx.py` line 73 (commented out); `persist/mlx_model_persister.py` line 79 |
-| B5 | Models with an explicit head dimension fail. Mistral-Nemo is an example. The failure point is not verified. | `airllm_llama_mlx.py` lines 40 to 41, 55 to 72 |
-| B6 | A new install cannot import AirLLM until mlx is installed by hand. mlx is not declared. | `setup.py` lines 30 to 42; README |
-| B7 | Intel Macs fail or fail with an unclear message. No arm64 check exists. | `airllm_llama_mlx.py` line 11; `__init__.py` lines 5 to 9 |
-| B8 | The README quick-start fails. `model.device` and `.sequences` do not exist on the MLX class. | `airllm_llama_mlx.py` lines 233, 302; README lines 133, 138 |
-| B9 | LoRA training is not available on macOS. The default device is `cuda:0`. | `__init__.py` lines 8 to 10; `airllm_lora.py` line 93 |
-| B10 | `inference_example.py` fails at import on macOS. | `inference_example.py` line 1 |
+| F1 | The PyTorch MPS path cannot run on macOS. | `auto_model.py` lines 65 to 74; `__init__.py` lines 5 to 10 |
+| F2 | Only Llama and Mistral pass the check. A direct call to the MLX class skips the check. | `auto_model.py` lines 31, 69 to 73 |
+| F3 | Compression fails. The code calls `.cuda()`, which needs an NVIDIA GPU. | `utils.py` lines 513, 523, 575 to 577 |
+| F4 | Pre-quantized checkpoints fail. Quantization handling is commented out. Packed integers are cast to float16. | `airllm_llama_mlx.py` line 73 (commented out); `persist/mlx_model_persister.py` line 79 |
+| F5 | Models with an explicit head dimension fail. Mistral-Nemo is an example. The failure point is not verified. | `airllm_llama_mlx.py` lines 40 to 41, 55 to 72 |
+| F6 | A new install cannot import AirLLM until mlx is installed by hand. mlx is not declared. | `setup.py` lines 30 to 42; README |
+| F7 | Intel Macs fail or fail with an unclear message. No arm64 check exists. | `airllm_llama_mlx.py` line 11; `__init__.py` lines 5 to 9 |
+| F8 | The README quick-start fails. `model.device` and `.sequences` do not exist on the MLX class. | `airllm_llama_mlx.py` lines 233, 302; README lines 133, 138 |
+| F9 | LoRA training is not available on macOS. The default device is `cuda:0`. | `__init__.py` lines 8 to 10; `airllm_lora.py` line 93 |
+| F10 | `inference_example.py` fails at import on macOS. | `inference_example.py` line 1 |
+| F11 | The Bonsai pack fails. Its model type is not Llama or Mistral. | `auto_model.py` lines 31, 69 to 73; section 7 |
+| F12 | The key mapping mangles Bonsai names. It is a global text replacement. | `persist/mlx_model_persister.py` lines 16 to 55 |
+| F13 | The single-file split reads the whole weight file for each layer. A 16 GB Mac can run out of memory. | `utils.py` lines 787 to 803 |
 
 ## 5. Reduced behavior
 
@@ -67,7 +71,6 @@ The use case works, but with a lower quality or a higher cost.
 - For 32 heads, the matrix is 0.54 GB at 2K tokens, 2.15 GB at 4K tokens, and 8.59 GB at 8K tokens.
 - No MLX memory limit is set. No cache is cleared. No context length is checked.
 - Splitting reads each whole shard into RAM. See `utils.py` lines 781 and 799.
-- For a single-file checkpoint, the split reloads the whole file for each module. See `utils.py` lines 786 to 803.
 
 ### 5.2 Disk and split
 
@@ -121,68 +124,118 @@ OPTIONAL means the change is useful but not needed.
 | L2 | NECESSARY for checkpoints that set the flags | Pass `attention_bias` and `mlp_bias` to the linear layers. | `airllm_llama_mlx.py` lines 53 to 75, 103 to 106, 154 to 156 |
 | L3 | RECOMMENDED | Create the causal mask after the weights load, or cast it to the loaded dtype. | `airllm_llama_mlx.py` lines 309, 315 to 317 |
 | L4 | RECOMMENDED | Add a batch dimension when the input is one-dimensional. | `airllm_llama_mlx.py` lines 192 to 205 |
-| L5 | RECOMMENDED | Load a single-file checkpoint once. Do not reload it for each module. | `utils.py` lines 786 to 803 |
+| L5 | NECESSARY on Macs with 16 GB or 32 GB of RAM | Load a single-file checkpoint once. Load only the keys of each layer. Do not reload the whole file for each layer. | `utils.py` lines 787 to 803 |
 | L6 | RECOMMENDED | Check the safetensors index before the `.bin` index. | `utils.py` lines 591 to 597 |
-| L7 | RECOMMENDED | Add `*.pth` and `original/*` to the download ignore list. | `utils.py` lines 876 to 878 |
+| L7 | OPTIONAL | Add `*.pth` and `original/*` to the download ignore list. | `utils.py` lines 876 to 878 |
 | L8 | RECOMMENDED | Reject or warn on `device` and `dtype`. Set the MLX device default to `None`. | `airllm_llama_mlx.py` lines 233 to 236 |
 | L9 | OPTIONAL | Remove the unused `SentencePieceProcessor` import. | `airllm_llama_mlx.py` line 13 |
-| L10 | OPTIONAL | Index layers by name, not by list position. This is needed only if layer indexing changes. | `airllm_llama_mlx.py` lines 348, 438 |
+| L10 | OPTIONAL | Index layers by name, not by list position. | `airllm_llama_mlx.py` lines 348, 438 |
 | L11 | RECOMMENDED | Give `max_new_tokens` a default value, or raise a clear error. | `airllm_llama_mlx.py` lines 290, 297 |
 
 ## 7. Required changes for the Bonsai 2.5 MLX pack
 
-The pack model type is `prism_hadamard_qwen35`. Its text layers use the Qwen3.5 layout.
+### 7.1 What the pack contains
 
-### 7.1 Model layout
+The pack is in `.models/Ternary-Bonsai-2.5-27B-mlx-2bit/`. Its model type is `prism_hadamard_qwen35`.
 
-| ID | Category | Change | Reference |
-|---|---|---|---|
-| B2 | NECESSARY | Add hybrid layers. Layers where `(i + 1) % 4 == 0` use full attention. The other 48 layers use Gated DeltaNet. | Ollama `mlxrunner/model/qwen3_5/qwen3_5.go` lines 394 to 403, 930 to 980, 1117 to 1161 |
-| B3 | NECESSARY | Use an explicit head dimension of 256. Do not derive it. | `qwen3_5.go` lines 48, 1068 to 1072 |
-| B4 | NECESSARY | Apply RMSNorm of width 256 to queries and keys, per head, before RoPE. | `qwen3_5.go` lines 1079 to 1080 |
-| B5 | NECESSARY | Apply RoPE to the first 64 dimensions only. Use `rope_theta` = 1e7. | `qwen3_5.go` lines 285 to 308, 1090 |
-| B6 | NECESSARY | Split the doubled query projection into query and gate. Multiply the output by the gate before `o_proj`. | `qwen3_5.go` lines 1068 to 1072, 1110 to 1113 |
-| B7 | OPTIONAL | Add mRoPE. Text-only input does not need it. | `vision.go` lines 488 to 495 |
-| B8 | NECESSARY, not verified | Check whether the `+1` norm offset applies. The rule depends on the conv1d shape in the safetensors header. | `qwen3_5.go` lines 833 to 861 |
-| B19 | NECESSARY, not verified | Apply the grouped value-head order from the pack. The order is not defined in the files that were read. | `hadamard.json` key `gdn_v_grouped`; `config.json` key `gdn_activation_layout` |
-| B18 | NECESSARY | Use the pack's tensor names. The pack uses the `language_model.` prefix. AirLLM uses other prefixes. | `airllm_llama_mlx.py` lines 211 to 215 |
+- The weight file `model.safetensors` is complete. It is 8,595,477,990 bytes, which matches `files.json`.
+- The file has 2390 tensors. The dtypes are F16 for 1137 tensors, F32 for 851, and U32 for 402.
+- The 402 U32 tensors are the packed 2-bit weights. Each packed module also has `.scales`, `.biases`, and `.signs`.
+- The `.signs` tensors are present for all 402 modules. Their key format is `language_model.<path>.signs`.
+- `A_log` is F32, with shape `[48]`.
+- The tokenizer files, the chat template, the generation config, the preprocessor files, `runtime/`, and `mtp/` are all present.
+- The `runtime/artifact.py` file rejects schema version 2. This pack is schema version 2. Do not use that file as the loader.
 
-### 7.2 Weights and transform
+### 7.2 Architecture
 
-| ID | Category | Change | Reference |
-|---|---|---|---|
-| B9 | NECESSARY | Keep the 2-bit affine weights packed. Use bits = 2, group size = 128, mode = affine. Never cast packed tensors to float16. | `config.json` key `quantization`; `mlx_model_persister.py` line 79 |
-| B10 | NECESSARY | Undo the signed block Hadamard transform on each of the 402 modules in `config.json`. | `hadamard.json`; the README says the language weights need it |
+The text model has 64 layers. The hidden size is 5120. The vocabulary is large, and the output head is not tied to the embedding.
 
-B10 details:
-
-- The transform is `normalized-sylvester-walsh-hadamard`.
-- The block size is 1024.
-- The file lists 401 rotated weight names and 28672 sign values.
-- The sign widths are 5120, 6144, and 17408. They sum to 28672.
-- The order and direction are defined in `runtime/artifact.py`.
-- That file is listed in `files.json` but was not present at the last check.
-- Neither the Ollama source nor AirLLM applies this transform.
-
-### 7.3 Gate, tokenizer, and output
+Layer `i` is a full-attention layer when `(i + 1) % 4 == 0`. Those are layers 3, 7, 11, and so on up to 63. That is 16 layers. The other 48 layers are Gated DeltaNet (GDN) layers.
 
 | ID | Category | Change | Reference |
 |---|---|---|---|
-| B1 | NECESSARY | Route `prism_hadamard_qwen35` to the new class. | `auto_model.py` lines 31, 49 to 50, 62 to 74 |
-| B11 | OPTIONAL | Skip the vision tensors for text-only use. | `config.json` key `components` |
-| B12 | PREREQUISITE | Download the tokenizer files, the chat template, and the runtime directory. | `files.json` |
-| B13 | PREREQUISITE | Finish the download of `model.safetensors`. | `files.json` |
+| B2 | NECESSARY | Add the layer dispatch. Use full attention or GDN by layer index. | mlx-vlm `models/qwen3_5/language.py` line 1257 |
+| B3 | NECESSARY | Use an explicit head dimension of 256. Do not derive it. | `config.json` field `head_dim`; `language.py` line 948 |
+| B4 | NECESSARY | Apply RMSNorm of width 256 to queries and keys, per head, before RoPE. | `language.py` lines 972 to 973, 1042 to 1043 |
+| B5 | NECESSARY | Apply RoPE to the first 64 dimensions only. Use `rope_theta` = 1e7 from `rope_parameters`. | `language.py` lines 976 to 979 |
+| B6 | NECESSARY | Split the doubled query projection into query and gate, per head. Multiply the attention output by the sigmoid of the gate before `o_proj`. | `language.py` lines 1024, 1037 to 1040 |
+| B7 | OPTIONAL | Add mRoPE. Text-only input does not need it. | `language.py` lines 1086 to 1091 |
+| B12 | DONE | The tokenizer, chat template, generation config, and preprocessor files are present. | Pack directory |
+| B13 | DONE | The weight file is complete. | Pack directory |
+
+### 7.3 Gated DeltaNet layers
+
+Each GDN layer has 16 key heads of width 128 and 48 value heads of width 128. The value width is 6144. The key width is 2048. The convolution width is 10240.
+
+| ID | Category | Change | Reference |
+|---|---|---|---|
+| B19 | NECESSARY | Use the contiguous split of mixed channels into query, key, and value. Map value head `h` to key head `h // 3`. | `language.py` lines 1221 to 1228; `gated_delta.py` lines 387 to 389 |
+| N3 | NECESSARY | Add the GDN cache. Each GDN layer keeps a 3-row convolution window and a float32 recurrent state of shape `[1, 48, 128, 128]`. Each full-attention layer keeps keys and values. | mlx-vlm `models/cache.py` lines 989, 1077 to 1120; `language.py` lines 2046 to 2047 |
+| N4 | NECESSARY | Add GDN prefill. The reference loops token by token on other backends. Use the Metal kernel or the chunked path for speed. | `gated_delta.py` lines 298 to 356, 434 to 525, 587 to 594 |
+| N7 | RECOMMENDED | Normalize queries and keys as the reference does. Keys become unit L2. Queries are scaled by `1/sqrt(128)`. | `language.py` lines 1164 to 1171 |
+| N6 | NECESSARY | Keep `A_log` in float32. | `safetensors` dtype F32; `language.py` lines 2070 to 2077 |
+
+The recurrence for each value head is as follows. The state `S` has shape `[Dv, Dk]`.
+
+1. Multiply `S` by the decay `g`.
+2. Compute `kv = S k`.
+3. Compute `delta = (v - kv) * beta`.
+4. Add `delta k^T` to `S`.
+5. Compute the output `y = S q` with the updated `S`.
+
+The decay is `g = exp(-exp(A_log) * softplus(a + dt_bias))`. The gate is `beta = sigmoid(b)`. Source: `gated_delta.py` lines 285 to 290 and 408 to 414.
+
+The output is an RMS norm over the value width, multiplied by SiLU of `z`. Then `out_proj` maps 6144 to 5120. Source: `language.py` lines 106 to 125 and 1250 to 1251.
+
+The GDN norm weight is loaded as-is. It has no `+1` offset. Source: `qwen3_5.py` lines 27 to 33 and 167 to 171.
+
+### 7.4 Hadamard rotation
+
+The packed linear layers rotate their inputs at run time. They do not undo the rotation at load time.
+
+| ID | Category | Change | Reference |
+|---|---|---|---|
+| B10 | NECESSARY | For each packed linear, multiply the input by `signs`, apply the normalized block Hadamard transform with block size 1024, then apply `quantized_matmul`. | mlx-vlm `models/prism_hadamard_qwen35/prism_hadamard_qwen35.py` lines 11 to 23, 45 to 65 |
+| N1 | NECESSARY | Port `HadamardQuantizedLinear` with the same math. | Same file, lines 36 to 58 |
+| N2 | NECESSARY | Port `HadamardQuantizedEmbedding`. It dequantizes the selected rows, then applies the inverse rotation: the Hadamard transform, then `signs`. The output head is also a packed linear. | Same file, lines 61 to 80; `config.json` manifest |
+
+Details:
+
+- The rotation uses `mx.hadamard_transform` with scale `1 / sqrt(1024)`.
+- The packed weights use the MLX layout. The weight is uint32. The scales and biases are float16. The group size is 128. The bit width is 2. The mode is affine.
+- Every packed module has block size 1024. The input widths are 5120, 6144, and 17408. All three divide by 1024.
+- The runtime code in `runtime/runtime.py` uses the same math. `runtime/artifact.py` cannot load schema 2.
+- Do not use the bundled `runtime/` loader. Use the mlx-vlm code as the reference.
+
+The packed modules are the 144 linear-attention projections (`in_proj_qkv`, `in_proj_z`, and `out_proj`), the 192 MLP projections, the 64 attention projections (`q`, `k`, `v`, `o` in 16 layers), the output head, and the embedding. The two small GDN projections `in_proj_a` and `in_proj_b` stay dense.
+
+### 7.5 Weight names and keys
+
+| ID | Category | Change | Reference |
+|---|---|---|---|
+| B18 | NECESSARY | Use a separate key map for this pack. The pack keys start with `language_model.model.` and `language_model.lm_head.`. Do not use the global replacement. | `persist/mlx_model_persister.py` lines 16 to 55; mlx-vlm `qwen3_5.py` lines 15 to 23 |
+
+The current key map rewrites `language_model.model.layers.0.linear_attn.in_proj_qkv.weight` to `language_layers.0.linear_attn.in_proj_qkv.weight`. It rewrites the MLP names into Llama names. The Bonsai pack does not use those names.
+
+### 7.6 Loading
+
+| ID | Category | Change | Reference |
+|---|---|---|---|
+| N8 | NECESSARY | Keep the stored dtype of each tensor. Do not cast all tensors to float16. The U32 tensors and the F32 tensors would be corrupted. | `persist/mlx_model_persister.py` line 79 |
+| N9 | NECESSARY | Read the model settings directly from `config.json`. The settings are nested under `text_config`. | `airllm_llama_mlx.py` lines 53 to 62, 254 to 256 |
+| N10 | NECESSARY | Load the weights for one layer at a time, with the `language_model.model.layers.<i>.` prefix. Use `safe_open` or a key filter. | `utils.py` lines 787 to 803 |
+| B9 | NECESSARY | Keep the 2-bit affine weights packed. Never cast packed tensors to float16. | `config.json` field `quantization`; `mlx_model_persister.py` line 79 |
+| B11 | NOT NEEDED | The vision tensors are outside the layer prefixes. The split skips them. | `config.json` field `components`; `utils.py` split loop |
+| B16 | NOT NEEDED | The multi-token prediction head is not used. | `config.json` field `components` |
+| B8 | NOT NEEDED | The pack uses schema 2. Its norms already include the offset. No `+1` shift is needed. | mlx-vlm `prism_hadamard_qwen35.py` lines 121 to 135 |
+
+### 7.7 Gate and generation
+
+| ID | Category | Change | Reference |
+|---|---|---|---|
+| B1 | NECESSARY | Route `prism_hadamard_qwen35` to the new class. Read the config before the architecture check. | `auto_model.py` lines 31, 49 to 50, 62 to 74; `airllm_llama_mlx.py` lines 254 to 256 |
 | B14 | NECESSARY for chat output | Stop at the end-of-sequence tokens `248046` and `248044`. | `generation_config.json` |
 | B15 | RECOMMENDED | Apply `top_k` 20, `top_p` 0.95, and `temperature` 1.0 for sampling. | `generation_config.json` |
-| B16 | OPTIONAL | Skip the multi-token prediction head. | `config.json` key `components` |
-
-### 7.4 Gate behavior
-
-- The pack has no top-level `architectures` key.
-- An empty architecture string skips the check at `auto_model.py` lines 69 to 73.
-- For this pack, transformers 5.22.1 raises an error first, because it does not know the model type.
-- Other transformers versions were not checked.
-- Fix the empty-string case in the gate anyway. See line 69.
 
 ## 8. Required changes for packaging, tests, CI, and docs
 
@@ -205,34 +258,34 @@ B10 details:
 | P15 | RECOMMENDED | Document Mistral with an explicit head dimension as unsupported, or fix it with L1 and B3. | `airllm_llama_mlx.py` lines 53 to 75 |
 | P16 | OPTIONAL | No Japanese change is needed. `README_ja.md` describes a different project. | `README_ja.md` |
 
-## 9. Points that need a test on Apple silicon or a source file
+## 9. Order of work
+
+1. Do L1, L2, and L4. They fix the Llama path for newer checkpoints.
+2. Do P1 and P6. They make the install and the tests work on Apple silicon.
+3. Do P10. It runs the tests on Apple silicon in CI.
+4. Do L3, L5, L6, L8, and L11. They fix memory, download, and generation issues.
+5. Do P12 and P13. They correct the README for the Llama path.
+6. Do F12 and N9. They change the key map and the config reading.
+7. Do N10 and N8. They change the loader so each layer loads only its own keys, and keep each dtype.
+8. Do B1, B9, B10, N1, and N2. They add the packed modules and the rotation.
+9. Do B2 to B6, B19, N3, N4, N6, and N7. They add the layer types and the cache.
+10. Compare the Bonsai output with the mlx-vlm output for the same prompt. Section 10 lists the open points.
+11. Do the other items in sections 6 to 8 as needed.
+
+## 10. Points that need a test on Apple silicon
 
 | Point | Why it matters | How to check |
 |---|---|---|
-| MLX default float dtype | Sets the KV cache size | Run `python -c "import mlx.nn as nn; print(nn.Embedding(8,8).weight.dtype)"` |
+| MLX default float dtype | Sets the KV cache size for Llama | Run `python -c "import mlx.nn as nn; print(nn.Embedding(8,8).weight.dtype)"` |
 | Softmax buffer reuse in MLX | Sets the prefill peak memory | Read `mx.metal.get_peak_memory()` during prefill |
-| Failure point for Mistral-Nemo layouts | Confirms B5 | Run one checkpoint. Read the first traceback. |
+| Failure point for Mistral-Nemo layouts | Confirms F5 | Run one checkpoint. Read the first traceback. |
 | Bias terms | Confirms the bias finding | Compare logits with the Hugging Face reference |
-| Error on Intel | Confirms B7 | Run on an Intel Mac |
+| Error on Intel | Confirms F7 | Run on an Intel Mac |
 | Decode speed | Sets the effect of the reload finding | Time one decode step. Measure SSD read speed. |
 | Effect of `rope_scaling` on output | Confirms the RoPE finding | Compare logits with the reference |
-| Norm offset (B8) | Decides the norm weights | Read the conv1d shape in `model.safetensors` after the download |
-| Grouped value order (B19) | Decides the GDN row order | Read `runtime/artifact.py` or the reference source |
-| Hadamard order and direction (B10) | Decides the weight transform | Read `runtime/artifact.py` after the download |
-| Gate on transformers versions (B1) | Confirms the gate order | Run `AutoConfig.from_pretrained` with the pack on the target version |
-
-## 10. Order of work
-
-1. Do L1, L2, and L4 first. They fix the Llama path for newer checkpoints.
-2. Do P1 and P6. They make the install and the tests work on Apple silicon.
-3. Do P10. It runs the tests on Apple silicon in CI.
-4. Do L3, L5, L6, L7, L8, and L11. They fix memory, download, and generation issues.
-5. Do P12 and P13. They correct the README for the Llama path.
-6. Finish the Bonsai download. Then read `runtime/artifact.py`.
-7. Do B1, B9, and B10. They are needed before any Bonsai output can be checked.
-8. Do B2 to B6, B8, B18, and B19. They add the layout.
-9. Compare Bonsai output with the reference from section 9.
-10. Do the other items in sections 6 to 8 as needed.
+| Bonsai output | Confirms the new class | Compare the first logits and the first 20 tokens with mlx-vlm for one prompt |
+| Bonsai memory | Confirms L5 and N10 | Read peak memory while splitting and while decoding |
+| Bonsai prefill speed | Confirms N4 | Time prefill for 2K tokens |
 
 ## 11. Corrections to earlier statements
 
@@ -241,17 +294,24 @@ B10 details:
 - The Japanese README describes Anima. It is not an AirLLM Mac guide.
 - Earlier text cited line 73 for pre-quantized checkpoints. That line is commented out.
 - Earlier text said AirLLM never reads `head_dim`. The code never copies it from the config. The effect is the same.
+- Earlier text said the Hadamard transform is undone when the weights load. It is applied to the inputs at run time.
+- Earlier text said the pack lacked `runtime/`. The pack now has it. Its `artifact.py` cannot load schema 2.
+- Earlier text said a `+1` norm offset is needed. Schema 2 does not need it.
+- Earlier text said the sigmoid gate was unclear. The reference uses a sigmoid.
+- Earlier text said the vision tensors are needed. The split skips them.
 
 ## 12. Glossary
 
 - **AirLLM:** A Python library that runs large language models one layer at a time.
 - **MLX:** The Apple machine-learning framework.
+- **mlx-vlm:** An MLX library for vision-language models. Its Bonsai code is the reference used here.
 - **MPS:** The Apple GPU backend for PyTorch.
 - **KV cache:** Stored keys and values for past tokens. Attention reuses them.
 - **Prefill:** The first pass over the prompt tokens.
 - **Decode:** The pass that generates one new token at a time.
 - **RoPE:** Rotary position encoding. It adds position information to queries and keys.
 - **Shard:** One file of a split model.
-- **Gated DeltaNet (GDN):** A recurrent layer type that keeps a state instead of a KV cache.
-- **Hadamard transform:** A fixed orthogonal transform. The Bonsai pack applies it to some weights.
+- **Gated DeltaNet (GDN):** A recurrent layer type. It keeps a state instead of a KV cache.
+- **Hadamard transform:** A fixed orthogonal transform. The Bonsai pack applies it to the inputs of packed layers.
 - **Group size:** The number of weights that share one scale in a quantized tensor.
+- **Schema 2:** The version of the Bonsai pack format. It is not the same as the loader version of `runtime/artifact.py`.
