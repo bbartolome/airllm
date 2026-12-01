@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:foundations
 milestone: M2
 based_on: 0dcfcd0
-status: draft
+status: planned
 ---
 
 # BMX-03 — Plan: key map and key index
@@ -118,8 +118,9 @@ def component_names(num_hidden_layers):
 def component_prefix(component):
     if component in _FIXED:
         return _FIXED[component]
-    if component.startswith("layers.") and component[len("layers."):].isdigit():
-        return f"language_model.model.layers.{int(component[len('layers.'):])}."
+    index = component[len("layers."):] if component.startswith("layers.") else ""
+    if index.isascii() and index.isdigit() and str(int(index)) == index:
+        return f"language_model.model.layers.{index}."
     raise KeyError(component)
 
 
@@ -155,7 +156,7 @@ class BonsaiKeyIndex:
         return dict(self._by_component[component])   # KeyError for an unknown component
 ```
 
-Keys are visited in sorted order, so the first bad key named in an error is always the same one. `keys_for` returns a copy, so a caller cannot change the index.
+`component_prefix` accepts only the canonical names of `component_names` (`layers.<i>` with an ASCII decimal index and no leading zero), so `component_prefix("layers.01")` raises `KeyError` exactly as `keys_for("layers.01")` does (OP-1). Keys are visited in sorted order, so the first bad key named in an error is always the same one. `keys_for` returns a copy, so a caller cannot change the index.
 
 **Step 2. `air_llm/tests/test_bonsai_keymap.py`.** Imports: `re`, `pytest`, `from safetensors import safe_open`, `from airllm.bonsai_mlx.keymap import BonsaiKeyIndex, component_names, component_prefix` (top level, as in BMX-23's test), and `from .bonsai_fixtures import real_pack_dir`. Six tests, one per criterion, with the names of the unit:
 
@@ -217,7 +218,9 @@ Notes:
 
 ## 7. Review parts
 
-One part, because the plan is small. The reviewer checks that `git status --short` lists only the two files of section 3, that AC1 to AC6 each map to one test that exists, that `keymap.py` imports only the standard library, and that the real-pack numbers in `test_real_pack_header` are the ones of C-8.
+One part, because the plan is small.
+
+- **Part 1 — key map and its tests.** Steps 0, 1, 2, 3, 4, 5 and 6 of section 4. Tests: AC1 `test_component_names_and_prefixes`, AC2 `test_names_are_kept`, AC3 `test_layer_1_does_not_take_layer_10`, AC4 `test_vision_keys_are_ignored`, AC5 `test_errors`, AC6 `test_real_pack_header`. The reviewer checks that `git status --short` lists only the two files of section 3, that AC1 to AC6 each map to one test that exists, that `keymap.py` imports only the standard library, and that the real-pack numbers in `test_real_pack_header` are the ones of C-8.
 
 ## 8. Open points
 
