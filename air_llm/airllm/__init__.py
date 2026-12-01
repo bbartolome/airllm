@@ -1,4 +1,9 @@
 from sys import platform
+import platform as _host_platform
+
+from ._platform_guard import check_macos_arch
+
+check_macos_arch(platform, _host_platform.machine())
 
 is_on_mac_os = False
 
