@@ -7,7 +7,7 @@ milestone: M2
 deferred: false
 blocked_by: [BMX-05]
 parallel_with: [BMX-04, BMX-08, BMX-10, "Llama MLX bias flags (LMX-04)"]
-unblocks: [BMX-14]
+unblocks: [BMX-14, BMX-24]
 ---
 
 # BMX-06 — Packed embedding

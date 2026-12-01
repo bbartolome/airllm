@@ -125,7 +125,7 @@ A phase closes when all its gate units are merged. Every unit of the phase must 
 | Bonsai MLX | `phase:packed-modules` | M2 | BMX-05, BMX-06 | BMX-06 | Hadamard rotation, packed linear, packed embedding |
 | Bonsai MLX | `phase:layers` | M3 | BMX-07 … BMX-11 | BMX-11 | RoPE, full attention, recurrence, GDN layer, block and cache |
 | Bonsai MLX | `phase:generation` | **M4** | BMX-12 … BMX-18 | BMX-18 for M4; BMX-18 and BMX-17 for the phase | Sampler, class, streaming forward, generate, routing, Hub source, demo gate. BMX-17 is in the phase but is not a blocker of BMX-18: M4 is reached when BMX-18 merges, and the phase closes when BMX-17 has merged too |
-| Bonsai MLX | `phase:hardening` | M5 | BMX-19 … BMX-22 | none | Parity, check script, opt-in CPU smoke, README. None blocks the demo |
+| Bonsai MLX | `phase:hardening` | M5 | BMX-19 … BMX-22, BMX-24 | none | Parity, check script, opt-in CPU smoke, README, the check that each lazy export resolves (BMX-24, split from BMX-23). None blocks the demo |
 | MLX platform | `phase:packaging` | M5 | MXP-04, MXP-05 | both | `setup.py` and the arm64 guard |
 | MLX platform | `phase:ci` | M5 | MXP-06, MXP-07 | both | Workflow files. The first runs are DAM-08 |
 | MLX platform | `phase:docs` | M5 | MXP-08 | MXP-08 | README corrections for the Mac path |
@@ -148,7 +148,7 @@ Waves are advisory: only `blocked_by` makes a unit available. The table gives, f
 | 1 | MXP-06, MXP-07, BMX-02, BMX-23, LMX-01, LMX-02, LMX-08, MTC-03 | Earliest start: every blocker is in an earlier wave |
 | 2 | BMX-01, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12, LMX-03, MTC-04 | Earliest start: every blocker is in an earlier wave |
 | 3 | BMX-04, BMX-06, BMX-08, BMX-10, LMX-04 | Earliest start: every blocker is in an earlier wave |
-| 4 | BMX-11, BMX-13, LMX-05 | Earliest start: every blocker is in an earlier wave |
+| 4 | BMX-11, BMX-13, BMX-24, LMX-05 | Earliest start: every blocker is in an earlier wave |
 | 5 | BMX-14, BMX-16, BMX-17, LMX-06 | Earliest start: every blocker is in an earlier wave |
 | 6 | BMX-15, BMX-19, MTC-02, MTC-09 | Earliest start: every blocker is in an earlier wave |
 | 7 | BMX-18, BMX-20, MTC-05 | Earliest start: every blocker is in an earlier wave |
@@ -165,6 +165,7 @@ Waves are advisory: only `blocked_by` makes a unit available. The table gives, f
 | `air_llm/tests/conftest.py` | MXP-01, then BMX-02, then BMX-14 | BMX-02 only appends the `tiny_pack_dir` fixture. BMX-14 changes the fixture's seed only if its sixth criterion needs it |
 | `air_llm/airllm/bonsai_mlx/hadamard.py` | BMX-05, then BMX-06 | BMX-06 only appends the embedding class |
 | `air_llm/tests/test_bonsai_hadamard.py` | BMX-05, then BMX-06 | BMX-06 only appends the embedding tests |
+| `air_llm/tests/test_bonsai_package_init.py` | BMX-23, then BMX-24 | BMX-24 only appends one test (it is blocked by BMX-06, so `hadamard.py` has all four names) |
 | `air_llm/airllm/bonsai_mlx/model.py` | BMX-13, then BMX-14, then BMX-15 | A chain |
 | `air_llm/airllm/bonsai_mlx/source.py` | BMX-13, then BMX-17 | BMX-17 replaces the "not a local pack directory" error branch |
 | `air_llm/tests/test_bonsai_model_init.py` | BMX-13, then BMX-17 | BMX-17 changes the one assertion in `test_missing_files` that pins that branch |
@@ -197,7 +198,7 @@ MXP-01 ─┬─ BMX-02 ───────────────┐
 MXP-05 ──────────────────────────────────────── BMX-16 (also needs BMX-13) ────────────┘
 ```
 
-The longest chain **to M4** has eight units: MXP-01 → BMX-23 → BMX-05 → BMX-10 → BMX-11 → BMX-14 → BMX-15 → BMX-18. The chain MXP-01 → BMX-23 → BMX-03 → BMX-04 → BMX-13 → BMX-14 → BMX-15 → BMX-18 has the same length. Over all code units the longest chain has ten: the first path, then BMX-22 → MTC-08. **Twenty units** are needed for the demo, the blocker closure of BMX-18 with BMX-18 itself: MXP-01, MXP-05, BMX-23 and BMX-01 … BMX-18 without BMX-17. Compared with the earlier 18: MXP-05 was added as a hard blocker of BMX-16, and BMX-23 as the owner of the package file. BMX-17, BMX-19 … BMX-22, MXP-02 … MXP-04, MXP-06 … MXP-08, all `LMX` units, all `MTC` units and all `DAM` units are off the critical path. MTC-02 and MTC-05 come after BMX-16, MTC-08 after BMX-22 and MTC-09 after LMX-06; no BMX unit waits for an MTC unit.
+The longest chain **to M4** has eight units: MXP-01 → BMX-23 → BMX-05 → BMX-10 → BMX-11 → BMX-14 → BMX-15 → BMX-18. The chain MXP-01 → BMX-23 → BMX-03 → BMX-04 → BMX-13 → BMX-14 → BMX-15 → BMX-18 has the same length. Over all code units the longest chain has ten: the first path, then BMX-22 → MTC-08. **Twenty units** are needed for the demo, the blocker closure of BMX-18 with BMX-18 itself: MXP-01, MXP-05, BMX-23 and BMX-01 … BMX-18 without BMX-17. Compared with the earlier 18: MXP-05 was added as a hard blocker of BMX-16, and BMX-23 as the owner of the package file. BMX-17, BMX-19 … BMX-22, BMX-24, MXP-02 … MXP-04, MXP-06 … MXP-08, all `LMX` units, all `MTC` units and all `DAM` units are off the critical path. MTC-02 and MTC-05 come after BMX-16, MTC-08 after BMX-22 and MTC-09 after LMX-06; no BMX unit waits for an MTC unit.
 
 ## Verified facts
 

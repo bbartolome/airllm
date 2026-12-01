@@ -5,7 +5,7 @@ module: deferred-apple-manual
 phase: phase:deferred
 milestone: MD
 deferred: true
-blocked_by: [BMX-17, BMX-19, BMX-21, BMX-22, LMX-06, LMX-08, MTC-08, MXP-06, MXP-07]
+blocked_by: [BMX-17, BMX-19, BMX-21, BMX-22, BMX-24, LMX-06, LMX-08, MTC-08, MXP-06, MXP-07]
 parallel_with: [DAM-05, DAM-08]
 unblocks: [DAM-02, DAM-03, DAM-04, DAM-06, DAM-07, DAM-09, DAM-10]
 ---
@@ -17,7 +17,7 @@ Nothing in this plan has run on Apple silicon (doc section 1; review section 2).
 
 ## Scope
 On an Apple silicon Mac that meets review section 7:
-0. Closure check, before anything else: this unit is blocked by the terminal units of every code module (BMX-17, BMX-19, BMX-21, BMX-22; MXP-06, MXP-07; LMX-06, LMX-08; MTC-08). Walk `blocked_by` transitively from this unit and confirm that the closure holds all 48 code units (23 BMX, 8 MXP, 8 LMX, 9 MTC) and that each is merged. If a code unit was added since and is not in the closure, add its terminal unit to `blocked_by` first. (The planner's generator asserts the same on every change.)
+0. Closure check, before anything else: this unit is blocked by the terminal units of every code module (BMX-17, BMX-19, BMX-21, BMX-22, BMX-24; MXP-06, MXP-07; LMX-06, LMX-08; MTC-08). Walk `blocked_by` transitively from this unit and confirm that the closure holds all 49 code units (24 BMX, 8 MXP, 8 LMX, 9 MTC) and that each is merged. If a code unit was added since and is not in the closure, add its terminal unit to `blocked_by` first. (The planner's generator asserts the same on every change.)
 1. Create the venv outside the worktree (`$HOME/.venvs/airllm-bonsai`) with the install procedure of `units/README.md` ("The Linux venv", without the `--extra-index-url` line), then `pip install /path/to/mlx-vlm`. Separately, to prove P1: `python -m venv /tmp/p1 && /tmp/p1/bin/pip install ./air_llm && /tmp/p1/bin/python -c "import mlx.core, psutil, numpy"`.
 2. Run `python3 scripts/apple_silicon_check.py --collect --hash-pack --model-dir .models/Ternary-Bonsai-2.5-27B-mlx-2bit`.
 3. Run `cd air_llm && PYTHONDONTWRITEBYTECODE=1 python -m pytest tests -q -p no:cacheprovider -rs`.

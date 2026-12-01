@@ -7,7 +7,7 @@ milestone: M2
 deferred: false
 blocked_by: ["MLX platform conftest and MLX test guards (MXP-01)"]
 parallel_with: [BMX-02, "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", "Llama MLX index order and ignore list (LMX-08)", "Mac torch compat base class requires safetensors (MTC-03)", "MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
-unblocks: [BMX-01, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12]
+unblocks: [BMX-01, BMX-03, BMX-05, BMX-07, BMX-09, BMX-12, BMX-24]
 ---
 
 # BMX-23 — Package init with lazy exports
@@ -40,6 +40,7 @@ The package file `air_llm/airllm/bonsai_mlx/__init__.py` was to be created by wh
 ## Out of scope
 - Any submodule. A name whose submodule does not exist yet raises `ModuleNotFoundError` when it is asked for; that is expected until the owning unit merges.
 - The export of `AirLLMBonsaiMlx` from the top-level `airllm` package (BMX-16).
+- The test that each export is the object of its present submodule (BMX-24, after BMX-06).
 
 ## Decisions
 - One owner, lazy exports. Source: `plans/DECISIONS.md`, Navigator decisions, "Shared file `air_llm/airllm/bonsai_mlx/__init__.py`". The unit is small (one dict and two functions), so the serialised alternative is not needed.
@@ -49,11 +50,11 @@ The package file `air_llm/airllm/bonsai_mlx/__init__.py` was to be created by wh
 - The tests do not need any submodule to exist: they put fake modules into `sys.modules`.
 
 ## Acceptance criteria
+Split by revision on 2026-12-01: the criterion `::test_every_export_resolves_when_its_module_exists` moved unchanged to BMX-24. See plans/DECISIONS.md, BMX-23.
 - [ ] `linux-local` `T tests/test_bonsai_package_init.py::test_import_is_lazy` runs a subprocess that imports `airllm.bonsai_mlx` by file path with `importlib.util` and asserts that no key of `sys.modules` starts with `mlx` and none starts with `airllm.bonsai_mlx.`.
 - [ ] `linux-local` `::test_export_table` asserts `__all__` equals the sorted list of the 32 names of **Scope**, and that `_EXPORTS` maps each to the submodule given there.
 - [ ] `linux-local` `::test_name_resolves_to_its_module` puts a fake module with an attribute `BonsaiConfig` into `sys.modules["airllm.bonsai_mlx.config"]` with `monkeypatch.setitem` and asserts `airllm.bonsai_mlx.BonsaiConfig` is that attribute; the same for `sample_next` with a fake `sampling` module.
 - [ ] `linux-local` `::test_unknown_name` asserts `AttributeError` for `airllm.bonsai_mlx.nope`.
-- [ ] `linux-local` `::test_every_export_resolves_when_its_module_exists` loops over `_EXPORTS`; for each submodule file that exists in the package directory it asserts `getattr(airllm.bonsai_mlx, name)` is `getattr(<submodule>, name)`. Names whose file does not exist yet are skipped, so the test tightens as units merge.
 - [ ] `linux-local` `git status --short` shows only the two files of this unit.
 
 ## Files
