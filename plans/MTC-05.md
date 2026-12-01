@@ -3,17 +3,17 @@ id: MTC-05
 title: "Plan: AutoModel backend keyword, opt-in PyTorch route on macOS"
 unit: units/MTC-05-automodel-torch-backend.md
 module: mac-torch-compat
-based_on: e99be48
-status: draft
+based_on: b57759f
+status: planned
 ---
 
 # MTC-05 — Plan: AutoModel backend keyword
 
 This plan implements `units/MTC-05-automodel-torch-backend.md`. It changes one existing file, `air_llm/airllm/auto_model.py` (the text that BMX-16 merged at `545e65a`), and creates one test file, `air_llm/tests/test_automodel_backend.py`. Nothing else changes.
 
-Planned on `e99be48` with a clean tree. The HEAD moved from `99ac3e1` (the commit of the gitStatus at the start of the round) during the round. The diff between the two touches only `plans/DECISIONS.md` and `plans/MTC-04.md`, so every fact below about code holds on both commits. Nothing was run: this round read files and used grep only.
+Planned on `e99be48`; revised on `b57759f`. Between the two, MTC-07 (`778424e`) and MTC-02 (`05f6c19`) were merged; `air_llm/airllm/auto_model.py` is unchanged (its last commit is still BMX-16's `545e65a`), so every line number below for that file holds. The reviser applied steps 2 to 4 to a scratch copy of `air_llm/` outside the repository and ran steps 5 to 8 there (section 2.1, C15).
 
-**Merge-order assumption (section 6).** BMX-16 is merged, so its text is the base of `auto_model.py`. MTC-02 is planned and in review. This plan assumes MTC-02 is merged before MTC-05 is implemented, as the unit's `blocked_by` says. The two units share no file, so either order gives the same text in each file. The blocker is still needed for the darwin route (section 6.2).
+**Merge order (section 6).** BMX-16, MTC-02 and MTC-03 (all blockers) are merged, so their text is the base. MTC-02 shares no file with this unit; it is a blocker for the darwin route only (section 6.2).
 
 **Stale line numbers.** The unit cites line numbers from before BMX-16 (`auto_model.py` lines 65 to 74, 76 to 79, 10 and 11, 74 and 79). This plan anchors on content. The mapping is in 2.1, C1.
 
@@ -29,7 +29,7 @@ Summary: the keyword is popped as the first statement of `from_pretrained`; the 
 | D4 | A local Bonsai pack: `"torch"` raises `ValueError` naming MLX; `None` and `"mlx"` return the Bonsai class on every system. The check comes right after the local-pack test, before the macOS gate. | Unit, Scope step 3; BMX-16 plan, R-13 (the local-pack check is the first statement after the pop) |
 | D5 | A repo id: the rule of D4 runs after the architecture lookup has failed and the `config.json` fallback has found a Bonsai pack. The lookup is never skipped for that decision. | Unit, Scope step 7, and Decisions, third bullet; `plans/DECISIONS.md` S1 (line 12); `plans/BMX-16.md` section 8 (the test expects the lookup first) |
 | D6 | On macOS only `backend="torch"` skips the gate. The gate condition and its code stay as BMX-16 left them, except for one added sentence in the message. | Unit, Scope steps 4 and 5, and the gate-text bullet; `units/README.md` shared-file row for `auto_model.py` (line 173) |
-| D7 | The generic path reads the class from the package, `getattr(importlib.import_module("airllm"), class_name)`. On darwin this works only after MTC-02 exports the classes. | Unit, Scope step 4; `plans/MTC-02.md` section 8 (the MTC-05 entry); unit `blocked_by` |
+| D7 | The generic path reads the class from the package, `getattr(importlib.import_module("airllm"), class_name)`. On darwin this works because MTC-02 (merged) exports the classes there (C2). | Unit, Scope step 4; `plans/MTC-02.md` section 8 (the MTC-05 entry); unit `blocked_by` |
 | D8 | `backend="mlx"` outside macOS raises `ValueError`, after the lookup and after the repo-id Bonsai check. | Unit, Scope steps 6 and 7. The order follows from step 7 (open point OP-2) |
 | D9 | The gate error keeps its text and gets one sentence that contains `backend="torch"` and "experimental". | Unit, Scope, last bullet of the gate text; `units/README.md` line 173 ("one sentence to the gate error"); `plans/DECISIONS.md` MTC-OP2 (line 51) |
 | D10 | On a Mac the torch base class asks for the safetensors persister (MTC-03). A conflict with an MLX model raises MTC-01's `RuntimeError` before any shard download. MTC-05 adds no persister code. | `plans/DECISIONS.md` MTC-OP1 (line 49); `air_llm/airllm/airllm_base.py` line 151 (MTC-03, merged); `air_llm/airllm/persist/model_persister.py` line 44 (MTC-01, merged) |
@@ -42,7 +42,7 @@ Summary: the keyword is popped as the first statement of `from_pretrained`; the 
 
 ### 2.1 Checked
 
-Read or grepped at `e99be48`. Line numbers are those of the file as it is in the tree.
+Read or grepped at `e99be48` and re-checked at `b57759f`. Line numbers are those of the file as it is in the tree.
 
 - **C1** `air_llm/airllm/auto_model.py` (130 lines, BMX-16 merged). Mapping from the unit's stale numbers:
   - The `is_on_mac_os` binding: `if is_on_mac_os:` at line 13 and `from airllm import AirLLMLlamaMlx` at line 14. The unit says lines 10 and 11.
@@ -50,25 +50,25 @@ Read or grepped at `e99be48`. Line numbers are those of the file as it is in the
   - `get_architecture` at lines 74 to 82; `get_module_class` at lines 85 to 92.
   - `from_pretrained`: `def` at line 95. Local-pack branch: comment at 96, `if _is_local_bonsai_pack(...)` at 97, return at 98. macOS block: `if is_on_mac_os:` at 100, the Bonsai `if bonsai:` at 110 with its return at 111, the gate `raise ValueError` at 112 to 116, `return AirLLMLlamaMlx(...)` at 117. Generic path: `bonsai = False` at 119, `try` at 120, `get_module_class` at 121, `except` at 122 with `_is_bonsai_repo` and `raise` at 123 to 125, `if bonsai:` at 126 and its return at 127, `importlib.import_module` at 128, `getattr` at 129, `return class_(...)` at 130.
   - The unit's "lines 65 to 74" is now 100 to 117. "76 to 79" is now 119 to 130. The constructor calls that the unit cites at "74 and 79" are now at 98, 111, 117, 127 and 130.
-- **C2** `air_llm/airllm/__init__.py`: the MXP-05 guard at lines 4 to 6; `if is_on_mac_os:` at line 13 with the Bonsai, Llama and `AutoModel` imports at lines 14 to 16; `else:` at line 17. There is no `air_llm/airllm/_exports.py` in the tree, so MTC-02 is not merged.
+- **C2** `air_llm/airllm/__init__.py` (MTC-02 merged at `05f6c19`): the MXP-05 guard at lines 4 to 6; `from ._exports import export_torch_classes` at line 13; `if is_on_mac_os:` at line 15 with the Bonsai, Llama and `AutoModel` imports at lines 16 to 18 and `export_torch_classes(globals(), __name__)` at line 19; `else:` at line 20 with the same call at line 21. `air_llm/airllm/_exports.py` puts `AirLLMBaseModel` into the package namespace (line 12) and imports the optional classes, `AirLLMQwen3_5` among them, defensively (lines 19 to 41: a failed import gives a warning, not an error). So on darwin `getattr(importlib.import_module("airllm"), class_name)` finds `AirLLMBaseModel`.
 - **C3** The constructors: `AirLLMBaseModel.__init__` (`airllm_base.py` line 84), `AirLLMLlamaMlx.__init__` (`airllm_llama_mlx.py` line 245; the unit says lines 233 to 236) and `AirLLMBonsaiMlx.__init__` (`bonsai_mlx/model.py` line 32) take no `backend` and no `**kwargs`. This confirms the unit's Decisions, second bullet.
 - **C4** MTC-03 is done: `ModelPersister.require("safetensors")` at `airllm_base.py` line 151, before the split. MTC-01 is done: `require` at `persist/model_persister.py` line 44.
 - **C5** `air_llm/tests/conftest.py`: the session fixture `tiny_pack_dir` at lines 38 and 39.
 - **C6** `air_llm/tests/test_bonsai_automodel.py` (BMX-16, 14 test functions). Four of them pin what this unit changes or must keep: `test_macos_branch` (the gate message is matched with "not supported on macOS"), `test_darwin_branch_exports_class` (reads `__init__.py` text, lines 268 to 273), `test_auto_model_imports_without_mlx` (reads `auto_model.py` text, lines 230 to 265) and `test_kwargs_are_passed` (`compression` raises `ValueError` from the Bonsai class). None of them needs a change.
-- **C7** Plan statuses at `e99be48`: MTC-01, MTC-03, MTC-06, MTC-07, BMX-16, BMX-18, BMX-20 and MXP-05 are `done`. MTC-02 and MTC-04 are `planned`.
+- **C7** Plan statuses at `b57759f`: MTC-01, MTC-02, MTC-03, MTC-06, MTC-07, BMX-16, BMX-18, BMX-20 and MXP-05 are `done`. MTC-04 is `planned` (in review on its branch).
 - **C8** Other files that name `auto_model.py`, by grep of `units/*.md` and `plans/*.md`: BMX-16 (merged) and MTC-05 change it. `plans/MTC-02.md` section 3 says `auto_model.py` is not changed; `plans/MTC-04.md` and `plans/MTC-07.md` do not change it. `air_llm/tests/test_automodel_backend.py` is named only by MTC-05 (`plans/BMX-18.md` C13 and line 157).
 - **C9** `units/README.md` wave 7 (line 154) lists MTC-05 with BMX-18 and BMX-20. Neither of those changes `auto_model.py` or `test_automodel_backend.py`.
 - **C10** The unit header: `blocked_by` is BMX-16, MTC-02, MTC-03; `unblocks` is DAM-09 and MTC-08. The six unit criteria are unchecked.
 - **C11** The gate message, lines 112 to 116, is one `ValueError` with the text "{arch} is not supported on macOS yet. The macOS backend (MLX) only runs Llama-style models: {list}."
 - **C12** `get_architecture` and `get_module_class` take `**kwargs` and read only `hf_token` (lines 74 and 85). A `compression` keyword passes through them unchanged.
 - **C13** `plans/BMX-16.md` section 8 and R-13 name the anchors for this unit: the first statement of `from_pretrained`, the `if is_on_mac_os:` line (kept), the `if bonsai:` branch before the constructor. The BMX-16 fallback runs the lookup first, which the unit's test `test_bonsai_repo_id_and_backend` needs.
+- **C15** Checked by the reviser in a scratch copy of `air_llm/` (outside the repository; nothing in the tree changed), with the Linux venv: steps 2 to 4 applied from this plan's code blocks; `T tests/test_automodel_backend.py tests/test_bonsai_automodel.py` gave 20 passed (6 new, 14 existing); the offline suite gave the same 15 failures before and after (all from files outside `air_llm/` that the scratch copy lacks: `test_bonsai_check_script.py`, `test_ci_workflow_*.py`; in the real tree they are expected to pass) and 276 passed before, 282 after; each mutation of the step 8 table made its named test fail.
 - **C14** The downstream text was read: `units/MTC-08-readme-torch-backend.md` (Scope, bullets 1 and 2); `units/DAM-09-torch-mps-route.md` (steps 2, 4 and 5); `units/DAM-10-mac-torch-exports-lora-example.md` (step 2); `docs/apple-silicon-limitations.md` row F1 (line 44).
 
 ### 2.2 Assumed (not verified in this round)
 
-- **A1** The Linux venv `$HOME/.venvs/airllm-bonsai` exists with `mlx[cpu]`, `transformers` and `torch` (`units/README.md`, "The Linux venv"). The new tests have not been run.
-- **A2** The `tiny_pack_dir` fixture writes a `config.json` that `is_bonsai_config` accepts. BMX-16's tests rely on this; not run here.
-- **A3** After MTC-02, on darwin, `getattr(airllm, "AirLLMBaseModel")` works. `plans/MTC-02.md` checked the export on Linux with the platform patched, not on a Mac.
+- **A1, A2** (venv present; `tiny_pack_dir` accepted by `is_bonsai_config`): now checked by the run in C15.
+- **A3** On a real Mac, `getattr(airllm, "AirLLMBaseModel")` works. The code path is checked (C2) and MTC-02's tests check it on Linux with the platform patched; it has not been run on a Mac (DAM-09).
 - **A4** A real `from_pretrained(repo, backend="torch")` on a Mac reaches `AirLLMBaseModel` and then MTC-03's `require`. DAM-09 checks this.
 - **A5** `transformers.AutoConfig` does not recognise the Bonsai pack's `model_type` (`units/README.md`, V11, checked there). Only the repo-id test depends on it, and that test patches the lookup, so the assumption is not load-bearing.
 
@@ -188,7 +188,7 @@ What changed in words, against the BMX-16 text:
 | Unit criterion | Test | Asserts |
 |---|---|---|
 | 1 `test_macos_torch_backend_skips_gate` | `test_macos_torch_backend_skips_gate` | With `is_on_mac_os` True, `get_architecture` failing when called, and `get_module_class` stubbed: `from_pretrained("org/name", backend="torch")` constructs the stub with no `backend` keyword, and the MLX stub is not constructed |
-| 2 `test_macos_default_is_unchanged` | `test_macos_default_is_unchanged` | With `"LlamaForCausalLM"`: `None`, `"mlx"` and no keyword construct the MLX stub, without `backend`. With `"Qwen3_5ForConditionalGeneration"` the gate raises `ValueError` whose text contains `backend="torch"` |
+| 2 `test_macos_default_is_unchanged` | `test_macos_default_is_unchanged` | Same patches as test 1 (the torch stub module too) with a fixed architecture. With `"LlamaForCausalLM"`: `None`, `"mlx"` and no keyword construct the MLX stub, without `backend`. With `backend=None` and `"Qwen3_5ForConditionalGeneration"` the gate raises `ValueError` whose text contains `backend="torch"` and the kept "not supported on macOS"; the torch stub is never constructed |
 | 3 `test_invalid_value_before_any_lookup` | `test_invalid_value_before_any_lookup` | `backend="x"` raises `ValueError` for a repo id and for the tiny pack path, with `get_architecture`, `get_module_class`, `hf_hub_download` and the local-pack test all failing when called. The check also runs with `is_on_mac_os` True and False (extra guard, same test) |
 | 4 `test_linux_backends` | `test_linux_backends` | On the unpatched Linux host: `"torch"` and `None` construct the stub; `"mlx"` raises `ValueError` and constructs nothing |
 | 5 `test_bonsai_pack_path_and_backend` | `test_bonsai_pack_path_and_backend` | For the tiny pack path, with `is_on_mac_os` False and True: `"torch"` raises `ValueError` naming MLX; `"mlx"` and `None` construct the Bonsai stub with no `backend`; no lookup and no download |
@@ -260,9 +260,10 @@ def test_macos_torch_backend_skips_gate(monkeypatch):
 
 
 def test_macos_default_is_unchanged(monkeypatch):
-    mlx_built = []
+    mlx_built, built = [], []
     _macos(monkeypatch, mlx_built)
     _no_download(monkeypatch)
+    _use_stub_module(monkeypatch, _make_stub(built))  # the same patches as the first test
 
     _fixed_arch(monkeypatch, LLAMA)
     AutoModel.from_pretrained("org/name")
@@ -272,9 +273,11 @@ def test_macos_default_is_unchanged(monkeypatch):
 
     _fixed_arch(monkeypatch, QWEN35)
     with pytest.raises(ValueError) as info:
-        AutoModel.from_pretrained("org/name")
+        AutoModel.from_pretrained("org/name", backend=None)
     assert 'backend="torch"' in str(info.value)
+    assert "not supported on macOS" in str(info.value)  # the gate's text is kept
     assert len(mlx_built) == 3
+    assert built == []  # the torch stub is never reached without backend="torch"
 
 
 def test_invalid_value_before_any_lookup(monkeypatch, tiny_pack_dir):
@@ -369,10 +372,10 @@ Notes on the test code. Each test names its seams: `auto_model.is_on_mac_os`, `a
 
 ### 6.2 `air_llm/airllm/__init__.py` (MTC-02)
 
-- **MTC-02 (planned, in review).** It adds `_exports.py`, puts `export_torch_classes(globals(), __name__)` in both branches, and keeps the MXP-05 guard and the BMX-16 Bonsai import. It does not change `auto_model.py`.
-- **No common file.** MTC-05 does not touch `__init__.py`. Both orders give the text of each file that the other unit describes.
-- **Linux tests.** The new tests patch the lookup, so they pass whether or not MTC-02 is merged. `test_darwin_branch_exports_class` in `test_bonsai_automodel.py` reads only the Bonsai line, which MTC-02 keeps.
-- **Darwin behaviour.** The generic path reads `getattr(airllm, "AirLLMBaseModel")` (D7). Without MTC-02 that is an `AttributeError` on a Mac. Merged in the other order, the text would still merge cleanly and Linux would stay green, but the torch route would fail on darwin. That is why MTC-02 stays a blocker. The planner's assumption is MTC-02 merged first.
+- **MTC-02 (done, merged at `05f6c19`).** It added `_exports.py`, puts `export_torch_classes(globals(), __name__)` in both branches, and keeps the MXP-05 guard and the BMX-16 Bonsai import (C2). It did not change `auto_model.py`.
+- **No common file.** MTC-05 does not touch `__init__.py` or `_exports.py`.
+- **Linux tests.** The new tests patch the lookup, so they do not depend on the export. `test_darwin_branch_exports_class` in `test_bonsai_automodel.py` reads only the Bonsai line, which MTC-02 kept; it passes (C15).
+- **Darwin behaviour.** The generic path reads `getattr(airllm, "AirLLMBaseModel")` (D7), which MTC-02's export provides on darwin. This is why MTC-02 is a blocker; it is satisfied.
 
 ### 6.3 `air_llm/airllm/airllm_base.py` (MTC-03 done, MTC-04 planned)
 
@@ -396,7 +399,7 @@ Notes on the test code. Each test names its seams: `auto_model.is_on_mac_os`, `a
 
 ## 7. Open points (decided by the planner, simplest option)
 
-- **OP-1 Merge order (assumption).** MTC-02 is merged before MTC-05 is implemented, as `blocked_by` says. No text conflict either way. The darwin route needs MTC-02 (section 6.2). No code workaround: the unit says the class comes from the package, so this plan follows the unit.
+- **OP-1 Merge order.** Settled: MTC-02 is merged (`05f6c19`) before this unit, as `blocked_by` says. No code workaround is needed (section 6.2).
 - **OP-2 `backend="mlx"` outside macOS.** The check raises after the lookup, not before. A Bonsai repo id must return the Bonsai class for `"mlx"` on every system (unit Scope step 7), and the Bonsai decision for a repo id can only be made after the lookup (S1). The only order that satisfies both is lookup, then Bonsai check, then the `"mlx"` check. It is the one written in step 3.
 - **OP-3 Message wording.** The value-error and `"mlx"` messages are the planner's wording. The unit fixes no wording except the gate sentence (`backend="torch"`), which is in D9. Tests match only `MLX`, `backend="torch"` and the existing "not supported on macOS".
 - **OP-4 Stale line numbers.** The unit (lines 65 to 74, 76 to 79, 10 and 11, 74 and 79, and 233 to 236 for `airllm_llama_mlx.py`) predates BMX-16 and the later merges. The planner does not edit units, so the plan anchors on content and gives the mapping in C1. `units/DAM-09-torch-mps-route.md` cites `auto_model.py` line 25 for the Qwen3.5 mapping; it is line 28 now. Not changed here.
@@ -406,6 +409,13 @@ Notes on the test code. Each test names its seams: `auto_model.is_on_mac_os`, `a
 
 ## 8. Summary of checked and assumed
 
-- **Checked by reading and grep (no test run):** the current `auto_model.py` text and its line map (C1); the constructors take no `backend` (C3); MTC-01 and MTC-03 are merged (C4); the fixture (C5); the existing `test_bonsai_automodel.py` tests that must keep passing (C6); plan statuses (C7); which files other units change (C8, C9); the unit's header and criteria (C10); the gate message (C11); the kwargs flow (C12); BMX-16's anchors (C13); the downstream texts (C14); the HEAD move from `99ac3e1` to `e99be48` and its diff (section header).
-- **Assumed:** the Linux venv and the tests run as the README says (A1, A2); the darwin export of MTC-02 works on a Mac (A3, checked on Linux only); the torch route on a Mac (A4, DAM-09); the Bonsai pack's `model_type` is unknown to `AutoConfig` (A5, not load-bearing).
+- **Checked by reading and grep:** the current `auto_model.py` text and its line map (C1); the constructors take no `backend` (C3); MTC-01 and MTC-03 are merged (C4); the fixture (C5); the existing `test_bonsai_automodel.py` tests that must keep passing (C6); plan statuses (C7); which files other units change (C8, C9); the unit's header and criteria (C10); the gate message (C11); the kwargs flow (C12); BMX-16's anchors (C13); the downstream texts (C14); the HEAD move from `e99be48` to `b57759f` and its diff (section header).
+- **Checked by a run (reviser, scratch copy):** the new tests, the unchanged BMX-16 tests, the offline suite and the mutation table (C15).
+- **Assumed:** the darwin export of MTC-02 works on a real Mac (A3, checked on Linux only); the torch route on a Mac (A4, DAM-09); the Bonsai pack's `model_type` is unknown to `AutoConfig` (A5, not load-bearing).
 - **Not decided here:** nothing. The open points OP-1 to OP-7 are decided by the planner with the simplest option.
+
+## Review parts
+
+One part (small plan: one source file, one new test file).
+
+- **Part 1.** Section 4, steps 1 to 9 (the helper, the new `from_pretrained`, the new test file, the runs, the mutation check and the tree check), and section 5, all seven criteria: `test_macos_torch_backend_skips_gate`, `test_macos_default_is_unchanged`, `test_invalid_value_before_any_lookup`, `test_linux_backends`, `test_bonsai_pack_path_and_backend`, `test_bonsai_repo_id_and_backend`, and the unchanged `tests/test_bonsai_automodel.py`. Files: `air_llm/airllm/auto_model.py`, `air_llm/tests/test_automodel_backend.py`.
