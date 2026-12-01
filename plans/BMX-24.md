@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: 1531488
-status: planned
+status: done
 ---
 
 # BMX-24 — Plan: every lazy export resolves to its submodule's object

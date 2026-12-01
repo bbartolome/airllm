@@ -30,7 +30,7 @@ BMX-23 creates `air_llm/airllm/bonsai_mlx/__init__.py` with the lazy exports of 
 
 ## Acceptance criteria
 The test file of the criterion is `tests/test_bonsai_package_init.py`.
-- [ ] `linux-local` `::test_every_export_resolves_when_its_module_exists` loops over `_EXPORTS`; for each submodule file that exists in the package directory it asserts `getattr(airllm.bonsai_mlx, name)` is `getattr(<submodule>, name)`. Names whose file does not exist yet are skipped, so the test tightens as units merge.
+- [x] `linux-local` `::test_every_export_resolves_when_its_module_exists` loops over `_EXPORTS`; for each submodule file that exists in the package directory it asserts `getattr(airllm.bonsai_mlx, name)` is `getattr(<submodule>, name)`. Names whose file does not exist yet are skipped, so the test tightens as units merge.
 
 ## Files
 - `air_llm/tests/test_bonsai_package_init.py`
