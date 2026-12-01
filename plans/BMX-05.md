@@ -5,8 +5,8 @@ unit: units/BMX-05-hadamard-packed-linear.md
 module: bonsai-mlx
 phase: phase:packed-modules
 milestone: M2
-based_on: da1a5b9
-status: draft
+based_on: 58429b1
+status: planned
 ---
 
 # BMX-05 — Plan: Hadamard transform and packed linear
@@ -48,7 +48,7 @@ Five findings come first. None changes the unit text. Each is decided in section
 
 - **C-1** The unit file has seven criteria, Scope, Decisions and two new files in **Files**. Its committed changes since `e725026` are: `blocked_by` gained BMX-23; `parallel_with` now matches wave 2 of `units/README.md`; the `__init__.py` line was removed from **Files**. The file has no revision note (`git diff e725026 HEAD`).
 - **C-2** Both blockers are done. `plans/QUEUE.md` line 14 reads "Blocked by BMX-23, MXP-01 (both done)". The status commits are `3b89e84` (BMX-23) and `58f1ffb` (MXP-01).
-- **C-3** At HEAD `da1a5b9` the working tree is clean. `air_llm/airllm/bonsai_mlx/` holds only `__init__.py`. `hadamard.py` and `test_bonsai_hadamard.py` do not exist. `air_llm/tests/` holds `bonsai_fixtures.py`, `conftest.py`, `test_bonsai_fixtures.py`, `test_bonsai_package_init.py` and `test_conftest_guards.py`. `plans/BMX-05.md` did not exist before this draft.
+- **C-3** At HEAD `58429b1` (revision): `air_llm/airllm/bonsai_mlx/` holds `__init__.py` (BMX-23) and `keymap.py` (BMX-03, done at `20b14ef`). `hadamard.py` and `test_bonsai_hadamard.py` do not exist. The Bonsai test files in `air_llm/tests/` are `bonsai_fixtures.py`, `conftest.py`, `test_bonsai_fixtures.py`, `test_bonsai_keymap.py`, `test_bonsai_package_init.py` and `test_conftest_guards.py`, next to the older test files of the repository.
 - **C-4** `air_llm/airllm/bonsai_mlx/__init__.py` (BMX-23, read): `_EXPORTS` maps `hadamard_transform`, `HadamardQuantizedLinear`, `make_linear` and `HadamardQuantizedEmbedding` to `hadamard` (lines 16 to 20). `__getattr__` imports the submodule on access (lines 53 to 59).
 - **C-5** `air_llm/tests/test_bonsai_package_init.py` (read): its four tests import no submodule. `test_import_is_lazy` runs a subprocess on the file alone; `test_name_resolves_to_its_module` monkeypatches `config` and `sampling`. They stay green after BMX-05 merges (read, not run).
 - **C-6** `mlx-vlm` 0.8.1, `mlx_vlm/models/prism_hadamard_qwen35/prism_hadamard_qwen35.py`, lines 1 to 60 (read): the transform is at lines 11 to 23, with the float32 comment at line 14, the cast at line 15 and the cast back at line 23. `HadamardQuantizedLinear` starts at line 26. Its `input_dims % 128` check is at line 31 and the block whitelist at line 33. `freeze()` is the last statement of `__init__`. The class has no bias. `HadamardQuantizedEmbedding` starts at line 61. The unit's ranges, 11 to 23 and 26 to 58, are correct.
@@ -56,7 +56,7 @@ Five findings come first. None changes the unit text. Each is decided in section
 - **C-8** Probe P-1: one `python -c` in the Linux venv (`$HOME/.venvs/airllm-bonsai`), run from `/tmp` with `PYTHONDONTWRITEBYTECODE=1`. It wrote nothing in the repository and printed only the lines below. The probe used a stand-in module with the attributes of the planned class, because `hadamard.py` does not exist yet. mlx 0.32.5 and scipy 1.18.1 import. The stand-in for `(1024, 96, 512)` has `parameters()` names `weight, scales, biases, signs`, with `uint32 (96, 64)`, `float16 (96, 8)`, `float16 (96, 8)` and `float32 (1024,)`. Its `trainable_parameters()` is empty. The stand-in for block 0 has the names `weight, scales, biases` and no `signs` attribute. `nn.Linear(8, 4, bias=False)` has the parameter `weight` only. `mx.hadamard_transform(x.reshape(-1, 512), scale=1/sqrt(512))` on the float32 cast of a `(2, 3, 1536)` input gives shape `(18, 512)` and dtype float32. The probe checks shape and dtype only; the values are V2.
 - **C-9** Downstream units read: BMX-06 (whole file); BMX-24 (whole file); BMX-08 lines 20, 48, 51 and 56; BMX-10 lines 20, 23, 24, 28 and 55; BMX-11 lines 20, 33, 39 and 44; BMX-14 lines 21 to 26 and 44; BMX-04 lines 16, 22 and 30 to 44; BMX-18 line 39 (its closure names `tests/test_bonsai_hadamard.py`); BMX-19 line 23 (it uses the mlx-vlm classes, not this module).
 - **C-10** Symmetry of `parallel_with`: BMX-01, BMX-03, BMX-07, BMX-09, BMX-12, LMX-03 and MTC-04 each list BMX-05 back on line 9. `unblocks` is BMX-06, BMX-08 and BMX-10, and each of them has BMX-05 in `blocked_by`. Grep of `units/` shows no other `blocked_by` naming BMX-05.
-- **C-11** Other plans and files. `plans/BMX-03.md` (draft) creates `keymap.py` and `test_bonsai_keymap.py` and changes no other file (its section 3). No draft or planned plan changes `hadamard.py`, `test_bonsai_hadamard.py` or `__init__.py`. `plans/BMX-02.md` section 6 lists BMX-05 among the units that must not import the fixture.
+- **C-11** Other plans and files. `plans/BMX-03.md` is done; it created `keymap.py` and `test_bonsai_keymap.py` and changed no other file. At revision no other plan is draft or planned, and no plan changes `hadamard.py`, `test_bonsai_hadamard.py` or `__init__.py`. `plans/BMX-02.md` section 6 lists BMX-05 among the units that must not import the fixture.
 - **C-12** `docs/apple-silicon-limitations.md` section 7.4 (lines 195 to 210) read. The B10 row cites the reference at "11 to 23, 45 to 65". The N1 row cites "36 to 58". Neither matches the class start at line 26 exactly (OP-6).
 
 ### 2.2 Read from the documents, not run
@@ -71,7 +71,7 @@ Five findings come first. None changes the unit text. Each is decided in section
 - **A-2** Block 1024 runs on the CPU backend. No test of this unit runs it (OP-5).
 - **A-3** The tolerances hold. The estimate: a float32 error of about 1e-6 for values of order 1 (V2 measured 3e-6 at n = 512), and a float16 output rounding of about 2e-3. These are estimates; the tests decide.
 - **A-4** The count of the whole suite before this unit. The planner did not run it; the implementer records it at step 0.
-- **A-5** The MXP-01 rule ignores `test_bonsai_hadamard.py` on macOS without MLX, because the file has a top-level `from airllm` import (BMX-02 D20; `conftest.py` not re-read).
+- **A-5** (now checked) The MXP-01 rule ignores `test_bonsai_hadamard.py` on macOS without MLX: `modules_to_ignore` in `air_llm/tests/conftest.py` (lines 16 to 32) lists every `test_*.py` whose text matches `^(from|import)\s+(\.\.)?airllm`, and the file's `from airllm.bonsai_mlx import hadamard as hd` matches.
 - **A-6** `nn.Module.update` with the four arrays of criterion 3 (not probed).
 
 ## 3. Files to change
@@ -167,12 +167,12 @@ def _dequant_np(weight, scales, biases, group_size=128, bits=2):   # V3 layout, 
 The seven tests, in this order. Each uses `np.random.default_rng(<seed>)`, so nothing depends on test order.
 
 - `test_transform_matches_numpy` (AC1). `x = rng.standard_normal((2, 3, 1536)).astype(np.float32)`, `signs = rng.choice([-1.0, 1.0], 1536).astype(np.float32)`. For float32: `out = hd.hadamard_transform(mx.array(x), 512, mx.array(signs))`; assert `out.dtype == mx.float32`, the shape, and `max |out - _rotate_np(x, 512, signs)| <= 1e-4`. For float16: `x16 = x.astype(np.float16)`; `out16 = hd.hadamard_transform(mx.array(x16), 512, mx.array(signs))`; assert `out16.dtype == mx.float16` and `max |out16 - _rotate_np(x16, 512, signs)| <= 2e-2` (OP-1).
-- `test_inverse_undoes_forward` (AC2). Same `x` and `signs`. `z = hd.hadamard_transform(hd.hadamard_transform(mx.array(x), 512, s), 512, s, inverse=True)`; assert `max |z - x| <= 1e-4`. The signs are ±1, so the two sign products cancel.
+- `test_inverse_undoes_forward` (AC2). The same `x` and `signs` as AC1, drawn again from the same seed; `s = mx.array(signs)`. `z = hd.hadamard_transform(hd.hadamard_transform(mx.array(x), 512, s), 512, s, inverse=True)`; assert `max |z - x| <= 1e-4`. The signs are ±1, so the two sign products cancel.
 - `test_linear_matches_numpy` (AC3). Seed 1. `W = rng.integers(0, 2**32, (96, 64), dtype=np.uint32)`; `S` and `B` are `(0.02 * rng.standard_normal((96, 8))).astype(np.float16)`; `signs` has 1024 entries. `lin = hd.HadamardQuantizedLinear(1024, 96, 512)`; `lin.update({...})` with the four arrays (A-6). For float32 `x` of shape `(1, 5, 1024)`: `out = lin(mx.array(x))`; assert `out.dtype == mx.float32` and `max |out - ref| <= 1e-3`, where `ref = _rotate_np(x, 512, signs) @ _dequant_np(W, S, B).T`. For float16 `x16 = x.astype(np.float16)`: assert `lin(mx.array(x16)).dtype == mx.float16` (OP-2) and the error `<= 2e-2` against the reference built from `x16`.
-- `test_block_zero_has_no_rotation` (AC4). `lin0 = hd.HadamardQuantizedLinear(1024, 96, 0)`; update it with `weight`, `scales` and `biases` only. Assert `"signs" not in lin0.parameters()`. For the float32 `x`: `max |lin0(x) - x @ _dequant_np(W, S, B).T| <= 1e-3` (float64 reference; OP-8).
+- `test_block_zero_has_no_rotation` (AC4). `lin0 = hd.HadamardQuantizedLinear(1024, 96, 0)`; update it with `weight`, `scales` and `biases` only. Assert `"signs" not in lin0.parameters()`. For a float32 `x` of shape `(1, 5, 1024)`: `max |lin0(mx.array(x)) - x @ _dequant_np(W, S, B).T| <= 1e-3` (float64 reference; OP-8).
 - `test_parameter_names_and_dtypes` (AC5). `lin = hd.HadamardQuantizedLinear(1024, 96, 512)`. `got = {k: (v.dtype, v.shape) for k, v in tree_flatten(lin.parameters())}` must equal `{"weight": (mx.uint32, (96, 64)), "scales": (mx.float16, (96, 8)), "biases": (mx.float16, (96, 8)), "signs": (mx.float32, (1024,))}`. Assert `tree_flatten(lin.trainable_parameters()) == []`. Comparing a dict avoids depending on the order of names.
 - `test_invalid_sizes` (AC6). `pytest.raises(ValueError, match="group_size")` for `HadamardQuantizedLinear(100, 96, 0)`. Block 0 isolates the group check, which runs first. `pytest.raises(ValueError, match="block")` for `HadamardQuantizedLinear(1024, 96, 256)` and for `HadamardQuantizedLinear(1536, 96, 1024)`.
-- `test_make_linear` (AC7). `packed = {"model.layers.3.self_attn.q_proj": 512}`. `make_linear(packed, "model.layers.3.self_attn.q_proj", 1024, 96)` is an `hd.HadamardQuantizedLinear` with `block == 512`. `make_linear(packed, "model.layers.3.mlp.up_proj", 1024, 96)` is an `nn.Linear`, and `"bias" not in` its `parameters()`.
+- `test_make_linear` (AC7). `packed = {"model.layers.3.self_attn.q_proj": 512}`. `hd.make_linear(packed, "model.layers.3.self_attn.q_proj", 1024, 96)` is an `hd.HadamardQuantizedLinear` with `block == 512`. `hd.make_linear(packed, "model.layers.3.mlp.up_proj", 1024, 96)` is an `nn.Linear`, and `"bias" not in` its `parameters()`.
 
 **Step 3. Run the new file.** From `air_llm/`: `T tests/test_bonsai_hadamard.py -rs`. Expect `7 passed` and no skip line.
 
@@ -180,7 +180,7 @@ The seven tests, in this order. Each uses `np.random.default_rng(<seed>)`, so no
 
 **Step 5. Negative control (not a criterion).** In a scratch copy of `air_llm/` under `/tmp`, delete the forward `x = x * signs` line of `hadamard_transform`. `test_transform_matches_numpy` and the float32 part of `test_linear_matches_numpy` must fail. Delete the copy. The repository is not touched.
 
-**Step 6. Check the tree.** `git status --short` shows exactly `?? air_llm/airllm/bonsai_mlx/hadamard.py` and `?? air_llm/tests/test_bonsai_hadamard.py`. Then `grep -n "mlx_vlm\|bonsai_fixtures\|HadamardQuantizedEmbedding" air_llm/airllm/bonsai_mlx/hadamard.py air_llm/tests/test_bonsai_hadamard.py` must print nothing.
+**Step 6. Check the tree.** Among the paths the implementer touched, `git status --short` shows exactly `?? air_llm/airllm/bonsai_mlx/hadamard.py` and `?? air_llm/tests/test_bonsai_hadamard.py` (files of other agents, such as an untracked `prompt.md`, are not this unit's and are not staged). Then `grep -n "mlx_vlm\|bonsai_fixtures\|HadamardQuantizedEmbedding" air_llm/airllm/bonsai_mlx/hadamard.py air_llm/tests/test_bonsai_hadamard.py` must print nothing.
 
 **Step 7. Review and commit.** The orchestrator reviews and commits the two files by path. The implementer changes no unit, module, plan or docs file, and does not change the checkboxes.
 
@@ -229,7 +229,9 @@ Notes: run with `-rs` so that a skip prints its reason. The seven tests need no 
 
 ## 7. Review parts
 
-One part. The reviewer checks that `git status --short` lists only the two files of section 3; that each of AC1 to AC7 maps to a test that exists and passes with `-rs` showing no skip; that `hadamard.py` imports no `mlx_vlm`, `airllm` or `bonsai_fixtures`; that `make_linear` is the last definition in `hadamard.py`; that the tolerances match section 5; and that the test file does not refer to `HadamardQuantizedEmbedding`.
+One part: the plan is small (two new files, one module).
+
+- **Part 1. The packed module and its tests.** Steps 0 to 7. Tests: AC1 `test_transform_matches_numpy`, AC2 `test_inverse_undoes_forward`, AC3 `test_linear_matches_numpy`, AC4 `test_block_zero_has_no_rotation`, AC5 `test_parameter_names_and_dtypes`, AC6 `test_invalid_sizes`, AC7 `test_make_linear`. The reviewer checks that the implementer's changes are only the two files of section 3; that each of AC1 to AC7 maps to a test that exists and passes with `-rs` showing no skip; that `hadamard.py` imports no `mlx_vlm`, `airllm` or `bonsai_fixtures`; that `make_linear` is the last definition in `hadamard.py`; that the tolerances match section 5; and that the test file does not refer to `HadamardQuantizedEmbedding`.
 
 ## 8. Open points
 
@@ -249,4 +251,4 @@ All are decided by the planner with the simplest option. None needs a person.
 
 Checked by reading or running: the unit file and its committed changes (C-1); the blockers (C-2); the working tree and the file list (C-3); `__init__.py` (C-4); `test_bonsai_package_init.py` (C-5); the reference `prism.py` lines 1 to 60 (C-6); the F4 line (C-7); the probe of names, dtypes, freezing, the dense fallback and the transform's shape and dtype (C-8, on a stand-in); the downstream units and the other plans (C-9 to C-11); the docs section 7.4 (C-12).
 
-Assumed or not run: the submodule import through the lazy package (A-1); block 1024 on CPU (A-2); the tolerances (A-3); the baseline count (A-4); the MXP-01 ignore rule (A-5); `nn.Module.update` (A-6).
+Assumed or not run: the submodule import through the lazy package (A-1); block 1024 on CPU (A-2); the tolerances (A-3); the baseline count (A-4); `nn.Module.update` (A-6). The MXP-01 ignore rule (A-5) was checked by reading at revision.
