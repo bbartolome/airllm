@@ -5,7 +5,7 @@ module: bonsai-mlx
 phase: phase:layers
 milestone: M3
 based_on: 0c849e8
-status: planned
+status: done
 ---
 
 # BMX-11 — Plan: Decoder layer and cache
