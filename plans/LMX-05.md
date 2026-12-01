@@ -5,7 +5,7 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 6855574
-status: planned
+status: done
 ---
 
 # LMX-05 — Plan: mask dtype, 1-D input, max_new_tokens default

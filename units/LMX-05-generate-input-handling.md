@@ -35,13 +35,13 @@ Three faults of `generate` in the MLX class (`air_llm/airllm/airllm_llama_mlx.py
 - The cache dtype after the fix (float16 in every layer) is observable on Linux through `model_generate`'s cache only indirectly; the test checks the mask dtype by capturing the `mask` argument of `TransformerBlock.__call__` with a wrapper.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_mlx_llama_generate.py::test_mask_has_weight_dtype` wraps `TransformerBlock.__call__` to record `mask.dtype` during the prefill and asserts it is `mx.float16` (the dtype of the loaded embedding).
-- [ ] `linux-local` `::test_residual_stream_stays_float16` records the dtype of `x` entering layer 1 and asserts `mx.float16`.
-- [ ] `linux-local` `::test_one_dimensional_input` asserts `generate(np.array([1, 3, 4]), max_new_tokens=3)` equals `generate(np.array([[1, 3, 4]]), max_new_tokens=3)`.
-- [ ] `linux-local` `T tests/test_mlx_input_types.py` has a new test asserting `_coerce_to_mlx_array([1, 2, 3]).shape == (1, 3)` and `ValueError` for a 3-D input; the three existing tests still pass.
-- [ ] `linux-local` `::test_default_max_new_tokens` asserts `generate(ids)` returns a `str` and that `model_generate` was advanced 20 times (count with a wrapper).
-- [ ] `linux-local` `::test_invalid_max_new_tokens` asserts `ValueError` for `0` and for `None`, and that no shard was read before the error (wrap the persister's `load_model` with a counter: 0 calls).
-- [ ] `linux-local` `T tests/test_mlx_rope_theta.py --noconftest` passes.
+- [x] `linux-local` `T tests/test_mlx_llama_generate.py::test_mask_has_weight_dtype` wraps `TransformerBlock.__call__` to record `mask.dtype` during the prefill and asserts it is `mx.float16` (the dtype of the loaded embedding).
+- [x] `linux-local` `::test_residual_stream_stays_float16` records the dtype of `x` entering layer 1 and asserts `mx.float16`.
+- [x] `linux-local` `::test_one_dimensional_input` asserts `generate(np.array([1, 3, 4]), max_new_tokens=3)` equals `generate(np.array([[1, 3, 4]]), max_new_tokens=3)`.
+- [x] `linux-local` `T tests/test_mlx_input_types.py` has a new test asserting `_coerce_to_mlx_array([1, 2, 3]).shape == (1, 3)` and `ValueError` for a 3-D input; the three existing tests still pass.
+- [x] `linux-local` `::test_default_max_new_tokens` asserts `generate(ids)` returns a `str` and that `model_generate` was advanced 20 times (count with a wrapper).
+- [x] `linux-local` `::test_invalid_max_new_tokens` asserts `ValueError` for `0` and for `None`, and that no shard was read before the error (wrap the persister's `load_model` with a counter: 0 calls).
+- [x] `linux-local` `T tests/test_mlx_rope_theta.py --noconftest` passes.
 
 ## Files
 - `air_llm/airllm/airllm_llama_mlx.py`
