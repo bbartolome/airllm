@@ -1,5 +1,6 @@
 """Tests of the lazy exports of airllm.bonsai_mlx (BMX-23)."""
 
+import importlib
 import pathlib
 import subprocess
 import sys
@@ -68,3 +69,11 @@ def test_name_resolves_to_its_module(monkeypatch):
 def test_unknown_name():
     with pytest.raises(AttributeError):
         bonsai_mlx.nope
+
+
+def test_every_export_resolves_when_its_module_exists():
+    for name, module in bonsai_mlx._EXPORTS.items():
+        if not (PACKAGE_DIR / f"{module}.py").exists():
+            continue  # the owning unit is not merged yet: skipped by missing file
+        submodule = importlib.import_module(f"airllm.bonsai_mlx.{module}")
+        assert getattr(bonsai_mlx, name) is getattr(submodule, name), name
