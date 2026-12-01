@@ -36,12 +36,12 @@ Change the line of the limits list that MXP-08 wrote ("only `LlamaForCausalLM` a
 - The "unverified on a Mac" line is required as long as the DAM units have no result, because no step of this plan runs on Apple silicon.
 
 ## Acceptance criteria
-- [ ] `linux-local` `grep -c "### Ternary-Bonsai 2.5" README.md` prints `1`, and the heading is inside the MacOS section: `sed -n '/^## MacOS/,/^## /p' README.md | grep -c "Ternary-Bonsai 2.5"` prints at least `1`.
-- [ ] `linux-local` The Python block of the subsection compiles (extract to a temp file outside the repository, `"$VENV/bin/python" -m py_compile`).
-- [ ] `linux-local` `T tests/test_bonsai_readme_example.py::test_readme_example_runs_on_tiny_pack` extracts the first Python block of the subsection from `README.md`, replaces the `MODEL_PATH = ...` line with the tiny pack path and `max_new_tokens=64` with `max_new_tokens=3`, runs the result in a subprocess from `air_llm/` with the venv's Python, and asserts exit status 0 and one line of output. Nothing else of the block is changed, so a wrong argument (for example a missing `return_dict=False`) fails the test.
-- [ ] `linux-local` `::test_readme_example_text` asserts the block contains `return_dict=False` and contains neither `model.device` nor `.sequences`.
-- [ ] `linux-local` `sed -n '/^### Ternary-Bonsai 2.5/,/^## /p' README.md | grep -c "248046"` prints at least `1`; the same pipe with `grep -ci "unverified"` prints at least `1`.
-- [ ] `linux-local` `git diff --stat` shows only `README.md` and the new test file.
+- [x] `linux-local` `grep -c "### Ternary-Bonsai 2.5" README.md` prints `1`, and the heading is inside the MacOS section: `sed -n '/^## MacOS/,/^## /p' README.md | grep -c "Ternary-Bonsai 2.5"` prints at least `1`.
+- [x] `linux-local` The Python block of the subsection compiles (extract to a temp file outside the repository, `"$VENV/bin/python" -m py_compile`).
+- [x] `linux-local` `T tests/test_bonsai_readme_example.py::test_readme_example_runs_on_tiny_pack` extracts the first Python block of the subsection from `README.md`, replaces the `MODEL_PATH = ...` line with the tiny pack path and `max_new_tokens=64` with `max_new_tokens=3`, runs the result in a subprocess from `air_llm/` with the venv's Python, and asserts exit status 0 and one line of output. Nothing else of the block is changed, so a wrong argument (for example a missing `return_dict=False`) fails the test.
+- [x] `linux-local` `::test_readme_example_text` asserts the block contains `return_dict=False` and contains neither `model.device` nor `.sequences`.
+- [x] `linux-local` `sed -n '/^### Ternary-Bonsai 2.5/,/^## /p' README.md | grep -c "248046"` prints at least `1`; the same pipe with `grep -ci "unverified"` prints at least `1`.
+- [x] `linux-local` `git diff --stat` shows only `README.md` and the new test file.
 
 ## Files
 - `README.md`
