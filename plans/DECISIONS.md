@@ -58,3 +58,7 @@ The owner delegated all open decisions to the Navigator, so that the implementat
   - Reason: the orchestrator makes a unit available only from `blocked_by` (`prompt.md` line 60). Waves are not enforced, so the order that matters must be a blocker, not only a wave.
 - **Orchestrator policy.** At most 3 implementers at once, and only for units with disjoint files and all blockers done. At most 2 reviewers at once, one per finished unit, never the unit's own implementer. A blocked unit is marked blocked with its reason, and the other ready units continue. On a usage limit, the orchestrator stops launching, commits, and records the state, then resumes from unit status on restart without retrying in a loop. A decision missing from the plan is settled by the Navigator and recorded here. DAM units never run in the container and never block a code unit.
   - Reason: bounds parallel cost and merge conflicts, and lets the run survive a usage limit without a human.
+
+## 2026-12-01 (implementation run)
+
+- **MXP-01 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 57d811829c06bdba726766834a7aa1b6cc4d4129.
