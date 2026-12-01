@@ -602,12 +602,12 @@ def split_and_save_layers(checkpoint_path, layer_shards_saving_path=None, splitt
     # Build a weight_map (param name -> file that stores it). Multi-shard checkpoints ship an
     # index.json; small/modern models often ship a single file with no index, so synthesize one.
     safetensors_format = False
-    if os.path.exists(checkpoint_path / 'pytorch_model.bin.index.json'):
-        with open(checkpoint_path / 'pytorch_model.bin.index.json', 'rb') as f:
-            index = json.load(f)['weight_map']
-    elif os.path.exists(checkpoint_path / 'model.safetensors.index.json'):
+    if os.path.exists(checkpoint_path / 'model.safetensors.index.json'):
         safetensors_format = True
         with open(checkpoint_path / 'model.safetensors.index.json', 'rb') as f:
+            index = json.load(f)['weight_map']
+    elif os.path.exists(checkpoint_path / 'pytorch_model.bin.index.json'):
+        with open(checkpoint_path / 'pytorch_model.bin.index.json', 'rb') as f:
             index = json.load(f)['weight_map']
     elif os.path.exists(checkpoint_path / 'model.safetensors'):
         # single-file safetensors checkpoint: map every tensor to that one file
@@ -895,7 +895,7 @@ def find_or_create_local_splitted_path(model_local_path_or_repo_id, layer_shards
     # index.json tells us the structure and we stream each shard on demand during splitting.
     hf_cache_path = huggingface_hub.snapshot_download(model_local_path_or_repo_id, token=hf_token,
         #allow_patterns= ["model.safetensors.index.json", 'pytorch_model.bin.index.json'],
-        ignore_patterns=['*.safetensors', '*.bin'])
+        ignore_patterns=['*.safetensors', '*.bin', '*.pth', 'original/*'])
 
     # Single-file checkpoints have no index.json, so there's nothing to stream on demand and we
     # can't infer the structure without the file itself. Download the single weight file now.
