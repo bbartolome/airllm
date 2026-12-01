@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:packaging
 milestone: M5
 based_on: b2bab6c
-status: draft
+status: planned
 ---
 
 # MXP-05 — Plan: arm64 import guard
@@ -33,7 +33,7 @@ This plan implements `units/MXP-05-arm64-import-guard.md`. It changes three file
 
 Runs were made in `/tmp/mxp05-probe`, a copy of `air_llm/` taken with `git archive b2bab6c air_llm`, outside the repository. They used the venv `$HOME/.venvs/airllm-bonsai` (Python 3.12.3). The repository was not changed.
 
-- **C-1** Base and tree. The plan was checked on `b2bab6c`. `git status --short` printed nothing at that point. HEAD then moved to `03b5ac4` (BMX-12 is now `done`: commits `eeb1926`, `8eda11f`, `03b5ac4`). `git diff --stat b2bab6c 03b5ac4` over `air_llm/airllm/__init__.py`, `air_llm/airllm/_platform_guard.py`, `air_llm/airllm/auto_model.py`, `air_llm/tests/conftest.py` and `air_llm/tests/test_platform_guard.py` is empty, so the facts of this plan hold at `03b5ac4`. Step 1 repeats this check.
+- **C-1** Base and tree. The plan was checked on `b2bab6c`. `git status --short` printed nothing at that point. HEAD then moved to `03b5ac4` (BMX-12 is now `done`: commits `eeb1926`, `8eda11f`, `03b5ac4`). `git diff --stat b2bab6c 03b5ac4` over `air_llm/airllm/__init__.py`, `air_llm/airllm/_platform_guard.py`, `air_llm/airllm/auto_model.py`, `air_llm/tests/conftest.py` and `air_llm/tests/test_platform_guard.py` is empty, so the facts of this plan hold at `03b5ac4`. Step 1 repeats this check. Revision (2026-12-01): at HEAD `0027f79`, `git diff --stat b2bab6c HEAD -- air_llm/` lists only `bonsai_mlx/sampling.py` and `tests/test_bonsai_sampling.py`. In a `git archive HEAD` copy with steps 2 to 4 applied, `T tests/test_platform_guard.py tests/test_conftest_guards.py` gave `7 passed`, `import airllm` succeeded, and `if is_on_mac_os:` was at line 13 and the MLX import at line 14.
 - **C-2** `air_llm/airllm/__init__.py` at HEAD has 47 lines. Line 1, `from sys import platform`, binds the string `sys.platform` to the name `platform`. Line 5 uses that name (`if platform == "darwin":`). Line 8 is `if is_on_mac_os:`, line 9 the darwin MLX import, line 11 `else:`. Nothing in `air_llm/` uses `airllm.platform` as a module (grep). That is why R-1 uses an alias.
 - **C-3** Host: `uname -m` prints `aarch64`. In the venv, `platform.machine()` prints `aarch64` and `sys.platform` prints `linux`.
 - **C-4** The venv runs the tests. `tests/test_bonsai_config.py` in the copy gives `16 passed, 1 skipped`.
@@ -48,7 +48,7 @@ Runs were made in `/tmp/mxp05-probe`, a copy of `air_llm/` taken with `git archi
   - With machine `arm64`, the darwin branch does not import on Linux. `urllib.request`, reached through `huggingface_hub`, raises `ModuleNotFoundError: No module named '_scproxy'`. `psutil` fails on `_psutil_osx`. Importing `urllib.request`, `psutil`, `huggingface_hub`, `transformers`, `torch`, `safetensors` and `numpy` in the child before the patch does not help. The lazy `GenerationMixin` import in transformers then fails.
 - **C-9** The diff of `__init__.py` against HEAD is a pure insertion of five lines after line 1 (`diff` prints `1a2,6`, with no deletion). After it, `if is_on_mac_os:` is at line 13, `from .airllm_llama_mlx import AirLLMLlamaMlx` at line 14 and `from .auto_model import AutoModel` at line 15.
 - **C-10** The `blocked_by` lists that name MXP-05 (grep of `units/*.md`) are those of BMX-16, DAM-05 and MTC-02. This equals MXP-05's `unblocks`. MTC-05 is blocked by BMX-16, MTC-02 and MTC-03. It is not blocked by MXP-05 directly.
-- **C-11** Other plans and units. At `b2bab6c`, only `plans/BMX-12.md` was `status: draft`; it is `done` at `03b5ac4`. Its Files are `air_llm/airllm/bonsai_mlx/sampling.py` and `air_llm/tests/test_bonsai_sampling.py`, with no overlap. The Files lists that name `air_llm/airllm/__init__.py` are those of MXP-05, BMX-16 and MTC-02. The BMX-13 and BMX-23 plans say they do not change it. The MXP-05 unit file has no change notes. Its change record is the DECISIONS "Hard blocker" entry and the README text on BMX-16.
+- **C-11** Other plans and units. At `b2bab6c`, only `plans/BMX-12.md` was `status: draft`; it is `done` at `03b5ac4`. At `0027f79` this plan is the only plan with status `draft` or `planned`; BMX-16 and MTC-02 have no plan. Its Files are `air_llm/airllm/bonsai_mlx/sampling.py` and `air_llm/tests/test_bonsai_sampling.py`, with no overlap. The Files lists that name `air_llm/airllm/__init__.py` are those of MXP-05, BMX-16 and MTC-02. The BMX-13 and BMX-23 plans say they do not change it. The MXP-05 unit file has no change notes. Its change record is the DECISIONS "Hard blocker" entry and the README text on BMX-16.
 - **C-12** Line numbers in the downstream units refer to the file before this change. BMX-16 line 25 says "lines 8 to 10". MTC-02 line 16 says "lines 8 to 10" and "lines 11 to 47", and line 19 says "lines 14 to 47". After this change the blocks start at lines 13 to 15 (C-9).
 
 ### 2.2 Read from the docs, not run
@@ -75,7 +75,7 @@ Not changed: every other file. In particular `air_llm/airllm/auto_model.py` (BMX
 
 ## 4. Procedure
 
-**Step 1. Check the starting state.** `git rev-parse --short HEAD` should print `03b5ac4` or `b2bab6c` (C-1). If it does not, run `git diff --stat b2bab6c HEAD -- air_llm/airllm/__init__.py` and repeat the checks of C-9 and C-12 before writing. `grep -c check_macos_arch air_llm/airllm/__init__.py` must print `0`. `git status --short` must not list the three paths of section 3, because another unit's work in them would change this plan. Keep the whole `git status --short` output as the baseline for step 7.
+**Step 1. Check the starting state.** Run `git diff --stat b2bab6c HEAD -- air_llm/airllm/__init__.py air_llm/airllm/_platform_guard.py air_llm/tests/test_platform_guard.py air_llm/tests/conftest.py`. It must print nothing (C-1; HEAD itself moves with other units' docs commits, so no fixed hash is required). If it prints anything, repeat the checks of C-5, C-9 and C-12 before writing. `grep -c check_macos_arch air_llm/airllm/__init__.py` must print `0`. `git status --short` must not list the three paths of section 3, because another unit's work in them would change this plan. Keep the whole `git status --short` output as the baseline for step 7.
 
 **Step 2. Create `air_llm/airllm/_platform_guard.py`** with this content:
 
@@ -217,14 +217,16 @@ The unit leaves these open. Each is settled here by the simplest option that mee
 
 ## 7. Review parts
 
-One part. The reviewer checks four things. The `__init__.py` diff is five added lines after line 1 and nothing else (C-9). `_platform_guard.py` has no import. The four test functions match section 5. The three mutations of step 6 fail as stated.
+One part; the plan is small.
+
+- **Part 1 — guard, call and tests.** Steps 1 to 9. Tests: AC1 `test_intel_mac_raises`, AC2 `test_supported_hosts_pass`, AC3 `test_init_calls_guard`, AC4 the `import airllm` command, and the extra test `test_intel_mac_import_raises_through_init` (R-3). The reviewer checks: the `__init__.py` diff is five added lines after line 1 and nothing else (C-9); `_platform_guard.py` has no import; the four test functions match section 5; the three mutations of step 6 fail as stated (C-7).
 
 ## 8. Agreement with the other units
 
 The shared file is `air_llm/airllm/__init__.py`, in the order MXP-05, then BMX-16, then MTC-02.
 
 - **BMX-16** (blocked by MXP-05). Its change is one import line, `from .bonsai_mlx.model import AirLLMBonsaiMlx`, inside the darwin branch (its Scope). Its "lines 8 to 10" are lines 13 to 15 now (C-12). Its test `test_darwin_branch_exports_class` checks that the line sits between `if is_on_mac_os:` and `else:`. In either merge order the hunks are separated by original lines 2 to 9, which are unchanged, so git merges them without a conflict. The final file is the same either way: the guard above the darwin `if`, and the Bonsai import inside it. `test_init_calls_guard` still holds. The BMX-16 line contains neither `check_macos_arch(` nor `from .airllm_llama_mlx import`, so both counts stay at one.
-- **MTC-02** (blocked by BMX-16 and MXP-05). Its change is that both branches call `export_torch_classes(globals(), __name__)`, and the guard stays. Its test `test_both_branches_call_the_export` looks for that call, not for ours, and this plan's tests do not look for it. Its subprocess test `test_darwin_branch_imports_torch_classes` cannot pass on Linux as written (C-8). See OP-2.
+- **MTC-02** (blocked by BMX-16 and MXP-05). Its change is that both branches call `export_torch_classes(globals(), __name__)`, and the guard stays. Its test `test_both_branches_call_the_export` looks for that call, not for ours, and this plan's tests do not look for it. Its last criterion runs `tests/test_platform_guard.py`; after MTC-02 the file still has one `check_macos_arch(` line above one `from .airllm_llama_mlx import` line, and the child test still raises at the guard, before either branch runs, so all four tests keep passing. Its subprocess test `test_darwin_branch_imports_torch_classes` cannot pass on Linux as written (C-8). The cause is the darwin branch's third-party imports under a patched `sys.platform`, not the guard: with machine `arm64` the guard returns. See OP-2.
 - **MTC-05** changes `auto_model.py` only. It is blocked by BMX-16, MTC-02 and MTC-03. No file is shared with this plan.
 
 Other units:
@@ -239,8 +241,8 @@ Other units:
 
 ## 9. Open points
 
-- **OP-1. Stale line numbers.** BMX-16 and MTC-02 cite line numbers of the file before this change. Their planners should anchor on content: `if is_on_mac_os:` and `else:`. The orchestrator may correct the numbers in a docs commit. The plan works either way.
-- **OP-2. MTC-02's subprocess test on Linux.** `test_darwin_branch_imports_torch_classes` sets `sys.platform` to `darwin`, with machine `arm64`, and imports `airllm`. On Linux that fails in the imports of `urllib.request`, `psutil` and `transformers` (C-8), even with those modules preloaded. Its planner needs another mock design, or the arm64 darwin import moves to DAM-10. Flagged for the orchestrator. Nothing in this plan changes.
+- **OP-1. Stale line numbers.** BMX-16 and MTC-02 cite line numbers of the file before this change. Their planners should anchor on content: `if is_on_mac_os:` and `else:`. The plan works either way. Revision (2026-12-01): no unit was changed. The cited numbers are in BMX-16 Scope (line 25, "lines 8 to 10") and MTC-02 Scope (line 19, "lines 14 to 47"; its line 16 is in Why). Loosening them fails the first YAGNI test: they are not in the way of this plan, whose steps, tests and merge with BMX-16 do not depend on them. BMX-16's and MTC-02's planners re-read the file and correct the numbers there (the post-change values are in C-9 and C-12).
+- **OP-2. MTC-02's subprocess test on Linux.** `test_darwin_branch_imports_torch_classes` sets `sys.platform` to `darwin`, with machine `arm64`, and imports `airllm`. On Linux that fails in the imports of `urllib.request`, `psutil` and `transformers` (C-8), even with those modules preloaded. Its planner needs another mock design, or the arm64 darwin import moves to DAM-10. Revision (2026-12-01): no unit was changed. The failure exists with or without this plan (the guard returns for `arm64`), so it is not in the way of this plan (first YAGNI test fails), and the remedy changes an acceptance criterion of MTC-02, which a revision may not do. Left for MTC-02's planner. Nothing in this plan changes.
 - **OP-3. Rosetta value.** A1 is assumed. DAM-05 step 1 is the check.
 - **OP-4. Message wording.** The sentence is the planner's (R-5). If the owner wants other wording, the words in AC1 remain the criterion.
 - **OP-5. macOS job.** A2 and A3 are not run here. The first real runs are DAM-01 and DAM-08.
