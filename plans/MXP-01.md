@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:test-base
 milestone: M1
 based_on: 36ffe515781af45c11f2dfc326f6503f8c838789
-status: draft
+status: planned
 ---
 
 # MXP-01 — Plan: conftest and MLX test guards
@@ -54,6 +54,15 @@ Each fact below was checked in this session. The commands were run from `air_llm
 - **C-l** Current content: `test_mlx_rope_theta.py` lines 22 to 26 (the mock guard), 51 (the mock call), 53 (`from ..airllm.airllm_llama_mlx import ...`). `test_mlx_input_types.py` line 1 is `import sys`, and `sys` is used only at line 5.
 - **C-m** `air_llm/airllm/lora_data.py` uses `from __future__ import annotations`. `setup.py` has no `python_requires`.
 
+### 2.1b Checked by the reviser
+
+The reviser applied steps 1 to 3 of this plan, word for word, to a copy of `air_llm/` from `git archive HEAD` in `/tmp` (not in the repository) and ran the checks with the venv:
+
+- **C-n** AC1: `1 passed`. AC2: `6 passed`, also with the two files in the reverse order. AC3: `3 passed`. AC4 and AC5: `3 passed` for the whole of `tests/test_conftest_guards.py`. So `from .conftest import ...` resolves (A-3 holds): `air_llm/__init__.py` exists, so pytest imports the conftest as `air_llm.tests.conftest`, the same package as the test file.
+- **C-o** The negative control with `--noconftest` gives `3 passed, 3 skipped`, reason `mlx.core is not installed` (A-6 holds).
+- **C-p** `T tests --deselect tests/test_automodel.py -rs` gives `2 failed, 66 passed, 1 deselected, 5 subtests passed`, no `SKIPPED` line (A-5 holds). The 2 failures are the CUDA tests of `test_compression.py`. pytest prints no `0 skipped` text; the absence of a `skipped` count is the 0.
+- **C-q** A simulation of macOS without mlx (`sys.platform = "darwin"` and `sys.modules["mlx"] = None` set before `pytest.main`) collected none of the ten files. An explicit path (`tests/test_check_space.py`) was collected (A-2 holds: `collect_ignore` does not apply to an explicit path). The simulation is not a real Mac: torch itself fails to import there (`_scproxy`), so it says nothing more.
+
 ### 2.2 Read from the docs, not run
 
 - The P7 and P8 rows (`docs/apple-silicon-limitations.md` lines 253 and 254), and the review row at line 46 ("Five test modules fail at collection on macOS without mlx"). The review says it was read from source and not run.
@@ -61,11 +70,11 @@ Each fact below was checked in this session. The commands were run from `air_llm
 ### 2.3 Assumed (not run)
 
 - **A-1** On macOS without mlx, the ten files are not collected and the others are. No Mac is available here. The only test of this path is the pure helper (criterion 4). A deferred DAM run on a Mac is the only real check.
-- **A-2** pytest does not apply `collect_ignore` to a file that is passed explicitly on the command line. Not run. It affects only explicit runs on macOS without mlx.
-- **A-3** `from .conftest import HAS_MLX, modules_to_ignore` in `test_conftest_guards.py` resolves to the module that pytest loads for the conftest, because `air_llm/tests/__init__.py` exists and pytest uses the default import mode. This follows the same mechanism as the existing `..airllm` imports, which were checked (C-c). The implementer confirms it when the tests run.
+- **A-2** pytest does not apply `collect_ignore` to a file that is passed explicitly on the command line. Confirmed by the reviser's simulation (C-q). It affects only explicit runs on macOS without mlx.
+- **A-3** `from .conftest import HAS_MLX, modules_to_ignore` in `test_conftest_guards.py` resolves to the module that pytest loads for the conftest. Confirmed by the reviser (C-n).
 - **A-4** `find_spec("mlx.core")` on a real macOS arm64 install behaves as on Linux (a spec with a loader). Not run.
-- **A-5** After MXP-01 the whole suite gives 66 passed, 2 failed, 0 skipped, 1 deselected. The derivation: 60 + 3 (the input-type tests now run) + 3 (new tests). The 2 failures are the CUDA tests that MXP-02 fixes. Not yet run; the implementer confirms it.
-- **A-6** With `--noconftest`, `T tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py` gives 3 passed and 3 skipped. The mock has a spec with no loader, so the skip predicate is false. Predicted from C-g, not run.
+- **A-5** After MXP-01 the whole suite gives 66 passed, 2 failed, no skip, 1 deselected (60 + 3 input-type tests that now run + 3 new tests). Confirmed by the reviser (C-p). These counts hold only while MXP-02 and MXP-03 are not on `feat/bonsai-mlx`; see section 5a.
+- **A-6** With `--noconftest`, `T tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py` gives 3 passed and 3 skipped. Confirmed by the reviser (C-o).
 
 ## 3. Files to change
 
@@ -182,7 +191,7 @@ def test_ignore_list_matches_repo():
         assert name not in ignored
 ```
 
-**Step 4. Run the checks in section 5.** Fix any failure in the three files only. If the test for criterion 1 reports "skipped", the criterion is not met (section 6, R-3).
+**Step 4. Run the checks in section 5.** The pass condition of the whole suite is in section 5a (only the 2 known CUDA failures are allowed). Fix any other failure in the three files only. If the test for criterion 1 reports "skipped", the criterion is not met (section 6, R-3).
 
 **Step 5. Check the tree.** `git status --short` must show exactly:
 
@@ -205,27 +214,44 @@ Each criterion has one test. The commands are the exact check T from `units/READ
 | AC3 | `linux-local` | `T tests/test_mlx_rope_theta.py --noconftest` | `3 passed` | the existing three tests |
 | AC4 | `linux-local` | `T tests/test_conftest_guards.py::test_modules_to_ignore_on_darwin_without_mlx` | `1 passed` | new (step 3) |
 | AC5 | `linux-local` | `T tests/test_conftest_guards.py::test_ignore_list_matches_repo` | `1 passed` | new (step 3) |
-| AC6 | `linux-local` | `T tests --deselect tests/test_automodel.py -rs`, then `\| grep -c "MLX is only available on macOS"` | `66 passed, 2 failed, 0 skipped, 1 deselected`; grep prints `0` | suite-level (see R-1 and R-2) |
+| AC6 | `linux-local` | One run: `T tests --deselect tests/test_automodel.py -rs > /tmp/mxp01-ac6.txt 2>&1`, then `grep -c "MLX is only available on macOS" /tmp/mxp01-ac6.txt` | grep prints `0` (grep exits 1 when it prints 0; that is the pass). The last line of the run, on the current `feat/bonsai-mlx`, is `2 failed, 66 passed, 1 deselected, 5 subtests passed` with no `skipped` count (C-p) | suite-level (see section 5a) |
 
 Notes on the table:
 
 - AC1 and AC6 use `-rs`, so a skip prints its reason. Without `-rs`, pytest `-q` shows no skip reason, and AC6 would pass for the wrong reason. The criterion text is unchanged.
-- The two failures in AC6 are the CUDA tests in `test_compression.py`. They are the baseline (C-b) and MXP-02 fixes them. The unit does not ask for them to pass.
+- The AC6 criterion is the grep result. The counts are the expected state, and section 5a says which failures are allowed.
+- pytest prints no `0 skipped` text. "No skip" means no `skipped` count on the last line and no `SKIPPED` line.
+
+### 5a. What "all checks pass" means for MXP-01
+
+The whole suite still has 2 known failures until MXP-02 is done: `test_should_compress_uncompress` and `test_one_dim_tensors_stay_uncompressed` in `tests/test_compression.py`, both with `Torch not compiled with CUDA enabled` (baseline V13, C-b, C-p). `tests/test_automodel.py` needs the network until MXP-03 is done, so it stays deselected while MXP-03 is not on `feat/bonsai-mlx`.
+
+For MXP-01, "all checks pass" (the implementer's report, the reviewers, and the orchestrator's Step 3 items 3 and 6) means:
+
+- AC1 to AC6 give the results of the table above.
+- The whole-suite run `T tests --deselect tests/test_automodel.py` (without the deselect once MXP-03 is done) has no failure and no collection error other than those 2 known CUDA failures of `test_compression.py`. Once MXP-02 is done, it has no failure at all.
+- `git status --short` shows only the three files of section 3.
+
+A failure in any other test, or a third failure, is a new failure and the check fails. MXP-01 does not fix the 2 known failures and does not change `test_compression.py`.
 
 **Negative control (not a criterion).** `T tests/test_mlx_rope_theta.py tests/test_mlx_input_types.py --noconftest -rs` is predicted to give `3 passed, 3 skipped` (A-6). The mock hides the real MLX and the skip predicate is then false. This shows that AC2 depends on the conftest and not on the order alone. The implementer records the result in the report, not in the plan.
 
 ## 6. Decisions the reviser should confirm
 
-- **R-1.** AC6 expects 2 failures after MXP-01. The orchestrator's rule "continue only when all the checks pass" (`prompt.md`, Step 3, item 6) cannot be met by this unit alone. The planner reads the README baseline (V13, "fixed by MXP-02") as the expected state: MXP-01 adds no failure and removes the 3 skips. The orchestrator confirms this reading.
-- **R-2.** AC6 adds `-rs` and a `grep` to the literal T command. The criterion text is unchanged. This is a check-command detail.
-- **R-3.** AC1 uses `pytest.skip` when `HAS_MLX` is false, and does not fail. Reason: on macOS without mlx the file is collected, and a failure there would break the case that P7 is about. On the venv, AC1 must report `1 passed`, not `1 skipped`.
-- **R-4.** The skip predicate in `test_mlx_input_types.py` adds `spec.loader is not None` to `find_spec`. Reason: C-g. Without it, a run that imports `test_mlx_rope_theta.py` first on a host without MLX would not skip, and the tests would then fail on the mock. The unit text names `find_spec`; this is the smallest addition that keeps that rule. The reviser confirms that it is within "depends only on whether `mlx.core` can be imported".
-- **R-5.** AC5 checks that the ten files are a subset of the result, not that the result equals them. Reason: downstream test files with a top-level `airllm` import (BMX-01 and later) enter the list automatically. Equality would break them.
-- **R-6.** The helper is typed with `list[str]` and `from __future__ import annotations`. The venv runs Python 3.12, and `lora_data.py` uses the same future import (C-m).
+The reviser settled each point below. None needs the Navigator.
+
+- **R-1. Settled by section 5a.** AC6 expects the 2 known CUDA failures after MXP-01. "All checks pass" for MXP-01 means no new failure: only those 2 known failures of `test_compression.py`, until MXP-02 is done. The README baseline (V13) says "2 failed (CUDA, fixed by MXP-02), 3 skipped (fixed by MXP-01)", and MXP-02 is not a blocker of MXP-01 (`blocked_by: []`), so this is the state that the units intend. The M1 demo (`0 failed`) needs MXP-02 and MXP-03 too (OP-e).
+- **R-2. Confirmed.** AC6 adds `-rs` and a `grep` to the literal T command. The criterion text is unchanged. This is a check-command detail.
+- **R-3. Confirmed.** AC1 uses `pytest.skip` when `HAS_MLX` is false, and does not fail. Reason: on macOS without mlx the file is collected, and a failure there would break the case that P7 is about. On the venv, AC1 must report `1 passed`, not `1 skipped` (C-n).
+- **R-4. Confirmed.** The skip predicate in `test_mlx_input_types.py` adds `spec.loader is not None` to `find_spec`. Reason: C-g. Without it, a run that imports `test_mlx_rope_theta.py` first on a host without MLX would not skip, and the tests would then fail on the mock. It still depends only on whether the real `mlx.core` can be imported, as the unit's Scope asks. The `--noconftest` control (C-o) shows that it skips under the mock.
+- **R-5. Confirmed.** AC5 checks that the ten files are a subset of the result, not that the result equals them. The criterion says "contains the ten files", which is a subset. Downstream test files with a top-level `airllm` import (BMX-01 and later) enter the list automatically.
+- **R-6. Confirmed.** The helper is typed with `list[str]` and `from __future__ import annotations`. The venv runs Python 3.12, and `lora_data.py` uses the same future import (C-m).
 
 ## 7. Review parts
 
-One part. It holds steps 1 to 6 and criteria AC1 to AC6. The reviser confirms this.
+The plan is small, so it has one part.
+
+- **Part 1 (the whole unit).** Steps 1, 2, 3, 4, 5 and 6 (section 4). Tests: AC1, AC2, AC3, AC4, AC5 and AC6 (section 5), with the meaning of "all checks pass" in section 5a. The reviewer of this part also checks that the diff changes only the three files of section 3. The negative control of section 5 is not a criterion; the reviewer reads its result in the report but does not need it to approve.
 
 ## 8. Agreement with the downstream units
 
@@ -234,7 +260,7 @@ One part. It holds steps 1 to 6 and criteria AC1 to AC6. The reviser confirms th
 - **LMX-05** adds tests to `test_mlx_input_types.py` and changes the 1-D case. This plan changes only lines 1 to 5 and adds lines above the class. LMX-05 rebases onto that change. If LMX-05 needs `sys`, it re-adds the import. That is a rebase conflict to check at that time, not a change in this plan.
 - **BMX-18** lists `tests/test_conftest_guards.py` in its closure by file name. The file name and the three tests are the ones in step 3.
 - **LMX-01, LMX-02, LMX-03, LMX-04, LMX-05, LMX-06** rely on `tests/test_mlx_rope_theta.py --noconftest` (the mock path). This plan does not change that file, so their criteria are unaffected.
-- **MXP-02** (CUDA skips in `test_compression.py`) and **MXP-03** (`test_automodel.py`) keep their top-level `airllm` imports. The ten-file list depends on that. If either moves such an import into a function, AC5 fails. The planners of MXP-02 and MXP-03 must know this.
+- **MXP-02** (CUDA skips in `test_compression.py`) and **MXP-03** (`test_automodel.py`) keep their top-level `airllm` imports. The ten-file list depends on that. If either moves such an import into a function, AC5 fails. Both units already keep them: MXP-03's Decisions keep the relative import at line 6 of `test_automodel.py`, and MXP-02's Scope only adds skips to two methods (its Out of scope leaves the line-7 import to MXP-01). MXP-03's third criterion (`T tests --deselect tests/test_compression.py` gives 0 failed) is not affected by this plan: C-p has no failure outside `test_compression.py`.
 - **MXP-06 and MXP-07** run `T tests` in CI. With `mlx[cpu]` on Linux, AC2 runs on the real MLX path. No CI file changes here.
 - **BMX-19** and other units use `importorskip`, as D4 says. This plan uses `find_spec` in `test_mlx_input_types.py` only, as the unit says.
 - **DAM units** do not depend on this plan.
@@ -243,7 +269,7 @@ One part. It holds steps 1 to 6 and criteria AC1 to AC6. The reviser confirms th
 
 - **OP-a.** The skip path for a host without MLX (the `_mlx_core_importable` returning False branch) is not covered by any criterion. The unit's criteria are fixed, so this plan adds no test for it. The Navigator decides if this is acceptable.
 - **OP-b.** The darwin branch with the real files is tested only through the pure helper (AC4). Nothing in this container runs `T tests` on macOS without mlx. Only a deferred DAM run on a Mac does.
-- **OP-c.** A-2 (explicit paths and `collect_ignore`) is assumed. It matters only for explicit runs on macOS without mlx.
+- **OP-c.** A-2 (explicit paths and `collect_ignore`) was confirmed by a simulation (C-q). It matters only for explicit runs on macOS without mlx, and no criterion covers it.
 - **OP-d.** Downstream: `MXP-02` and `MXP-03` must keep their top-level `airllm` imports (section 8). This is a constraint on them, not a change to this unit.
 - **OP-e.** The M1 demo in `units/README.md` ("prints `0 failed` with no network access") needs MXP-02 and MXP-03 as well. MXP-01 alone does not meet it. This is consistent with R-1.
 - **OP-f.** OP6 and OP1 stay open (D11, D12). MXP-01 does not depend on either.
@@ -254,4 +280,6 @@ Checked by running (section 2.1): the venv and versions, the baseline (60 / 2 / 
 
 Read, not run (section 2.2): the P7, P8 and review rows.
 
-Assumed, not run (section 2.3): the macOS behaviour, explicit-path collection, the relative import of the conftest, the macOS `find_spec` result, the expected suite count after the change, and the `--noconftest` negative control.
+Checked by the reviser on a copy in `/tmp` (section 2.1b): steps 1 to 3 as written, AC1 to AC6, the relative import of the conftest, the suite count after the change, the `--noconftest` negative control, and (by simulation only) explicit-path collection and the ten-file ignore on "darwin".
+
+Still assumed (section 2.3): the behaviour on a real Mac without mlx (A-1) and the macOS `find_spec` result (A-4).
