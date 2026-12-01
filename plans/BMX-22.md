@@ -5,12 +5,12 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: f5a5334
-status: draft
+status: planned
 ---
 
 # BMX-22 — Plan: README Ternary-Bonsai subsection
 
-This plan implements `units/BMX-22-readme-bonsai.md`. It changes two files: the root `README.md` (one list item of the `## MacOS` section is rewritten, and one `###` subsection is appended at the end of that section) and the new test `air_llm/tests/test_bonsai_readme_example.py`. No code, no other document. The plan was written on `f5a5334`. `README.md` is unchanged since `c223b10`, which the reads below used (`git diff --stat c223b10 HEAD` lists no README file).
+This plan implements `units/BMX-22-readme-bonsai.md`. It changes two files: the root `README.md` (one list item of the `## MacOS` section is rewritten, and one `###` subsection is appended at the end of that section) and the new test `air_llm/tests/test_bonsai_readme_example.py`. No code, no other document. The plan was written on `f5a5334` and reviewed on `3481eb9`. `README.md` is unchanged since `161b540` (MXP-08), which both reads used (`git log -- README.md`).
 
 ## 1. Decisions obeyed, and their sources
 
@@ -54,13 +54,15 @@ Checked by reading the files at `f5a5334`, by `grep`, or by a read-only probe. N
 - **C12** `air_llm/tests/conftest.py` lines 38 to 42: session fixture `tiny_pack_dir` returns `build_tiny_pack(...)`, a `Path`.
 - **C13** `air_llm/tests/test_bonsai_demo.py` lines 106 to 115: `env` with `PYTHONPATH` set to `AIR_LLM_DIR`, `PYTHONDONTWRITEBYTECODE`, `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE`; `subprocess.run([sys.executable, str(script), ...], cwd=AIR_LLM_DIR, ...)`.
 - **C14** Dependencies are `status: done` in their plans: BMX-02, BMX-15, BMX-16, BMX-17, BMX-18, BMX-20, MXP-04, MXP-08. Their code is in the tree (`source.py` has `PACK_FILES`; `test_bonsai_demo.py` exists).
-- **C15** The draft plans `plans/BMX-21.md`, `plans/MXP-06.md` and `plans/MXP-07.md` do not change `README.md`. MXP-06 and MXP-07 list it as not changed. BMX-21's Files are `air_llm/tests/test_bonsai_real_pack_smoke.py` and its unit's `## Result`; its plan says the README must not cite that result (`plans/BMX-21.md` line 144).
+- **C15** At `3481eb9`, `plans/BMX-21.md` and `plans/MXP-06.md` are `status: done`, and `plans/MXP-07.md` is `planned` (implemented in the worktree `airllm-wt/MXP-07`); the only other non-done plan is this one. None of them changes `README.md`: MXP-07 lists it as not changed (line 77). BMX-21's Files are `air_llm/tests/test_bonsai_real_pack_smoke.py` and its unit's `## Result`; its plan says the README must not cite that result. No MTC, LMX-02..06 or DAM plan exists yet.
 - **C16** DAM-02 "Real pack: first logits and first 20 tokens against mlx-vlm" (output parity); DAM-03 "Real pack: peak memory while decoding"; DAM-04 "Real pack: prefill time for 2K tokens and decode time per token" (speed). All three wait for BMX-20 and DAM-01.
 - **C17** `units/MTC-08`: `blocked_by` is BMX-22 and MTC-04, 05, 06, 07, 09. Scope inserts `### PyTorch backend on macOS (experimental)` after the limits list and before the Bonsai subsection, and changes the "No compression" item. Its AC 3 is "`grep -c "### Ternary-Bonsai 2.5" README.md` still prints 1, and `T tests/test_bonsai_readme_example.py` still passes".
 - **C18** `units/MTC-05` lines 20 to 26: `backend` is popped first; `backend="torch"` with a local Bonsai pack raises `ValueError`; `None` or `"mlx"` returns the Bonsai class.
 - **C19** `units/README.md`, row `README.md`: "MXP-08, then BMX-22, then MTC-08". Its description of BMX-22 is "adds a subsection"; it does not mention the bullet-1 edit that BMX-22's own Scope asks for (see OP-2).
 - **C20** `plans/MXP-08.md` guards E1 (line 164) and E4 (line 167) and the note at line 203 are valid only before BMX-22 merges, by design.
 - **C21** `git ls-files units` lists the unit files (they are tracked). Not needed by the README text, which uses code spans, not links.
+- **C22** Reviewer probe (read-only, outside the repository: tiny pack built with `build_tiny_pack(seed=0)` in a `mktemp -d` directory, script in another): the 4.2 Python block, with `MODEL_PATH` set to the tiny pack and `max_new_tokens=3`, run with `PYTHONPATH=air_llm`, `cwd=air_llm` and the offline flags, exits 0 and writes exactly `"\n"` to stdout; the transformers model-type warning goes to stderr. The same block without the `return_dict=False` line fails with `ValueError: Invalid type ... BatchEncoding received in array initialization`. So AC3 passes and detects the missing argument.
+- **C23** The pack directory (C8) also holds an `mtp/` directory, `hadamard.json`, `runtime/`, `quickstart.py` and the vision/video preprocessor files; the pack's README line 16 says the language model is 2-bit and the vision tower is FP16. So the README says the language model has 2-bit weights, not the whole pack. `air_llm/setup.py` lists `huggingface-hub` without a pin, and the venv has `huggingface_hub` 2.5.0 with an `hf` command (A3 stays assumed for the Mac).
 
 ### 2.2 Assumed, not run
 
@@ -77,7 +79,7 @@ Checked by reading the files at `f5a5334`, by `grep`, or by a read-only probe. N
 - `air_llm/tests/test_bonsai_readme_example.py` (new). Two tests (section 4.3).
 - `plans/BMX-22.md` (this plan). The orchestrator commits it.
 
-Not changed: every other file. In particular `air_llm/airllm/*`, `air_llm/tests/conftest.py`, `air_llm/tests/bonsai_fixtures.py`, `units/*`, `modules/*`, `plans/DECISIONS.md`, `docs/*`, `scripts/*`, `.models/*`, and every other plan. Other agents work in the same tree (MXP-06, MXP-07 and BMX-21 are in progress); their changes are not touched.
+Not changed: every other file. In particular `air_llm/airllm/*`, `air_llm/tests/conftest.py`, `air_llm/tests/bonsai_fixtures.py`, `units/*`, `modules/*`, `plans/DECISIONS.md`, `docs/*`, `scripts/*`, `.models/*`, and every other plan. Other agents work in the same tree (MXP-07 is in progress in its own worktree); their changes are not touched.
 
 ## 4. Procedure
 
@@ -110,7 +112,7 @@ Bullets 2 and 3 and the rest of the line are unchanged.
 ````markdown
 ### Ternary-Bonsai 2.5 (MLX pack)
 
-The Ternary-Bonsai 2.5 27B pack (`model_type` `prism_hadamard_qwen35`) has 2-bit weights, and a Hadamard rotation is applied to them at run time. AirLLM reads the text part of the pack only.
+The Ternary-Bonsai 2.5 27B pack (`model_type` `prism_hadamard_qwen35`) stores its language model with 2-bit weights, and a Hadamard rotation is applied to them at run time. AirLLM reads the text part of the pack only.
 
 Download the pack with the Hugging Face CLI, and pass the local directory:
 
@@ -141,7 +143,7 @@ print(text)
 
 Options of `generate`:
 
-* `max_new_tokens`: the number of tokens to generate. The default is 20.
+* `max_new_tokens`: the maximum number of new tokens. The default is 20.
 * Decoding is greedy by default. `do_sample=True` turns on sampling with `temperature` 1.0, `top_k` 20 and `top_p` 0.95, the values in the pack's `generation_config.json`. A `temperature`, `top_k` or `top_p` that you pass replaces its value. Passing them without `do_sample=True` has no effect, and a warning is issued.
 * Generation stops at `<|im_end|>` (token 248046) or `<|endoftext|>` (token 248044). The stop token is not returned.
 
@@ -259,7 +261,7 @@ The unit leaves these open. Each is settled here by the simplest option that mee
 
 ## 7. Review parts
 
-One part. The change is one list item, one subsection and one test file, all in one commit. The reviewer checks: the text of 4.1 and 4.2 is exact; every claim of 4.2 matches the file and line in section 2.1 (C3 to C9); the test file is the skeleton of Step 3 (names may differ); AC1 to AC6 and E1 to E7 give their expected values; `git status` shows only the two files of Step 5.
+One part (Part 1). It holds every step and every check: Steps 0 to 6 (with the texts of 4.1 and 4.2 and the test file of Step 3), AC1 to AC6, and E1 to E7. The change is one list item, one subsection and one test file, all in one commit. The reviewer checks: the text of Step 1 and of 4.2 is exact; every claim of 4.2 matches the file and line in section 2.1 (C3 to C9, C22, C23); the test file is the skeleton of Step 3 (names may differ); AC1 to AC6 and E1 to E7 give their expected values; `git status` shows only the two files of Step 5.
 
 ## 8. Agreement with the other units
 
@@ -273,7 +275,8 @@ The shared file is `README.md`. The units that change it are MXP-08 (done), BMX-
   - MTC-08's Decisions rely on the words "the default MLX backend" in bullet 1 (C17, `units/MTC-08` line 32). Bullet 1 keeps "which is the default on a Mac" (D13).
   - MTC-08 says "The Bonsai class is not affected" by the one-backend rule. Consistent with MTC-05 (C18): `backend="torch"` with a Bonsai pack raises `ValueError`. This plan says nothing about `backend`.
 - **MXP-08 (done).** Its bullet 1 phrase (D9) is replaced by design, and its guards E1 and E4 are invalid after this unit (C20). Its bullet 2 is scoped to Llama and Mistral (R-2 there) and stays true; this plan adds only sampling text inside the Bonsai subsection, which is where the scope is explained.
-- **BMX-21 (draft, parallel).** No file in common (C15). The README does not cite the smoke or its `## Result` (D14).
+- **MXP-06 (done) and MXP-07 (planned).** Their workflows run `python -m pytest tests` from `air_llm/` (`.github/workflows/tests-linux.yml` line 37; `plans/MXP-07.md` D6), so the new test also runs there. It needs only the tiny pack, the root `README.md` of the checkout and no network, so it holds in either merge order with MXP-07.
+- **BMX-21 (done, parallel).** No file in common (C15). The README does not cite the smoke or its `## Result` (D14).
 - **BMX-20 (done).** The README does not name `scripts/bonsai_check.py` (D15, E7).
 - **BMX-17 and BMX-18 (done).** The repo-id sentence (D10) is true by the code in C3 and C6. The example uses the same class as the demo (`test_bonsai_demo.py`).
 - **DAM-01 (blocked by BMX-22 and MTC-08).** No README check in DAM-01. DAM-09 step 2 runs the Linux quick start, which this plan does not change (E4).
