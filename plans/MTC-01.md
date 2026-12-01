@@ -6,7 +6,7 @@ module: mac-torch-compat
 phase: phase:torch-route
 milestone: M7
 based_on: 7af526a9da5a777a5ffa5677cb000970e885e374
-status: draft
+status: planned
 ---
 
 # MTC-01 — Plan: persister kind and require
@@ -29,7 +29,7 @@ Summary of the change: a pure function `persister_kind_for(platform)`, a classme
 | D8 | `get_model_persister()` reads `sys.platform` when it is called, through `import sys` at the top of the module. It does not use `from sys import platform`, which binds the value at import. | Unit MTC-01, Scope ("now written with `persister_kind_for(sys.platform)`"); `modules/mac-torch-compat.md` line 70 (one test sets `sys.platform` with `monkeypatch` for one call) |
 | D9 | `"mlx"` imports `mlx_model_persister` lazily, inside the function, as today. | Unit MTC-01, Decisions (fourth bullet); CHECKED line 25 of the module |
 | D10 | Tests are `linux-local`, run from `air_llm/` with the venv command T. No test re-imports the package under a patched platform. The platform change is one `monkeypatch.setattr(sys, "platform", ...)` around one call. | `units/README.md`, "Test environments" and "The Linux venv"; `modules/mlx-platform.md`, "Testing principles" (lines 38 to 41); `modules/mac-torch-compat.md` line 70 |
-| D11 | MacOS-only branches are tested through mocks, not through a skip: the MLX persister class is a stand-in injected into `sys.modules`. The real class is covered by the LMX tests and by DAM-09. | Orchestrator brief ("macOS-only branches must be testable via mocks"); see open point O1 for why the unit's `importorskip` is replaced |
+| D11 | The macOS-only branch (`get_model_persister()` on darwin) is tested on Linux by a mock of the platform: `monkeypatch.setattr(sys, "platform", "darwin")` for one call. The MLX class itself is the real `MlxModelPersister`, which imports and constructs on Linux with `mlx[cpu]` (the linux-local venv and both CI workflows install it; `tests/test_mlx_llama_generate.py` and LMX-01's `use_mlx_persister` already construct it on Linux). AC 4 and AC 6 start with `pytest.importorskip("mlx.core")`, as the unit says; in the linux-local venv they run, they do not skip. | Unit MTC-01, AC 4 and AC 6; orchestrator brief ("macOS-only branches must be testable on Linux by mocks"); see O1 |
 | D12 | Plan decision: `require` validates `kind` first (D2), then reads the global. `_kind_of` is a module-level helper, not a method. The error texts are fixed in section 4. | Planner, this plan |
 | D13 | Plan decision: the tests import the module through the tree that the LMX tests use, `..airllm.persist` (`air_llm.airllm`). | `plans/LMX-01.md`, D14 and C-6; `modules/mlx-platform.md` line 33 (both import styles work and are not converted) |
 | D14 | Scope is closed: no change to `MlxModelPersister`, `SafetensorModelPersister`, `persist/__init__.py`, `utils.py`, `airllm_base.py` or any test other than the new file. | Unit MTC-01, Out of scope and Files; `units/README.md`, "Files that more than one unit changes" (`model_persister.py` is changed by MTC-01 only) |
@@ -67,12 +67,12 @@ Checked by reading the file, or by `find_spec` in a probe (no import, no test ru
 
 ### 2.3 Assumed (not run)
 
-- **A-1** `import mlx.core` works in the linux-local venv (C-9 shows the module file is there; the import is not run). The plan does not depend on it: no test here imports the real MLX class (D11).
+- **A-1** `import mlx.core` and `from ..airllm.persist.mlx_model_persister import MlxModelPersister` work in the linux-local venv (C-9 shows the module file is there; the done LMX-01 tests `tests/test_mlx_llama_generate.py` lines 13 to 19 and `tests/mlx_llama_fixtures.py` lines 86 to 89 do the same import and construction in that venv). AC 4 and AC 6 depend on it (D11); step 3 checks that they pass and do not skip.
 - **A-2** `import air_llm.airllm.persist.model_persister` runs `air_llm/airllm/__init__.py` on Linux and succeeds, as the existing LMX tests do (they are the baseline; not run by the planner).
 - **A-3** `safetensors.torch` imports in the venv (`safetensors` and `torch` are present, C-9).
 - **A-4** Line 777 of `airllm_base.py` (C-4) is inside `__init__`, so the expert-streaming name test runs after `require("safetensors")` and sees the safetensors persister on a Mac. MTC-03 owns this claim.
 - **A-5** No code path calls `get_model_persister()` before a torch class's constructor reaches `require`. Checked only for `airllm_base.py` and `utils.py` (C-3, C-4); MTC-03 confirms it.
-- **A-6** On a Mac (not run here), with `sys.platform` patched to `"darwin"` for one call and the stand-in class in `sys.modules`, nothing else in the call reads the platform (D11). The darwin test is `linux-local` only.
+- **A-6** With `sys.platform` patched to `"darwin"` for one call, nothing else in `get_model_persister()` or in the import and constructor of `MlxModelPersister` reads the platform (checked by reading: `mlx_model_persister.py` lines 1 to 11 are plain imports, its `__init__` at lines 60 to 63 only calls `super().__init__`). The darwin test is `linux-local` only.
 
 ## 3. Files to change
 
@@ -158,7 +158,7 @@ Points the implementer must keep:
 - An unknown class raises from `_kind_of`, so `require` raises for it even when the asked kind is valid (AC 7).
 - On Linux without MLX, `require("mlx")` on an empty global raises the `ImportError` of the lazy import. Not wrapped (O3).
 
-**Step 2. Write `tests/test_persister_require.py`.** Header: a docstring; `import sys`, `import types`, `import pytest`; then
+**Step 2. Write `tests/test_persister_require.py`.** Header: a docstring; `import sys`, `import pytest`; then
 
 ```python
 from ..airllm.persist import model_persister as persist_module
@@ -166,7 +166,7 @@ from ..airllm.persist.model_persister import ModelPersister, persister_kind_for
 from ..airllm.persist.safetensor_model_persister import SafetensorModelPersister
 ```
 
-Helper `_stub_mlx_module(monkeypatch)`: a class named `MlxModelPersister` whose `__init__` takes `*args, **kwargs`; a `types.ModuleType` named `persist_module.__package__ + ".mlx_model_persister"` with that class as attribute `MlxModelPersister`; installed with `monkeypatch.setitem(sys.modules, name, module)`; returns the class. The lazy import in `_new_persister` then gets the stand-in (D11).
+No `import types` and no stand-in module. The two MLX tests (AC 4 and AC 6) begin with `pytest.importorskip("mlx.core")` inside the test function (not at module level, so the other six tests run without MLX), then `from ..airllm.persist.mlx_model_persister import MlxModelPersister` inside the test, and assert `isinstance(..., MlxModelPersister)`. The class comes from the same `air_llm.airllm` tree as `persist_module`, so it is the class that the lazy import in `_new_persister` creates (D11, D13).
 
 Each test sets the global with `monkeypatch.setattr(persist_module, "model_persister", value)` before it calls anything. `monkeypatch` restores it, so no test leaks into the kimi, qwen3_8 or split tests.
 
@@ -174,7 +174,7 @@ Each test sets the global with `monkeypatch.setattr(persist_module, "model_persi
 
 `T tests/test_persister_require.py tests/test_kimi_k3_split.py tests/test_qwen3_8_split.py tests/test_check_space.py`
 
-All eight new tests pass. The three existing files give the step 0 counts, plus nothing failing.
+All eight new tests pass; none is skipped (in the linux-local venv `mlx.core` imports, so AC 4 and AC 6 run). The three existing files give the step 0 counts, plus nothing failing.
 
 **Step 4. Check the tree.** `git status --short` must show exactly `air_llm/airllm/persist/model_persister.py` and `air_llm/tests/test_persister_require.py`. No commit (the orchestrator commits). No install.
 
@@ -193,9 +193,9 @@ All in `air_llm/tests/test_persister_require.py`, tag `linux-local`, run with T.
 | 1 | `test_kind_for_platform` | `persister_kind_for("darwin") == "mlx"`; `"linux"` and `"win32"` give `"safetensors"` | None (pure function) |
 | 2 | `test_require_creates` | global set to `None`; `require("safetensors")` is a `SafetensorModelPersister`; a second call returns the same object | `safetensors` only |
 | 3 | `test_require_conflict_raises` | global set to a `SafetensorModelPersister`; `require("mlx")` raises `RuntimeError`; the message contains `mlx`, `safetensors` and `process`; the global is the same object afterwards | None |
-| 4 | `test_require_mlx` | global `None`; stand-in installed (`_stub_mlx_module`); `require("mlx")` returns an instance of the stand-in class; a second call returns the same object. Replaces the unit's `importorskip("mlx.core")` (O1) | Stand-in; runs without MLX |
+| 4 | `test_require_mlx` | `pytest.importorskip("mlx.core")`; global `None`; `require("mlx")` returns an `MlxModelPersister` (the real class, imported in the test) | Real `mlx.core` (linux-local venv has it, so it runs) |
 | 5 | `test_require_invalid_kind` | `require("torch")` raises `ValueError`; the global is still `None` afterwards (D12) | None |
-| 6 | `test_darwin_branch_of_get_model_persister` | global `None`; stand-in installed; `monkeypatch.setattr(sys, "platform", "darwin")`; `ModelPersister.get_model_persister()` returns an instance of the stand-in class | Stand-in plus one patched `sys.platform` for one call (D11, D8). Replaces `importorskip` (O1) |
+| 6 | `test_darwin_branch_of_get_model_persister` | `pytest.importorskip("mlx.core")`; global `None`; `monkeypatch.setattr(sys, "platform", "darwin")` (no module re-imported); `ModelPersister.get_model_persister()` returns an `MlxModelPersister` | Real `mlx.core`; the darwin branch is reached on Linux by the patched `sys.platform` for one call (D11, D8) |
 | 7 | `test_unknown_persister_class` | global set to an instance of a local class `Other`; `require("safetensors")` raises `RuntimeError` whose text contains `Other`; the global is unchanged | None |
 | 8 | `test_get_model_persister_unchanged` | global `None`; `get_model_persister()` returns a `SafetensorModelPersister` on the Linux host (linux-local only: on a Mac the answer is MLX, by design) | Host platform; this is the one test that reads the real `sys.platform` |
 
@@ -205,7 +205,7 @@ The run criterion (the unit's last AC, "still pass in the same run as this file"
 
 **Downstream, blocked by MTC-01 (they start only after it):**
 
-- **MTC-03** (`airllm_base.py`, `blocked_by: [MTC-01]`). Its constructor calls `ModelPersister.require("safetensors")` before line 150. It relies on: (a) the `require` signature and the `RuntimeError` of section 4; (b) `get_model_persister` reading `persister_kind_for` by module-global name, for its AC 3 patch (D7). With this plan, AC 3 passes because `require("safetensors")` does not call `persister_kind_for`. Its AC 2 and AC 3 use `importorskip("mlx.core")`: see O1, which MTC-03's planner must decide. MTC-03 must not change `model_persister.py`; it only calls `require`.
+- **MTC-03** (`airllm_base.py`, `blocked_by: [MTC-01]`). Its constructor calls `ModelPersister.require("safetensors")` before line 150. It relies on: (a) the `require` signature and the `RuntimeError` of section 4; (b) `get_model_persister` reading `persister_kind_for` by module-global name, for its AC 3 patch (D7). With this plan, AC 3 passes because `require("safetensors")` does not call `persister_kind_for`. Its AC 2 and AC 3 use `importorskip("mlx.core")` and the real `MlxModelPersister`, as AC 4 and AC 6 here do (O1). MTC-03 must not change `model_persister.py`; it only calls `require`.
 - **MTC-09** (`airllm_llama_mlx.py`, `blocked_by` includes LMX-06 and MTC-01). Its constructor calls `require("mlx")`. It relies on: (a) the conflict text (`mlx`, `safetensors`, `process`); (b) the class-name rule, so an `MlxModelPersister` set by LMX-01's `use_mlx_persister` is accepted (`plans/LMX-01.md`, D14 and the note at line 186). Its AC 3 creates a real `MlxModelPersister` on Linux, so it needs `mlx` (the linux-local venv has it; a plain Python does not, see O3). It also sets the global itself, as its unit says.
 - **DAM-09**, step 4 (a): expects the `RuntimeError` of MTC-01 before any shard download of the second model. That holds when MTC-03's `require` runs before line 150, which is what MTC-03 does. The text is the one in section 4.
 - **MTC-05** (after MTC-02 and MTC-03): uses the classes that MTC-03 made ask for the safetensors persister. It has no direct `require` call, so nothing here changes it.
@@ -226,7 +226,7 @@ The run criterion (the unit's last AC, "still pass in the same run as this file"
 
 ## 7. Open points (decided by the planner, recorded here)
 
-- **O1. `importorskip` replaced by a stand-in for the two MLX-dependent tests (AC 4 and AC 6).** The unit says `pytest.importorskip("mlx.core")`. In the linux-local venv the real `mlx.core` is present (C-9), so the skip would not happen there. Without MLX (plain Python, C-9), it would skip silently, so the test would not run at all. Worse: in a run without MLX, `test_mlx_rope_theta.py` installs a mock `mlx.core` at collection (C-8), so `importorskip` returns the mock and the test fails when `mlx_model_persister` imports `mlx.utils` (not present in the mock; ASSUMED from reading, not run). The stand-in avoids both and checks the same logic: the name-based kind and the lazy import. Decided: stand-in. MTC-03's AC 2 and AC 3 and MTC-09's AC 3 have the same trap; their planners decide.
+- **O1. AC 4 and AC 6 use `pytest.importorskip("mlx.core")` and the real `MlxModelPersister`, as the unit says (reviser; the draft replaced them with a stand-in module, which changed what the criteria test).** The tests are `linux-local`: the venv installs `mlx[cpu]` (`units/README.md`, "The Linux venv"), and so do both CI workflows (`.github/workflows/tests-linux.yml` line 28, `tests-macos.yml` line 34). There `conftest.py` loads the real MLX first (C-7), so `test_mlx_rope_theta.py` installs no mock (C-8) and the two tests run. Known limit outside linux-local: in a full run on a Python without MLX, the mock of `test_mlx_rope_theta.py` (collected earlier) is in `sys.modules`, so `importorskip` returns it and the lazy import fails on `mlx.utils`. No supported environment runs that way; the done MLX tests (`test_mlx_llama_generate.py`) also need the real MLX. The macOS-only branch is still tested on Linux by a mock, the patched `sys.platform` (D11).
 - **O2. Test tree.** Decided: `..airllm` (D13), as the LMX tests do and as `plans/LMX-01.md` D14 requires for the MLX fixtures.
 - **O3. `require("mlx")` without MLX.** Decided: no wrapping. On an empty global, the lazy import raises the `ImportError` of the MLX module. Consistent with `get_model_persister()` on darwin without MLX today. MTC-09's AC 3 needs the linux-local venv (it has MLX).
 - **O4. Stale line numbers in the unit.** The unit's `utils.py` numbers (456, 664, 682, 739, 814, 816) predate LMX-07 (C-3). The plan uses function names and the current numbers. The unit text is not changed by the planner; the orchestrator may correct it. The other numbers in the unit (`model_persister.py` 4, 11 to 30, 17 to 21, 25; `airllm_base.py` 150, 806; `airllm_llama_mlx.py` 275 to 453) are current (C-1, C-4, C-5).
@@ -239,3 +239,9 @@ The run criterion (the unit's last AC, "still pass in the same run as this file"
 
 - Checked: the persister file, `persist/__init__.py`, the three call-site files (`utils.py`, `airllm_base.py`, `airllm_llama_mlx.py`), the existing tests that set the global, conftest and the mock file, the venv and system Python by `find_spec`, the unit and its downstream units (MTC-03, MTC-09, DAM-09), the module and README rules, DECISIONS, and git state (C-1 to C-19).
 - Assumed: A-1 to A-6 in section 2.3. None of them was run. The planner ran no test and installed nothing.
+
+## Review parts
+
+The plan is small, so it has one part.
+
+- **Part 1 (all of it).** Steps 0 to 4 of section 4 (baseline, edit `model_persister.py`, write `tests/test_persister_require.py`, the one run of step 3, the tree check) and the eight tests of section 5: `test_kind_for_platform`, `test_require_creates`, `test_require_conflict_raises`, `test_require_mlx`, `test_require_invalid_kind`, `test_darwin_branch_of_get_model_persister`, `test_unknown_persister_class`, `test_get_model_persister_unchanged`, plus the same-run criterion (AC 9) met by step 3.
