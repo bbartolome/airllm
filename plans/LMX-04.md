@@ -5,7 +5,7 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 2be8e45
-status: draft
+status: planned
 ---
 
 # LMX-04 — Plan: attention_bias and mlp_bias
@@ -27,7 +27,7 @@ The main finding: the unit's "Why" and its ASSUMED decision are wrong. On the in
 | D7 | The mock path of `tests/test_mlx_rope_theta.py` keeps working. The new code in `get_model_args_from_config` uses only `getattr` and the dataclass. No new `mlx` attribute is used at import time. The new rope test runs with `--noconftest`. | `modules/llama-mlx.md`, "Cross-cutting decisions", bullet 2 |
 | D8 | The bias tensors in the shard are float16, because the persister casts every tensor to float16 when it saves. No dtype code is needed. | `modules/llama-mlx.md`, "Cross-cutting decisions" (weights stay float16); `persist_model` in `mlx_model_persister.py` |
 | D9 | No guard for a checkpoint that sets a flag and has no bias tensors. The unit's Scope asks for the flags only. The hazard is recorded as OP-1. | Simplest option; `units/LMX-04` Scope |
-| D10 | The "Why" is corrected in this plan: today the load raises `ValueError`, it is not silent. The unit text is not edited (planner rule). | Probe P-1 (section 2.1 F2) and mlx `nn/layers/base.py` lines 305 and 326 to 342 (F3) |
+| D10 | The "Why" is corrected in this plan: today the load raises `ValueError`, it is not silent. The unit's "Why" is left as it is (it is neither a scope item nor a decision). The unit's Decisions bullet 2 (the ASSUMED non-raising `update`) was reworded by the revision (commit `4cc5bee`) to the CHECKED strict behaviour. | Probe (section 2.1 F2, F14) and mlx `nn/layers/base.py` lines 305 and 326 to 342 (F3) |
 | D11 | Chain order: LMX-03 (done), then LMX-04, LMX-05, LMX-06, MTC-09, one file (`airllm_llama_mlx.py`). The two test files form their own chains (`units/README.md` lines 177 and 180). Section 7 shows that the edits are correct in either order. | `units/README.md`, "Files that more than one unit changes" |
 | D12 | The module stays off the Bonsai critical path, and no BMX file is shared with this unit. | `plans/DECISIONS.md`, 2026-12-01, OP2; `units/README.md` line 185 |
 | D13 | Test environment `linux-local`, command `T` from `air_llm/` with the venv at `$HOME/.venvs/airllm-bonsai`. Nothing is installed. | `units/README.md`, "Test environments" and "The Linux venv" |
@@ -48,12 +48,13 @@ The main finding: the unit's "Why" and its ASSUMED decision are wrong. On the in
 - **F10, test files (read).** `air_llm/tests/test_mlx_llama_generate.py` has 162 lines. Imports are lines 8 to 20, `PROMPT` is line 22, `tiny_dir` is lines 28 to 31, `test_missing_max_new_tokens_raises_today` is lines 70 to 74, the last test is `test_llama3_rope_keeps_input_dtype` (lines 159 to 162). `air_llm/tests/test_mlx_rope_theta.py` has 187 lines. `_base_config` (a `SimpleNamespace`) is lines 57 to 68, the class `TestMlxRopeTheta` starts at line 75, its last method `test_default_rope_type_is_none` is lines 175 to 183, and `if __name__` is line 186.
 - **F11, other units (grep of `units/` and `plans/`).** The only units or plans that change the three files are the LMX chain and MTC-09 (`units/MTC-09-...`, one constructor line, after LMX-06). MXP-01 keeps the mock file unchanged. MTC-05 states that it does not change `airllm_llama_mlx.py`. Nothing else is shared.
 - **F12, the venv.** `$HOME/.venvs/airllm-bonsai/bin/python` exists (Python 3.12, mlx 0.32.5, transformers 5.24.1).
-- **F13, git.** `git diff cb14d68 HEAD` is empty for the three LMX test and class files, the fixture, and units LMX-04 to LMX-06. `git status --short` is empty at planning time.
+- **F13, git.** `git diff cb14d68 HEAD` is empty for the three LMX test and class files, the fixture, and units LMX-04 to LMX-06. `git status --short` is empty at planning time. At revision (HEAD `c00eede`), `git diff 2be8e45 HEAD` touches only MTC-05 files and this plan, so the line numbers of F1 and F10 still hold.
+- **F14, revision probe (run in `/tmp`, deleted afterwards; nothing installed, no repo write).** Confirms F2 and F3 end to end on mlx 0.32.5: `TransformerBlock.update` with a nested `attention.wq.bias` or `feed_forward.w1.bias` raises `ValueError: Module does not have parameter named "bias".`; `inspect.signature(nn.Module.update)` is `(self, parameters, strict=True)`. Two tiny checkpoints built as in step 6 (`BIAS_FLAGS`, `_bias_tensors(0.0)` and `_bias_tensors(0.5)`, same seed): `AutoConfig` gives both flags True, the layer-0 shard has `attention.wq` keys `['bias', 'weight']` in float16, the block update raises the `ValueError` above for both, and `generate(PROMPT, max_new_tokens=3)` raises it too (the predicted failures of AC 4 and AC 5). With the seven linears replaced by `bias=True` ones (simulating the fix), block 0 of the two checkpoints on the step-6 input `x` differs by 1.69 at most, far above `1e-2` (A2).
 
 ### 2.2 Assumed (not run)
 
 - **A1.** After the change, all six acceptance criteria pass on Linux. The implementer runs them (section 4, step 7).
-- **A2.** The zero-bias and 0.5-bias checkpoints differ by more than 1e-2 in block 0. The scale argument: q, k and v have std of about 0.4 at this init (weights 0.05 times N(0, 1) over 64 inputs), so a bias of 0.5 is large. Not run.
+- **A2.** The zero-bias and 0.5-bias checkpoints differ by more than 1e-2 in block 0. Checked by simulation in the revision probe (F14: max difference 1.69); still to be confirmed with the real change in step 7.
 - **A3.** `np.array(mx_array)` and `mx.array(np_float16)` work in this mlx, as the existing tests already use them.
 - **A4.** Other families served by this class (Mistral) may set `attention_bias`; whether their HF code puts biases on the projections was not checked. The tests cover Llama only (OP-4).
 - **A5.** `Module.update` is strict by default in mlx 0.32.4 (the floor of MXP-04) too. Only the wording of the "Why" depends on it (OP-5).
@@ -136,7 +137,7 @@ def _block0_output(path, x):
     return np.array(out.astype(mx.float32))
 ```
 The four tests:
-- `test_modules_have_bias_when_flag_set(...)`: `Attention(_bias_args(True, True))` and `FeedForward(...)`; `"bias" in m` for `wq`, `wk`, `wv`, `wo`, `w1`, `w2`, `w3` (all true). With `_bias_args()`, all false. (AC 2.)
+- `test_modules_have_bias_when_flag_set()` (no fixture): `Attention(_bias_args(True, True))` and `FeedForward(...)`; `"bias" in m` for `wq`, `wk`, `wv`, `wo`, `w1`, `w2`, `w3` (all true). With `_bias_args()`, all false. (AC 2.)
 - `test_attention_bias_matches_numpy()`: random `W` (64 by 64) and `b` (64) as float32, set with `attn.wq.update({"weight": ..., "bias": ...})`, one token `x` of shape `(1, 1, 64)`; `np.abs(np.array(attn.wq(mx.array(x))) - (x @ W.T + b)).max() <= 1e-4`. Then the same for `FeedForward` with `ff.w1` (`W1` of shape 128 by 64, `b1` of length 128) against `x @ W1.T + b1`, same tolerance (D6). (AC 3.)
 - `test_bias_changes_output(tmp_path, monkeypatch)`: `use_mlx_persister(monkeypatch)`; `x = mx.array(np.random.default_rng(3).standard_normal((1, 3, 64)).astype(np.float16))`; two checkpoints `tmp_path / "zero"` and `tmp_path / "half"`, each `build_tiny_llama(..., config_overrides=BIAS_FLAGS, extra_tensors=_bias_tensors(v))` with `v` equal to 0.0 and 0.5 (same seed, so only the biases differ); `assert np.abs(_block0_output(zero, x) - _block0_output(half, x)).max() > 1e-2`. (AC 4.)
 - `test_tiny_model_with_bias_generates(tmp_path, monkeypatch)`: `use_mlx_persister(monkeypatch)`; the checkpoint with `BIAS_FLAGS` and `_bias_tensors(0.5)`; `assert isinstance(AirLLMLlamaMlx(str(path)).generate(PROMPT, max_new_tokens=3), str)`. (AC 5.)
@@ -152,7 +153,7 @@ Step 8 (optional mutation, as LMX-03 did). Put `bias=False` back on `wq`. AC 2, 
 
 ## 5. One test for each acceptance criterion
 
-Predicted failures before the change are from F2 and F3, not run yet.
+Predicted failures before the change are from F2 and F3; those of AC 3 (a `Linear` without bias, F2), AC 4 and AC 5 (F14) were reproduced by probe. Step 1 records the real ones.
 
 | AC | Test (T path) | Before the change (predicted) | After the change |
 |---|---|---|---|
@@ -165,9 +166,13 @@ Predicted failures before the change are from F2 and F3, not run yet.
 
 ## 6. Review parts
 
-- **Code.** The diff of `airllm_llama_mlx.py` has exactly four hunks, at `ModelArgs`, `get_model_args_from_config`, `Attention.__init__` (the four `bias=` arguments) and `FeedForward.__init__` (three). No other line changes, and nothing is imported.
-- **Tests.** Each test in section 5 fails with the code change reverted (step 1), and passes with it applied. The mutation of step 8 is the check that the tests bind to the flags.
-- **Mock path.** `test_mlx_rope_theta.py --noconftest` passes, which shows that the new code uses no `mlx` attribute the mock lacks.
+The plan is small, so it has one part.
+
+- **Part 1 (the whole unit).** Steps 0 to 8 and the tests of AC 1 to AC 6 (`test_bias_flags_are_copied`, `test_modules_have_bias_when_flag_set`, `test_attention_bias_matches_numpy`, `test_bias_changes_output`, `test_tiny_model_with_bias_generates`, and the two whole-file runs). The reviewer checks:
+  - The diff of `airllm_llama_mlx.py` has exactly four hunks, at `ModelArgs`, `get_model_args_from_config`, `Attention.__init__` (the four `bias=` arguments) and `FeedForward.__init__` (three). No other line changes, and nothing is imported.
+  - The two test files only gain lines (the method at the end of `TestMlxRopeTheta`; the block appended after the last test of `test_mlx_llama_generate.py`).
+  - Each test of section 5 fails with the code change reverted (step 1) and passes with it applied; the mutation of step 8 shows that the tests bind to the flags.
+  - `test_mlx_rope_theta.py --noconftest` passes, which shows that the new code uses no `mlx` attribute the mock lacks.
 
 ## 7. Agreement with the other units
 
@@ -183,7 +188,7 @@ The chain on `air_llm/airllm/airllm_llama_mlx.py` is LMX-03 (done), LMX-04 (this
 - **DAM-06 (deferred).** It runs a real Llama 3.1 checkpoint, which has no bias tensors, so the change is a no-op there.
 - **BMX units, MTC units other than MTC-09.** No shared file (`units/README.md` lines 183 to 185; D12).
 
-Unit text to correct (for the orchestrator; the planner does not edit units): the unit's "Why" says the output is wrong, which is not the observed failure (D10); its Decisions bullet 2 marks `Module.update` as ASSUMED, which F2 and F3 settle as CHECKED, with the opposite result; its line numbers predate LMX-01 to LMX-03 (OP-3).
+Unit text: the unit's "Why" says the output is wrong, which is not the observed failure; it is left unchanged and corrected here (D10). Its Decisions bullet 2, which marked `Module.update` as ASSUMED non-raising, was reworded by the revision (commit `4cc5bee`) to the CHECKED strict behaviour (F2, F3, F14). Its line numbers predate LMX-01 to LMX-03 (OP-3). The acceptance criteria do not depend on the "silent" claim: AC 4 asserts that the outputs differ after the fix, which holds either way.
 
 ## 8. Open points
 
@@ -191,11 +196,11 @@ Unit text to correct (for the orchestrator; the planner does not edit units): th
 - **OP-2. Dtype of a missing bias.** If OP-1 happens, the random bias is float32 while the shard weights are float16, so the linear output is promoted. Not checked. Part of the same hazard as OP-1.
 - **OP-3. Stale line numbers.** The unit (lines 103 to 106, 154 to 156, 345 to 351), and the L2 row of `docs/apple-silicon-limitations.md` (lines 53 to 75, 103 to 106, 154 to 156), refer to the file before LMX-01 to LMX-03. This plan uses the current lines (F1) and anchors edits on content.
 - **OP-4. Other families.** Mistral and other families served by `AirLLMLlamaMlx` are not tested for `attention_bias` (A4). The `getattr` default of `False` keeps their behaviour unchanged when the config does not set the flag.
-- **OP-5. The mlx floor.** `Module.update` strictness was probed on 0.32.5 only (A5). The "Why" correction in D10 depends on it. The code change does not.
+- **OP-5. The mlx floor.** `Module.update` strictness was probed on 0.32.5 only (A5; F2, F14). The "Why" correction in D10 depends on it. The code change does not.
 - **OP-6. `lm_head`.** Not in scope (unit Out of scope). Llama's `lm_head` has no bias in HF (not checked here).
 
 ## 9. Summary of checked and assumed
 
-- Checked by probe in the existing venv (no install, no repo write): F2 (`Module.update` raises for a bias key on a bias-less `Linear`; `Linear(bias=True)` has a bias key), F5 (`AutoConfig` keeps both flags).
+- Checked by probe in the existing venv (no install, no repo write): F14 (revision: nested strict update, predicted failures of AC 4 and AC 5, size of the bias effect), F2 (`Module.update` raises for a bias key on a bias-less `Linear`; `Linear(bias=True)` has a bias key), F5 (`AutoConfig` keeps both flags).
 - Checked by reading: F1 (current lines), F3 (mlx `update`, strict default), F4 (mlx `Linear` init), F6 (HF placement), F7 (key map trace), F8 (split keeps bias keys), F9 (fixture), F10 (test files), F11 (other units), F13 (git state).
 - Assumed: A1 to A5 (section 2.2).
