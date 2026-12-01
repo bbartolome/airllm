@@ -26,13 +26,13 @@
 
 1. On macOS, `auto_model.py` checks the model architecture against a fixed list. Line 31 defines the list.
 2. Lines 69 to 73 raise a `ValueError` for any other architecture.
-3. The check runs after `AutoConfig` reads the model configuration. An unknown model type fails there first.
+3. The check runs after `AutoConfig` reads the model configuration. `AutoConfig` runs with `trust_remote_code=True`, so repository code can run first. The check is skipped when `architectures` is empty.
 4. The Mac path uses one class that AirLLM defines by hand. The class is in `airllm_llama_mlx.py`.
 5. The class has its own normalization, attention, feed-forward, and block code.
 6. The class does not call a Hugging Face model.
 7. The Linux and CUDA path works differently. Lines 933 to 939 of `airllm_base.py` pass the forward pass to the Hugging Face model.
 8. On Linux, a new architecture works without new code. This is not true when its layout is non-standard.
-9. Mistral passes the check because its block matches the Llama block. Lines 28 and 29 of `auto_model.py` say so.
+9. Mistral passes the check because its block matches the Llama block. Lines 29 and 30 of `auto_model.py` say so.
 10. The MLX library does not cause this limit.
 
 ## 4. Failures
@@ -41,18 +41,18 @@ A failure means the use case stops.
 
 | ID | Failure | Location |
 |---|---|---|
-| F1 | The PyTorch MPS path cannot run on macOS. | `auto_model.py` lines 65 to 74; `__init__.py` lines 5 to 10 |
+| F1 | The PyTorch MPS path cannot be reached through `AutoModel` on macOS. A direct import of `airllm.airllm_base` needs mlx. On macOS, the persister returns MLX arrays, so the torch base class fails as written. This was not run. | `auto_model.py` lines 65 to 74; `__init__.py` lines 8 to 10; `persist/model_persister.py` lines 17 to 26 |
 | F2 | Only Llama and Mistral pass the check. A direct call to the MLX class skips the check. | `auto_model.py` lines 31, 69 to 73 |
-| F3 | Compression fails. The code calls `.cuda()`, which needs an NVIDIA GPU. | `utils.py` lines 513, 523, 575 to 577 |
+| F3 | Compression fails. The code calls `.cuda()`, which needs an NVIDIA GPU. | `utils.py` lines 513 and 523 (`compress_layer_state_dict`); lines 118, 120, and 134 to 136 (`uncompress_layer_state_dict`) |
 | F4 | Pre-quantized checkpoints fail. Quantization handling is commented out. Packed integers are cast to float16. | `airllm_llama_mlx.py` line 73 (commented out); `persist/mlx_model_persister.py` line 79 |
 | F5 | Models with an explicit head dimension fail. Mistral-Nemo is an example. The failure point is not verified. | `airllm_llama_mlx.py` lines 40 to 41, 55 to 72 |
 | F6 | A new install cannot import AirLLM until mlx is installed by hand. mlx is not declared. | `setup.py` lines 30 to 42; README |
-| F7 | Intel Macs fail or fail with an unclear message. No arm64 check exists. | `airllm_llama_mlx.py` line 11; `__init__.py` lines 5 to 9 |
-| F8 | The README quick-start fails. `model.device` and `.sequences` do not exist on the MLX class. | `airllm_llama_mlx.py` lines 233, 302; README lines 133, 138 |
-| F9 | LoRA training is not available on macOS. The default device is `cuda:0`. | `__init__.py` lines 8 to 10; `airllm_lora.py` line 93 |
+| F7 | Intel Macs cannot install the declared stack. There is no `mlx` wheel for x86_64 macOS, and `torch` 2.4.0 has no macOS x86_64 wheel. No arm64 check exists in the code. | `airllm_llama_mlx.py` line 11; `__init__.py` lines 5 to 9 |
+| F8 | The README quick-start fails. Line 109 raises for an unsupported architecture. `model.device` and `.sequences` do not exist on the MLX class. | `airllm_llama_mlx.py` lines 233, 302; README lines 109, 133, 138 |
+| F9 | LoRA classes are not exported on macOS. The LoRA defaults are `cuda:0`. | `__init__.py` lines 8 to 10; `airllm_lora.py` lines 93, 400 |
 | F10 | `inference_example.py` fails at import on macOS. | `inference_example.py` line 1 |
 | F11 | The Bonsai pack fails. Its model type is not Llama or Mistral. | `auto_model.py` lines 31, 69 to 73; section 7 |
-| F12 | The key mapping mangles Bonsai names. It is a global text replacement. | `persist/mlx_model_persister.py` lines 16 to 55 |
+| F12 | The key mapping mangles Bonsai names. It is a global text replacement. | `persist/mlx_model_persister.py` lines 16 to 49 |
 | F13 | The single-file split reads the whole weight file for each layer. A 16 GB Mac can run out of memory. | `utils.py` lines 787 to 803 |
 
 ## 5. Reduced behavior
@@ -74,7 +74,8 @@ The use case works, but with a lower quality or a higher cost.
 
 ### 5.2 Disk and split
 
-- A Hub model needs about twice its size in disk space.
+- A Hub model with 16-bit weights needs about twice its size in disk space. One copy is the download. The other is the split copy.
+- The free-space check (`utils.py` lines 473 to 496) needs free space of 1x the size of the files under the checkpoint path, for an uncompressed split. It needs 0.2813x for 4-bit and 0.5x for 8-bit (lines 486 and 488). It does not enforce twice the size. It runs only when `delete_original` is False and some layers need a copy (lines 703 to 704).
 - The source shards are kept, because `delete_original` defaults to False.
 - A float16 copy is also written. The copy is not compressed.
 - The free-space check cannot see Hub shards before they download.
@@ -92,19 +93,19 @@ The use case works, but with a lower quality or a higher cost.
 - The options `top_p`, `top_k`, `attention_mask`, and `streamer` are ignored. The code gives no warning.
 - If `max_new_tokens` is omitted, the default is `None`. The call then raises `TypeError` after prefill. See line 297.
 - The README always passes `max_new_tokens`.
-- A one-dimensional token list fails with `IndexError`. See `_coerce_to_mlx_array`, lines 192 to 205.
-- A batch size above 1 can fail at `.item()`. Line 301 calls it. The exact error was not run.
+- A one-dimensional token list fails with `IndexError` at `x.shape[1]`. See line 309. `_coerce_to_mlx_array`, lines 192 to 205, only converts the input to an MLX array.
+- A batch size above 1 fails. Each yielded token has shape `[B]` (lines 391 and 399). `generate` calls `.item()` on each token at line 301, after the loop. The exact error text was not run.
 - The code builds no padding mask. See line 309.
 
 ### 5.4 Model accuracy
 
-- `rope_scaling` is never read. Llama 3.1 and later use plain RoPE.
+- `rope_scaling` is never read. Llama 3.1 configs set `rope_scaling` to `llama3`, with factor 8.0, low_freq_factor 1.0, high_freq_factor 4.0, and original_max_position_embeddings 8192. The MLX class therefore uses plain RoPE. Its output can differ from the reference. The size of the difference was not measured.
 - `rope_theta` is read only from the top level of the config. Newer transformers versions store it in `rope_parameters`. Without it, the code uses 10000. See lines 46 to 47 and 67 to 69.
 - The `attention_bias` and `mlp_bias` flags are never read. All projections use `bias=False`. See lines 103 to 106 and 154 to 156.
 - Sliding-window attention is not implemented. For Mistral checkpoints that use a window, the output is correct only up to the window length.
 - All weights are stored as float16. Values above 65504 become infinity.
 - The `device`, `dtype`, `max_seq_len`, and `prefetching` parameters are accepted but not used.
-- The causal mask is cast before the weights load. If the default float is float32, the residual stream can become float32. This is not verified.
+- The causal mask is cast to the default float before the weights load (line 317). A float32 mask promotes the scores and the residual stream. The first layer stores float16 keys and values. Later layers store float32. This follows from the code. It was not run.
 
 ### 5.5 Logs
 
@@ -120,10 +121,10 @@ OPTIONAL means the change is useful but not needed.
 
 | ID | Category | Change | Location |
 |---|---|---|---|
-| L1 | NECESSARY | Read `rope_theta` from `rope_parameters`. Do not default to 10000. | `airllm_llama_mlx.py` lines 46 to 47, 67 to 69 |
+| L1 | RECOMMENDED | Read `rope_theta` from `rope_parameters` when the top-level value is missing. Do not default to 10000 silently. The config for Llama 3.1 8B sets the top-level value, so this is not needed for that checkpoint. | `airllm_llama_mlx.py` lines 46 to 47, 67 to 69 |
 | L2 | NECESSARY for checkpoints that set the flags | Pass `attention_bias` and `mlp_bias` to the linear layers. | `airllm_llama_mlx.py` lines 53 to 75, 103 to 106, 154 to 156 |
 | L3 | RECOMMENDED | Create the causal mask after the weights load, or cast it to the loaded dtype. | `airllm_llama_mlx.py` lines 309, 315 to 317 |
-| L4 | RECOMMENDED | Add a batch dimension when the input is one-dimensional. | `airllm_llama_mlx.py` lines 192 to 205 |
+| L4 | RECOMMENDED | Add a batch dimension when the input is one-dimensional. The failure is at line 309. | `airllm_llama_mlx.py` lines 192 to 205 (fix site); line 309 (failure) |
 | L5 | NECESSARY on Macs with 16 GB or 32 GB of RAM | Load a single-file checkpoint once. Load only the keys of each layer. Do not reload the whole file for each layer. | `utils.py` lines 787 to 803 |
 | L6 | RECOMMENDED | Check the safetensors index before the `.bin` index. | `utils.py` lines 591 to 597 |
 | L7 | OPTIONAL | Add `*.pth` and `original/*` to the download ignore list. | `utils.py` lines 876 to 878 |
@@ -131,6 +132,7 @@ OPTIONAL means the change is useful but not needed.
 | L9 | OPTIONAL | Remove the unused `SentencePieceProcessor` import. | `airllm_llama_mlx.py` line 13 |
 | L10 | OPTIONAL | Index layers by name, not by list position. | `airllm_llama_mlx.py` lines 348, 438 |
 | L11 | RECOMMENDED | Give `max_new_tokens` a default value, or raise a clear error. | `airllm_llama_mlx.py` lines 290, 297 |
+| L12 | NECESSARY for Llama 3.1 and later | Read `rope_scaling` with `rope_type` `llama3`. Apply it to the RoPE frequencies. The MLX `nn.RoPE` call must accept custom frequencies, which needs a checked mlx version. | `airllm_llama_mlx.py` lines 32 to 33, 53 to 72, 107 to 109 |
 
 ## 7. Required changes for the Bonsai 2.5 MLX pack
 
@@ -145,6 +147,7 @@ The pack is in `.models/Ternary-Bonsai-2.5-27B-mlx-2bit/`. Its model type is `pr
 - `A_log` is F32, with shape `[48]`.
 - The tokenizer files, the chat template, the generation config, the preprocessor files, `runtime/`, and `mtp/` are all present.
 - The `runtime/artifact.py` file rejects schema version 2. This pack is schema version 2. Do not use that file as the loader.
+- `runtime/vision_artifact.py` has no schema check. It may load this pack, but it needs mlx-vlm. This was not tested.
 
 ### 7.2 Architecture
 
@@ -205,7 +208,7 @@ Details:
 - The packed weights use the MLX layout. The weight is uint32. The scales and biases are float16. The group size is 128. The bit width is 2. The mode is affine.
 - Every packed module has block size 1024. The input widths are 5120, 6144, and 17408. All three divide by 1024.
 - The runtime code in `runtime/runtime.py` uses the same math. `runtime/artifact.py` cannot load schema 2.
-- Do not use the bundled `runtime/` loader. Use the mlx-vlm code as the reference.
+- Do not use `runtime/artifact.py` as the loader. `runtime/vision_artifact.py` may load the pack, but it needs mlx-vlm. This was not tested. Use the mlx-vlm code as the reference.
 
 The packed modules are the 144 linear-attention projections (`in_proj_qkv`, `in_proj_z`, and `out_proj`), the 192 MLP projections, the 64 attention projections (`q`, `k`, `v`, `o` in 16 layers), the output head, and the embedding. The two small GDN projections `in_proj_a` and `in_proj_b` stay dense.
 
@@ -243,24 +246,25 @@ The current key map rewrites `language_model.model.layers.0.linear_attn.in_proj_
 |---|---|---|---|
 | P1 | NECESSARY | Declare `mlx` for macOS arm64 only. Use the marker `sys_platform == "darwin" and platform_machine == "arm64"`. | `setup.py` lines 30 to 42 |
 | P2 | RECOMMENDED | Declare `psutil` and `numpy`. | `setup.py` lines 30 to 42 |
-| P3 | RECOMMENDED | Add a note that the root `requirements.txt` is not the Mac path. Its pins conflict on Mac. | `requirements.txt` lines 1 and 4; `README.md` lines 183 to 192 |
+| P3 | RECOMMENDED | Add a note that the root `requirements.txt` is not the Mac path. Line 4 pins `accelerate` to v0.20.3, which conflicts with `setup.py` line 34 on every OS. Line 1 pins `bitsandbytes==0.39.0`. That wheel has no macOS library, and `setup.py` treats it as optional (line 39). Lines 7 and 8 pin `scikit-learn` and `sentencepiece`. Their macOS arm64 wheels cover CPython 3.8 to 3.11 only. | `requirements.txt` lines 1, 4, 7, 8; `setup.py` lines 34, 39; `README.md` lines 183 to 192 |
 | P4 | RECOMMENDED | Raise a clear `ImportError` when the machine is not arm64. Name Intel and Rosetta. | `__init__.py` lines 5 to 9 |
 | P5 | RECOMMENDED | Replace the "native Python" advice with an arm64 check command. | `README.md` line 188 |
 | P6 | NECESSARY | Skip the CUDA-only tests when CUDA is not available. | `tests/test_compression.py` lines 20 to 21, 47 to 49 |
-| P7 | RECOMMENDED | Skip mlx-dependent test modules when mlx is not installed. | `tests/` first `airllm` imports (lines 5 to 8) |
-| P8 | RECOMMENDED | Skip the MLX input-type test unless mlx is installed. Mock the network calls in the auto-model test. | `tests/test_mlx_input_types.py` line 5; `tests/test_automodel.py` lines 6 to 21 |
-| P9 | RECOMMENDED | Add MLX tests with a tiny random Llama model and a tiny tokenizer. | `tests/test_mlx_*.py` |
+| P7 | RECOMMENDED | Guard the test modules that import `airllm` when mlx is not installed. Use `pytest.importorskip("mlx.core")` or an equivalent guard. | `tests/test_automodel.py` line 6; `tests/test_check_space.py` line 8; `tests/test_compression.py` line 7; `tests/test_default_device.py` lines 5 to 6; `tests/test_expert_streaming_compression.py` lines 8 to 9 |
+| P8 | RECOMMENDED | Make `tests/test_mlx_input_types.py` skip when mlx is missing. It skips only when the platform is not darwin. Mock the network call at line 29 of `tests/test_automodel.py`. Update the expected class names at lines 18, 23, and 24, which are stale. | `tests/test_mlx_input_types.py` line 5; `tests/test_automodel.py` lines 18, 23, 24, 29 |
+| P9 | RECOMMENDED | Add an MLX test that builds a tiny random Llama model and calls `generate`. Three MLX test files exist, but none builds a model or calls `generate`. | `tests/test_mlx_*.py` |
 | P10 | RECOMMENDED | Add a CI job on an arm64 macOS runner. Run the tests from `air_llm/`. | `.github/workflows/` |
 | P11 | RECOMMENDED | Add a Linux test job. | `.github/workflows/` |
 | P12 | NECESSARY | Replace the README quick start for Mac with a Llama or Mistral example. | `README.md` lines 109, 133, 138 |
 | P13 | RECOMMENDED | Correct the macOS section. The current text says Mac runs the same code as Linux. | `README.md` lines 185 to 187 |
-| P14 | RECOMMENDED | Raise `ValueError` when compression is set on the Mac class. | `airllm_llama_mlx.py` line 248 |
+| P14 | RECOMMENDED | Raise `ValueError` when compression is set on the Mac class. | `airllm_llama_mlx.py` lines 233 to 234 (parameter) and line 249 (call) |
 | P15 | RECOMMENDED | Document Mistral with an explicit head dimension as unsupported, or fix it with L1 and B3. | `airllm_llama_mlx.py` lines 53 to 75 |
 | P16 | OPTIONAL | No Japanese change is needed. `README_ja.md` describes a different project. | `README_ja.md` |
+| P17 | RECOMMENDED | Fix the broken link. A space sits between `]` and `(`. | `README.md` line 192 |
 
 ## 9. Order of work
 
-1. Do L1, L2, and L4. They fix the Llama path for newer checkpoints.
+1. Do L1 and L2 for checkpoints that set those fields. Do L12 for Llama 3.1 and later. Do L4 for one-dimensional input.
 2. Do P1 and P6. They make the install and the tests work on Apple silicon.
 3. Do P10. It runs the tests on Apple silicon in CI.
 4. Do L3, L5, L6, L8, and L11. They fix memory, download, and generation issues.
@@ -276,7 +280,7 @@ The current key map rewrites `language_model.model.layers.0.linear_attn.in_proj_
 
 | Point | Why it matters | How to check |
 |---|---|---|
-| MLX default float dtype | Sets the KV cache size for Llama | Run `python -c "import mlx.nn as nn; print(nn.Embedding(8,8).weight.dtype)"` |
+| MLX default float dtype | Sets the dtype of the causal mask. A float32 mask can promote the residual stream, and the keys and values from the second layer onward. | Run `python -c "import mlx.nn as nn; print(nn.Embedding(8,8).weight.dtype)"`. Then print `cache[0][0].dtype` and `cache[1][0].dtype` after the prefill loop, before the decode loop (about lines 355 to 406). |
 | Softmax buffer reuse in MLX | Sets the prefill peak memory | Read `mx.metal.get_peak_memory()` during prefill |
 | Failure point for Mistral-Nemo layouts | Confirms F5 | Run one checkpoint. Read the first traceback. |
 | Bias terms | Confirms the bias finding | Compare logits with the Hugging Face reference |
@@ -299,6 +303,12 @@ The current key map rewrites `language_model.model.layers.0.linear_attn.in_proj_
 - Earlier text said a `+1` norm offset is needed. Schema 2 does not need it.
 - Earlier text said the sigmoid gate was unclear. The reference uses a sigmoid.
 - Earlier text said the vision tensors are needed. The split skips them.
+- Earlier text said Llama 3.1 and later use plain RoPE. Llama 3.1 configs set `rope_scaling`.
+- Earlier text said the one-dimensional token error is at lines 192 to 205. It is at line 309.
+- Earlier text said a batch size above 1 can fail. It fails at line 301.
+- Earlier text said lines 575 to 577 are CUDA calls. They are not. The CUDA calls are at lines 118, 120, and 134 to 136, and at lines 513 and 523.
+- Earlier text said the architecture check runs before any download. `AutoConfig` fetches the config first.
+- Earlier text said the MPS path cannot run on macOS. It is not reached through `AutoModel`. The base-class route was not tested.
 
 ## 12. Glossary
 
