@@ -7,6 +7,7 @@ Run from air_llm/: python -m pytest tests/test_mlx_rope_theta.py -q
 import sys
 import types
 import unittest
+import warnings
 from importlib.machinery import ModuleSpec
 from types import SimpleNamespace
 
@@ -81,6 +82,45 @@ class TestMlxRopeTheta(unittest.TestCase):
     def test_explicit_10000_stays_10000(self):
         args = get_model_args_from_config(_base_config(rope_theta=10000))
         self.assertEqual(args.rope_theta, 10000)
+
+    def test_theta_from_rope_parameters(self):
+        """transformers >= 5 keeps rope_theta only in rope_parameters (L1)."""
+        args = get_model_args_from_config(
+            _base_config(rope_parameters={"rope_theta": 500000, "rope_type": "default"})
+        )
+        self.assertEqual(args.rope_theta, 500000)
+
+    def test_top_level_wins(self):
+        args = get_model_args_from_config(
+            _base_config(rope_theta=500000, rope_parameters={"rope_theta": 10000, "rope_type": "default"})
+        )
+        self.assertEqual(args.rope_theta, 500000)
+
+    def test_missing_theta_warns(self):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            args = get_model_args_from_config(_base_config())
+        user = [w for w in caught if issubclass(w.category, UserWarning)]
+        self.assertEqual(len(user), 1)
+        self.assertIn("rope_theta", str(user[0].message))
+        self.assertEqual(args.rope_theta, 10000)
+
+    def test_rope_parameters_without_theta_warns(self):
+        """Not an acceptance criterion: covers the None and no-key cases of Scope bullet 1."""
+        for rope_parameters in (None, {"rope_type": "default"}):
+            with self.subTest(rope_parameters=rope_parameters):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter("always")
+                    args = get_model_args_from_config(_base_config(rope_parameters=rope_parameters))
+                user = [w for w in caught if issubclass(w.category, UserWarning)]
+                self.assertEqual(len(user), 1)
+                self.assertEqual(args.rope_theta, 10000)
+
+    def test_no_warning_when_present(self):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            get_model_args_from_config(_base_config(rope_theta=500000))
+        self.assertEqual([w for w in caught if issubclass(w.category, UserWarning)], [])
 
 
 if __name__ == "__main__":

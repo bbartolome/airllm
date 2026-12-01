@@ -3,6 +3,7 @@ import argparse
 import json
 import time
 import gc
+import warnings
 from tqdm import tqdm
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,8 +66,19 @@ def get_model_args_from_config(config):
     # falling back to 10000 in sanitize_config(). Llama 3.x ships
     # rope_theta=500000; ignoring it corrupts all outputs.
     rope_theta = getattr(config, "rope_theta", None)
-    if rope_theta is not None:
-        params["rope_theta"] = rope_theta
+    if rope_theta is None:
+        # transformers >= 5 keeps rope_theta only in config.rope_parameters (L1)
+        rope_parameters = getattr(config, "rope_parameters", None)
+        if isinstance(rope_parameters, dict):
+            rope_theta = rope_parameters.get("rope_theta")
+    if rope_theta is None:
+        warnings.warn(
+            "rope_theta was not found in the config (neither the top level nor rope_parameters); using 10000",
+            UserWarning,
+            stacklevel=2,
+        )
+        rope_theta = 10000
+    params["rope_theta"] = rope_theta
 
     sconfig = sanitize_config(params)
 
