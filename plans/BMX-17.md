@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 based_on: 012f8be
-status: draft
+status: planned
 ---
 
 # BMX-17 — Plan: Hub repo id source
@@ -14,6 +14,8 @@ status: draft
 This plan implements `units/BMX-17-hub-repo-source.md`. It changes one branch of `air_llm/airllm/bonsai_mlx/source.py` (the "not a local pack directory" raise becomes a `snapshot_download` call for the six pack files), creates `air_llm/tests/test_bonsai_source.py` (the five new criteria), and changes one case of `test_missing_files` in `air_llm/tests/test_bonsai_model_init.py`. No other file changes. `model.py` does not change: the constructor already passes `hf_token` (BMX-13 D7).
 
 Planning started at `706c3e2`. HEAD is now `012f8be`: BMX-16 was merged in between (`545e65a`, docs `012f8be`). None of the files this plan reads or changes differs between the two commits (C-12), so every fact below holds at `012f8be`.
+
+Revision: after the draft (`6bb0585`), `29b5cd4` recorded BMX-15's code approval (one line in `plans/DECISIONS.md`), and `8d4fb2b` added BMX-17 to BMX-22's `blocked_by` and BMX-22 to this unit's `unblocks` (O-1). No code file and no criterion of this unit changed.
 
 Eight findings come first. None changes the unit text.
 
@@ -23,7 +25,7 @@ Eight findings come first. None changes the unit text.
 4. **The patch must reach the module attribute.** `resolve_pack_dir` imports `huggingface_hub` inside the function and calls `huggingface_hub.snapshot_download` through the module, so that `monkeypatch.setattr(huggingface_hub, "snapshot_download", ...)` takes effect (D3).
 5. **Argument errors still come first.** Compression and `delete_original` raise before `resolve_pack_dir` (BMX-13 D5), so `AirLLMBonsaiMlx("no/such-dir", compression="4bit")` makes no Hub call.
 6. **BMX-16 is merged and makes no Hub call here.** Its tests stub `AirLLMBonsaiMlx` for every repo id and never reach `resolve_pack_dir` (C-13). Its plan's OP-4 asked what a repo id does before this unit merges: the class rejects it. This unit makes it work.
-7. **BMX-22 needs this unit as a blocker.** Its unit (line 21) says a user can "pass the repo id to `AutoModel.from_pretrained`". That holds only after this unit merges, but BMX-22 is blocked by BMX-18 and MXP-08 only. Decision O-1: the orchestrator adds BMX-17 to BMX-22's `blocked_by`. This plan changes no BMX-22 file.
+7. **BMX-22 needs this unit as a blocker.** Its unit (line 21) says a user can "pass the repo id to `AutoModel.from_pretrained`". That holds only after this unit merges: until then `auto_model.py` lines 104 to 111 route a Bonsai repo id to the class, and `source.py` line 7 rejects it. BMX-22's closure (BMX-18, BMX-15, BMX-16, BMX-13, ..., MXP-08) did not contain BMX-17. Done in `8d4fb2b` (O-1): BMX-22 is blocked by BMX-17, and this unit's `unblocks` lists BMX-22. This plan changes no BMX-22 file.
 8. **BMX-15's plan describes this unit incompletely.** Its lines 69 and 233 say BMX-17 "changes `source.py` and one test file". It also changes `test_bonsai_model_init.py` (O-6). BMX-15 changes neither file, so there is no conflict.
 
 ## 1. Decisions obeyed, and their sources
@@ -51,7 +53,7 @@ Eight findings come first. None changes the unit text.
 
 ### 2.1 Checked
 
-- **C-1** The unit read in full (44 lines). `blocked_by` is `[BMX-13]`, and BMX-13 is `status: done` (merged in `9973517`). `parallel_with` is `[BMX-14, BMX-16, LMX-06]`; each of the three lists BMX-17 back (`units/BMX-14-streaming-forward.md` line 9, `units/BMX-16-automodel-routing.md` line 9, `units/LMX-06-constructor-checks-cleanup.md` line 9). `unblocks` is `[DAM-01]`, which matches `units/DAM-01-apple-host-and-suite.md` line 8.
+- **C-1** The unit read in full (44 lines). `blocked_by` is `[BMX-13]`, and BMX-13 is `status: done` (merged in `9973517`). `parallel_with` is `[BMX-14, BMX-16, LMX-06]`; each of the three lists BMX-17 back (`units/BMX-14-streaming-forward.md` line 9, `units/BMX-16-automodel-routing.md` line 9, `units/LMX-06-constructor-checks-cleanup.md` line 9). `unblocks` was `[DAM-01]`, which matches `units/DAM-01-apple-host-and-suite.md` line 8; since `8d4fb2b` it is `[BMX-22, DAM-01]`, the exact inverse (BMX-22 line 8 now lists BMX-17).
 - **C-2** The unit's history (`git log -- units/BMX-17-hub-repo-source.md`): `e725026` created it; `0dc4a50` changed `unblocks` from `[]` to `[DAM-01]`; `a2a4339` changed the LMX label in `parallel_with` from LMX-05 to LMX-06. No change of scope is recorded.
 - **C-3** `modules/bonsai-mlx.md` read: I1 (the files the class reads), I8, "Cross-cutting decisions", "Testing principles", and the "Package layout" row for `source.py` (BMX-13, BMX-17).
 - **C-4** `units/README.md` read: wave 5 (BMX-14, BMX-16, BMX-17, LMX-06); the "Files that more than one unit changes" rows for `source.py` and `test_bonsai_model_init.py` (both BMX-13, then BMX-17); the `phase:generation` row (line 127), which closes when BMX-17 has merged; A8 (line 241); S1 (line 264).
@@ -64,7 +66,7 @@ Eight findings come first. None changes the unit text.
 - **C-11** `air_llm/setup.py` line 36 lists `huggingface-hub` with no version pin.
 - **C-12** Git: HEAD is `012f8be` on `feat/bonsai-mlx`. Between `706c3e2` and HEAD: `056b92a` (BMX-15 plan revised), `b3774b7` (BMX-16 review recorded), `545e65a` (BMX-16 merged), `012f8be` (BMX-16 done). `git diff 706c3e2 HEAD` is empty for `source.py`, `model.py`, `test_bonsai_model_init.py`, `__init__.py`, `utils.py`, the BMX-17 unit file, the BMX-22 unit and `modules/bonsai-mlx.md`. `plans/DECISIONS.md` gained one review line for BMX-16. `git status --short` was empty at the start and at the end of the planning.
 - **C-13** BMX-16 code and tests. `auto_model.py` lines 37 to 98 route a repo id to the class only after the `AutoConfig` or architecture lookup has failed. `tests/test_bonsai_automodel.py` uses `AirLLMBonsaiMlx` stubs for every repo id, patches `hf_hub_download`, and uses the real class only with the tiny pack's local path (line 47). No BMX-16 test reaches `resolve_pack_dir` or `snapshot_download`.
-- **C-14** `units/BMX-22-readme-bonsai.md`: `blocked_by` (line 8) is `[BMX-18, MXP-08]`; the repo id appears in "How to get it" (line 21) and the README's "The repo id" bullet (line 35). Its criteria are greps and a `py_compile` of the example.
+- **C-14** `units/BMX-22-readme-bonsai.md`: `blocked_by` (line 8) was `[BMX-18, MXP-08]` and is `[BMX-18, BMX-17, MXP-08]` since `8d4fb2b`; the repo id appears in "How to get it" (line 21) and the README's "The repo id" bullet (line 35). Its criteria are greps and a `py_compile` of the example.
 - **C-15** `units/DAM-01-apple-host-and-suite.md` line 8: `blocked_by` includes BMX-17. Its step 3 runs the whole suite, and its scope uses local paths only.
 - **C-16** `plans/BMX-15.md` (draft) lines 69 and 233 describe BMX-17 as changing "source.py and one test file". `plans/BMX-16.md` line 296 lists `source.py`, `test_bonsai_source.py` and one assertion in `test_bonsai_model_init.py`, which agrees with this plan. `plans/BMX-14.md` line 212 agrees.
 - **C-17** `utils.py` at HEAD: `find_or_create_local_splitted_path` starts at line 854; the "Try using ... as a HF repo" print is at line 891; the repo-id `snapshot_download` calls are at lines 896 and 905 to 907. The unit's cites (859 to 911; 869 to 871; 876 to 887) do not hold that code. `docs/apple-silicon-limitations.md` lines 82 and 130 cite `utils.py` lines 876 to 878, which are stale in the same way.
@@ -190,7 +192,7 @@ def test_missing_files(tmp_path, monkeypatch):
     assert calls == ["no/such-repo"]
 ```
 
-**Step 4. Red run.** `T tests/test_bonsai_source.py tests/test_bonsai_model_init.py -rs`, before the source change. Expected: 4 failed (`test_repo_id_downloads_only_pack_files`, `test_incomplete_download_raises`, `test_class_accepts_repo_id`, `test_missing_files`) and 10 passed (`test_local_directory_never_calls_the_hub`, `test_incomplete_local_directory_is_not_a_repo_id`, and the eight other functions of `test_bonsai_model_init.py`). Two tests pass before the change because they guard behaviour that already exists.
+**Step 4. Red run.** `T tests/test_bonsai_source.py tests/test_bonsai_model_init.py -rs`, before the source change. Expected: 4 failed (`test_repo_id_downloads_only_pack_files`, `test_incomplete_download_raises`, `test_class_accepts_repo_id`, `test_missing_files`) and 10 passed (`test_local_directory_never_calls_the_hub`, `test_incomplete_local_directory_is_not_a_repo_id`, and the eight other functions of `test_bonsai_model_init.py`). Without the real pack, `test_init_on_real_pack` is skipped instead: 4 failed, 9 passed, 1 skipped. Two tests pass before the change because they guard behaviour that already exists.
 
 **Step 5. `air_llm/airllm/bonsai_mlx/source.py` (modify).** The whole file becomes:
 
@@ -214,7 +216,7 @@ def resolve_pack_dir(model_local_path_or_repo_id, hf_token=None) -> Path:
     return path  # Path(arg) or the snapshot path, not resolved (BMX-13 D6)
 ```
 
-**Step 6. Green run and full suite.** `T tests/test_bonsai_source.py tests/test_bonsai_model_init.py -rs`: expected 14 passed, 0 failed, 0 skipped (the real-pack test runs when `.models/Ternary-Bonsai-2.5-27B-mlx-2bit` is present, as on the planning host). Then `T tests -rs`: the counts equal the step-0 counts plus five passed, and no failure appears outside the three files of section 3. Any such failure stops the unit.
+**Step 6. Green run and full suite.** `T tests/test_bonsai_source.py tests/test_bonsai_model_init.py -rs`: expected 14 passed, 0 failed, 0 skipped (the real-pack test runs when `.models/Ternary-Bonsai-2.5-27B-mlx-2bit` is present, as on the planning host; without it, 13 passed and 1 skipped). Then `T tests -rs`: the counts equal the step-0 counts plus five passed, and no failure appears outside the three files of section 3. Any such failure stops the unit.
 
 **Step 7. Tree and import checks.** `git status --short` shows exactly ` M air_llm/airllm/bonsai_mlx/source.py`, ` M air_llm/tests/test_bonsai_model_init.py` and `?? air_llm/tests/test_bonsai_source.py`. `grep -n "^import\|^from" air_llm/airllm/bonsai_mlx/source.py` prints only `from pathlib import Path`. `grep -n "snapshot_download" air_llm/airllm/bonsai_mlx/source.py` prints one line, inside the function.
 
@@ -229,7 +231,7 @@ The check command is T of `units/README.md`, with `-rs` and the offline variable
 | 3 | `T tests/test_bonsai_source.py::test_incomplete_local_directory_is_not_a_repo_id` | passes | passes; `FileNotFoundError` naming `config.json`; no download | new |
 | 4 | `T tests/test_bonsai_source.py::test_incomplete_download_raises` | fails | passes; `FileNotFoundError` naming `model.safetensors`; one call | new |
 | 5 | `T tests/test_bonsai_source.py::test_class_accepts_repo_id` | fails | passes; `config.num_hidden_layers == 8`; one call | new |
-| 6 | `T tests/test_bonsai_model_init.py` (nine functions) | `test_missing_files` fails, the other eight pass | 9 passed, 0 skipped on a host with the pack | changed (one case, D13) |
+| 6 | `T tests/test_bonsai_model_init.py` (nine functions) | `test_missing_files` fails, the other eight pass (seven and one skipped without the pack) | 9 passed, 0 skipped on a host with the pack; 8 passed, 1 skipped without it | changed (one case, D13) |
 
 The six rows follow the unit's six criteria in order. Criterion 6 is the whole model-init file, and the only change in it is the second case of `test_missing_files`.
 
@@ -243,10 +245,10 @@ The six rows follow the unit's six criteria in order. Criterion 6 is the whole m
 **6.2 Downstream consumers.**
 
 - **BMX-14** (done). Uses `self.config` and `self.weights`; no change.
-- **BMX-15** (draft, plan revised at `056b92a`). Reads `generation_config.json` from `self.model_local_path`. For a repo id that is the snapshot directory, which holds the file because `PACK_FILES` lists it (D1). Agreement holds. Its plan's description of BMX-17 is incomplete (finding 8, O-6).
+- **BMX-15** (`status: planned`, code approved at `29b5cd4`, on `unit/BMX-15`). Its branch changes `model.py` and `test_bonsai_generate.py` only (`git diff --stat feat/bonsai-mlx...unit/BMX-15`), so it shares no file with this plan. Its constructor adds `load_generation_defaults(self.model_local_path, ...)` after the tokenizer line, which reads `generation_config.json` from the snapshot directory; `PACK_FILES` lists that file (D1), and in AC5 the patched download returns `tiny_pack_dir`. So both merge orders hold; only the `model.py` line numbers cited in C-5 and D10 shift after BMX-15 merges. Its plan's description of BMX-17 is incomplete (finding 8, O-6).
 - **BMX-16** (merged). The fallback calls `AirLLMBonsaiMlx(repo_id, ..., **kwargs)`, and `kwargs` may carry `hf_token`, which this unit's signature accepts. BMX-16's tests pass with or without this unit (C-13). The repo id works end to end only after this unit merges, which answers BMX-16's OP-4.
 - **BMX-18, BMX-19, BMX-20, BMX-21.** Use local paths (`tiny_pack_dir`, `real_pack_dir()`); no change.
-- **BMX-22** (README). Its repo-id sentence needs this unit merged first. Decision O-1: the orchestrator adds BMX-17 to BMX-22's `blocked_by`, and BMX-17's `unblocks` gains BMX-22. Then the sentence is true in every merge order. Without it, BMX-22 can merge first and the README is wrong; no BMX-22 criterion would catch that.
+- **BMX-22** (README; no plan, no branch). Its repo-id sentence needs this unit merged first. Since `8d4fb2b` BMX-22 is blocked by BMX-17 (O-1), so BMX-22 merges after this unit and the sentence is true when it lands.
 - **BMX-24** (identity test). `resolve_pack_dir` stays the object of `source.py`, and no name is added to `__init__.py`. Both merge orders pass.
 - **DAM-01** (blocked by BMX-17). Its suite run includes the new file, which is fully patched. No DAM unit runs a real download (O-4).
 - **MTC-05.** Pops `backend` before the routing, so the constructor never receives it. Not affected.
@@ -255,13 +257,13 @@ The six rows follow the unit's six criteria in order. Criterion 6 is the whole m
 
 ## 7. Review parts
 
-One part: the three files of section 3, steps 0 to 7. The reviewer checks that only those files changed; that the red run of step 4 has the four failures stated; that `source.py` imports `huggingface_hub` only inside the function and calls it as `huggingface_hub.snapshot_download` (so the monkeypatch of the tests works); that the call passes exactly `token` and `allow_patterns`; that the new tests and `test_missing_files` make no network call, which the offline variables make visible; and that `PACK_FILES` lists the six names in the unit's order.
+**Part 1 (the only part).** Steps 0 to 7 (section 4), with the tests of all six criteria: AC1 `test_repo_id_downloads_only_pack_files`, AC2 `test_local_directory_never_calls_the_hub`, AC3 `test_incomplete_local_directory_is_not_a_repo_id`, AC4 `test_incomplete_download_raises`, AC5 `test_class_accepts_repo_id`, AC6 `tests/test_bonsai_model_init.py`. The reviewer checks that only those files changed; that the red run of step 4 has the four failures stated; that `source.py` imports `huggingface_hub` only inside the function and calls it as `huggingface_hub.snapshot_download` (so the monkeypatch of the tests works); that the call passes exactly `token` and `allow_patterns`; that the new tests and `test_missing_files` make no network call, which the offline variables make visible; and that `PACK_FILES` lists the six names in the unit's order.
 
 ## 8. Open points
 
 All are decided by the planner with the simplest option. None needs a person.
 
-- **O-1. BMX-22 needs BMX-17 as a blocker.** Decision: the orchestrator adds `BMX-17` to `blocked_by` of `units/BMX-22-readme-bonsai.md`, and adds `BMX-22` to `unblocks` of BMX-17 in its unit file. This plan changes no file of BMX-22, and the orchestrator applies the edit. It also answers BMX-16's OP-4.
+- **O-1. BMX-22 needs BMX-17 as a blocker.** Done in `8d4fb2b`: `BMX-17` is in `blocked_by` of `units/BMX-22-readme-bonsai.md`, and `BMX-22` is in `unblocks` of this unit. BMX-22 had no plan and no branch at that commit. The waves in `units/README.md` do not change (BMX-22 stays in wave 8, BMX-17 in wave 5). This also answers BMX-16's OP-4. Left stale, because module files are not changed by this revision: `modules/bonsai-mlx.md` line 41 (`BMX-22 README section (needs 18, MXP-08)`). DAM-01 step 0 still names BMX-17 as a terminal unit; it is no longer terminal, but stays a valid blocker.
 - **O-2. An existing non-directory argument goes to the Hub** (D5). A file path, for example, is sent to `snapshot_download` and rejected by huggingface_hub's repo-id check. Decision: keep the unit's literal wording. A `FileNotFoundError` for existing non-directories would be a one-line change, and it is not made here.
 - **O-3. Hub errors propagate unchanged** (D6). Under `HF_HUB_OFFLINE=1` without a cache, huggingface_hub raises its own error. Decision: no wrapping, and no test of it.
 - **O-4. No real download is tested anywhere.** The network-free evidence is C-8, C-9 and C-10. Decision: nothing is added to any unit. A one-time check on a Mac, with `AirLLMBonsaiMlx("prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit")`, would confirm A-2 and A-3; the orchestrator may add it to a DAM unit later.
