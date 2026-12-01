@@ -5,8 +5,8 @@ unit: units/BMX-08-gated-full-attention.md
 module: bonsai-mlx
 phase: phase:layers
 milestone: M3
-based_on: 423f9b1
-status: draft
+based_on: 4c165ed
+status: planned
 ---
 
 # BMX-08 — Plan: Gated full attention
@@ -53,26 +53,27 @@ Five findings come first. None changes the unit text. Each is decided in section
 
 - **C-1** The unit file, read in full. `git log -- units/BMX-08-gated-full-attention.md` shows four commits (e725026, 26ba761, 0dc4a50, a2a4339). The last one changed two things: `parallel_with` (now BMX-04, BMX-06, BMX-10 and `"Llama MLX bias flags (LMX-04)"`, the wave-3 set of `units/README.md`) and the data sentence of criterion 1. The file has no revision note. The text read is the current text.
 - **C-2** Blockers. `plans/BMX-01.md`, `plans/BMX-05.md` and `plans/BMX-07.md` have `status: done`. The unit is available now. Row 11 of `plans/QUEUE.md` ("no") is stale.
-- **C-3** Working tree at `423f9b1`: `git status --short` prints nothing. `air_llm/airllm/bonsai_mlx/` holds `__init__.py`, `config.py`, `hadamard.py`, `keymap.py`, `loader.py` and `rope.py`. `attention.py` and `air_llm/tests/test_bonsai_attention.py` do not exist.
+- **C-3** Working tree at `4c165ed` (re-checked at revision): `air_llm/airllm/bonsai_mlx/` holds `__init__.py`, `config.py`, `gated_delta.py` (BMX-09, done at `bb6b860`), `hadamard.py`, `keymap.py`, `loader.py` and `rope.py`. `attention.py` and `air_llm/tests/test_bonsai_attention.py` do not exist.
 - **C-4** `air_llm/airllm/bonsai_mlx/__init__.py`: `_EXPORTS` maps `"BonsaiAttention"` to `"attention"`, under the comment `# attention.py (BMX-08)`. `__getattr__` imports the submodule and returns the object from it.
 - **C-5** Reference, read: `/Users/bbartolome/workspace/mlx-vlm/mlx_vlm/models/qwen3_5/language.py` lines 943 to 1094 (the class and `_prepare_projected_qkv`). Every line the unit cites matches: 948, 949, 951 to 955, 972, 973, 975 to 978, 1019 to 1024, 1037 to 1043, 1046 to 1048, 1070 to 1080, 1092, 1093. Also lines 121 to 125 (`_precise_swiglu`, the GDN gate).
 - **C-6** Pack `config.json`, read by line ranges 1 to 12 and 84 to 110 and by grep: `attention_bias` false (line 5), `attn_output_gate` true (line 7), `full_attention_interval` 4 (line 11), `head_dim` 256 (line 12), `max_position_embeddings` 262144 (line 89), `num_hidden_layers` 64 (line 94), `num_attention_heads` 24 (line 93), `num_key_value_heads` 4 (line 95), `output_gate_type` `"swish"` (line 96), `partial_rotary_factor` 0.25 (line 98), `rope_theta` 10000000 (line 108). The attention projections are listed in `modules`, for example `model.layers.63.self_attn.q_proj` (line 159).
 - **C-7** `grep -rn "attn_output_gate\|output_gate"` over `mlx_vlm/models/qwen3_5/` and `mlx_vlm/models/prism_hadamard_qwen35/` (both directories exist): no match.
 - **C-8** The real pack's safetensors header only: the 8-byte length and the JSON, read with `struct` and `json`. No tensor data was read; the 8.6 GB file was not loaded. Layers 3 and 7: `q_proj` weight U32 `[12288, 320]`, scales and biases F16 `[12288, 40]`, signs F32 `[5120]`; `k_proj` and `v_proj` weight U32 `[1024, 320]`, scales and biases F16 `[1024, 40]`, signs F32 `[5120]`; `o_proj` weight U32 `[5120, 384]`, scales and biases F16 `[5120, 48]`, signs F32 `[6144]`; `q_norm.weight` and `k_norm.weight` F32 `[256]`. The total is 2390 keys, as V15. These match 2 × 24 × 256, 4 × 256, 24 × 256 and the hidden size 5120 from `config.json`.
-- **C-9** MLX probe in the planning venv `$HOME/.venvs/airllm-bonsai` (mlx 0.32.5, default device `cpu`, Metal not available). `hadamard.py` was loaded by path, so the package was not imported. Results: a module attribute `_inv_freq` is absent from `parameters()`; the names are `self_attn.q_proj.weight`, `.scales`, `.biases`, `.signs` and `self_attn.q_norm.weight`; `make_linear` with a listed path gives `weight` `(1024, 32)`, `scales` `(1024, 4)` and `signs` `(512,)` for a 512 to 1024 linear; a float32 input gives a float32 output; a path not in the table gives a module with one parameter, `weight`. The 18-name count with all four attention paths listed was not run here. The test checks it.
+- **C-9** MLX probe in the planning venv `$HOME/.venvs/airllm-bonsai` (mlx 0.32.5, default device `cpu`, Metal not available). `hadamard.py` was loaded by path, so the package was not imported. Results: a module attribute `_inv_freq` is absent from `parameters()`; the names are `self_attn.q_proj.weight`, `.scales`, `.biases`, `.signs` and `self_attn.q_norm.weight`; `make_linear` with a listed path gives `weight` `(1024, 32)`, `scales` `(1024, 4)` and `signs` `(512,)` for a 512 to 1024 linear; a float32 input gives a float32 output; a path not in the table gives a module with one parameter, `weight`. The 18-name count with all four attention paths listed is checked by C-18.
 - **C-10** MLX probe of `mx.fast.scaled_dot_product_attention` on CPU: float32 queries and keys with float16 values run and return float32. Float32 causal attention with 4 query heads and 2 key/value heads returns `(1, 4, 5, 128)`.
 - **C-11** `rope_utils.py` line 1184: `self._inv_freq = compute_inv_freq(dim, base)`.
 - **C-12** Docs. `docs/apple-silicon-limitations.md` rows B3 (line 161), B4 (line 162), B6 (line 164) and N3 (line 176); section 5.1, lines 67 to 68 ("stores keys and values for every query head"). `docs/apple-silicon-review.md` has no row about this unit.
 - **C-13** `units/README.md`: V3, V4, V5, V8, V15 and A2 used as stated. The table "Files that more than one unit changes" (lines 163 to 181) has no row for `attention.py` or `test_bonsai_attention.py`.
 - **C-14** Downstream units, read. BMX-11: `block.py` calls `self_attn(input_layernorm(x), state, offset)` and loads `layers.<i>` with `strict=True`. BMX-14: `cache.layers[3]` is a KV state of shape `(1, 2, 5, 128)` after a 5-token prefill (its `test_prefill_logits`); `cache.offset` is an int. BMX-19: lines 37 and 43 compare keys and values after prefill, over the first `offset` positions of the reference buffer, to `1e-3` relative. BMX-18: line 39 lists `tests/test_bonsai_attention.py` in its closure. BMX-24: line 33 skips a name whose submodule file does not exist.
-- **C-15** `plans/BMX-09.md` has `status: planned`. It creates `gated_delta.py` and `test_bonsai_gated_delta.py` only. `plans/BMX-01.md` lines 19 and 33 record that BMX-08 assumes `attention_bias` is false.
+- **C-15** `plans/BMX-09.md` has `status: done` (commit `18ce05b`). It created `gated_delta.py` and `test_bonsai_gated_delta.py` only. `plans/BMX-01.md` lines 19 and 33 record that BMX-08 assumes `attention_bias` is false.
 - **C-16** `air_llm/tests/bonsai_fixtures.py` lines 74 to 79 (the tiny attention sizes: `2 * NH * HEAD` for `q_proj`, `NKV * HEAD` for `k_proj` and `v_proj`, `NH * HEAD` to `H` for `o_proj`, `q_norm` and `k_norm` of width `HEAD`) and line 29 (`TINY_BLOCK = 512`). The unit's test does not import this file.
 - **C-17** `air_llm/airllm/bonsai_mlx/loader.py` line 9 imports with the absolute form `from airllm.bonsai_mlx.keymap import ...`. The plan uses the same form.
+- **C-18** Revision probe. The code of step 1 and the helpers of step 2, copied verbatim, with the seven tests written as section 4 states, ran in a copy of `air_llm/` under `/tmp` (planning venv, CPU): `7 passed`. AC1 relative error 5.3e-7; AC3 0.0; AC4 0.0 absolute (outputs up to 2.4); AC5 0.16 relative; AC6 exactly the 18 names. The copy was deleted.
 
 ### 2.2 Assumed
 
-- **A-1** MLX float32 against a float64 NumPy reference is within the `1e-3` relative bars. Not run; the tests decide.
-- **A-2** Prefill against prefill plus decode is within `1e-3` relative. Not run; the tests decide. BMX-11 and BMX-14 use the same bar.
+- **A-1** MLX float32 against a float64 NumPy reference is within the `1e-3` relative bars. Seen in the C-18 probe; the tests decide.
+- **A-2** Prefill against prefill plus decode is within `1e-3` relative. Seen in the C-18 probe; the tests decide. BMX-11 and BMX-14 use the same bar.
 - **A-3** The baseline counts of the suite on this tree. Recorded at step 0.
 - **A-4** `load_weights(strict=True)` accepts arrays with the stored dtypes. V8 checks names and shapes, not dtypes. The fill uses the stored dtypes, so this does not decide anything.
 - **A-5** SDPA with the pack's head ratio 24/4 behaves as with the tiny 4/2 (V5 was run at small sizes). Not run at the pack sizes; BMX-11's pack test covers it.
@@ -155,7 +156,7 @@ The config is a `BonsaiConfig(...)` literal with all 22 fields (the dataclass is
 
 ```python
 TINY = BonsaiConfig(
-    hidden_size=512, intermediate_size=1024, num_hidden_layers=4, vocab_size=248320,
+    hidden_size=512, intermediate_size=1024, num_hidden_layers=8, vocab_size=248320,
     rms_norm_eps=1e-6, full_attention_interval=4, num_attention_heads=4, num_key_value_heads=2,
     head_dim=128, rope_theta=1e7, partial_rotary_factor=0.25, max_position_embeddings=4096,
     linear_num_key_heads=2, linear_num_value_heads=6, linear_key_head_dim=64,
@@ -231,12 +232,12 @@ def _reference(layer, x):                # x float32 (1, L, 512), offset 0, no s
 The tests, each with its own `np.random.default_rng(<seed>)`:
 
 - `test_matches_numpy_prefill` (AC1). Seed 0. `x` float32 `(1, 5, 512)`, `layer = _make(0)`, `out, _ = layer.self_attn(mx.array(x), None, 0)`. Assert `out.shape == (1, 5, 512)` and `max|out - ref| / max|ref| <= 1e-3`, with `ref = _reference(layer, x)`.
-- `test_state_shapes` (AC2). Prefill 5 tokens with `state=None`: keys and values `(1, 2, 5, 128)`. Then one call with `x[:, :1]`, `offset=5`: keys and values `(1, 2, 6, 128)`.
+- `test_state_shapes` (AC2). Seed 4, `layer = _make(0)`. Prefill 5 tokens with `state=None`: keys and values `(1, 2, 5, 128)`. Then one call with `x[:, :1]`, `offset=5`: keys and values `(1, 2, 6, 128)`.
 - `test_prefill_equals_prefill_plus_decode` (AC3). Seed 1. `x` `(1, 6, 512)`. `full, _ = attn(x, None, 0)`; `_, st = attn(x[:, :5], None, 0)`; `dec, _ = attn(x[:, 5:6], st, 5)`. Assert `max|full[:, 5:6] - dec| / max|full[:, 5:6]| <= 1e-3`.
 - `test_causal` (AC4). Seed 2. `x` `(1, 5, 512)`; `x2` equal to `x` except token 4, which gets new random values. Both prefills with `state=None, offset=0`. Assert `max|out[:, :4] - out2[:, :4]| <= 1e-6`.
 - `test_offset_matters` (AC5). Seed 3. The state of the 5-token prefill of `x`. One 1-token input `x6` with `offset=5` and the same state with `offset=0`. Assert `max|a - b| / max|a| > 1e-3`.
-- `test_parameter_names` (AC6). `sorted(name for name, _ in tree_flatten(_make(0).parameters()))` equals the 18 names `self_attn.{p}_proj.{s}` for `p` in `q k v o` and `s` in `weight scales biases signs`, plus `self_attn.q_norm.weight` and `self_attn.k_norm.weight`. No name contains `_inv_freq`.
-- `test_filled_state_with_long_input_raises` (AC7). The state of a 5-token prefill, then a call with `L = 2` and that state: `pytest.raises(ValueError, match="state")`.
+- `test_parameter_names` (AC6). No random input. `sorted(name for name, _ in tree_flatten(_make(0).parameters()))` equals the 18 names `self_attn.{p}_proj.{s}` for `p` in `q k v o` and `s` in `weight scales biases signs`, plus `self_attn.q_norm.weight` and `self_attn.k_norm.weight`. No name contains `_inv_freq`.
+- `test_filled_state_with_long_input_raises` (AC7). Seed 5, `layer = _make(0)`. The state of a 5-token prefill, then a call with `L = 2` and that state: `pytest.raises(ValueError, match="state")`.
 
 **Step 3. The new file.** `T tests/test_bonsai_attention.py -rs`. Expect `7 passed` and no skip line.
 
@@ -280,12 +281,14 @@ The Scope names one error, and AC7 covers it, so the file has seven tests and no
 - **BMX-19** (parity, `linux-vlm`). It compares the stored keys and values with the first `offset` positions of the reference buffer. Keys are stored after norm and RoPE, for the `n_kv` heads, the same convention as `language.py` lines 1092 and 1093 (D9).
 - **BMX-18** (demo gate). Its closure lists `tests/test_bonsai_attention.py` (line 39). The file name is the same.
 - **BMX-10** (same wave), **BMX-04**, **BMX-06** and **LMX-04** (same wave). None shares a file with BMX-08. Each lists BMX-08 in its `parallel_with`, so the relation is symmetric.
-- **BMX-09** (planned, wave 2). It creates `gated_delta.py` and `test_bonsai_gated_delta.py` only (C-15). No shared file.
+- **BMX-09** (done). It created `gated_delta.py` and `test_bonsai_gated_delta.py` only (C-15). No shared file.
 - **DAM units.** No Apple-host check here. DAM-02 covers this layer through the full real-pack output.
 
 ## 7. Review parts
 
 One part. The plan is small: two new files, one module.
+
+**Part 1 — the attention module and its tests.** Steps 0 to 7 (section 4). Tests: AC1 `test_matches_numpy_prefill`, AC2 `test_state_shapes`, AC3 `test_prefill_equals_prefill_plus_decode`, AC4 `test_causal`, AC5 `test_offset_matters`, AC6 `test_parameter_names`, AC7 `test_filled_state_with_long_input_raises`.
 
 The reviewer checks that the only changes are the two files of section 3; that each of the seven criteria maps to a test that exists and passes with `-rs` showing no skip; that `attention.py` imports only `mlx`, `mlx.nn` and the package's own modules in the absolute form; that `BonsaiAttention` is a module-level name; that the gate is split with queries first and gate second; that the grouped head mapping is used; that `_inv_freq` is not a parameter; that the tests use no pack, fixture or network; and that the tolerances match section 5.
 
@@ -304,4 +307,4 @@ All are decided by the planner with the simplest option that meets the unit. Non
 
 ## 9. Summary of checked and assumed
 
-Checked by reading or grep: the unit, its committed change and its blockers (C-1, C-2); the working tree and the package export (C-3, C-4); the reference class and its lines, the GDN gate lines and `rope_utils.py` line 1184 (C-5, C-11); the pack's `config.json` fields (C-6); the output-gate grep (C-7); the docs rows (C-12); the README facts and the shared-file table (C-13); the downstream units and plans (C-14, C-15); the fixture sizes (C-16); the import style (C-17). Checked by a header-only read of the pack (C-8) and by MLX probes in the planning venv (C-9, C-10). Assumed or left for the tests: A-1 to A-5.
+Checked by reading or grep: the unit, its committed change and its blockers (C-1, C-2); the working tree and the package export (C-3, C-4); the reference class and its lines, the GDN gate lines and `rope_utils.py` line 1184 (C-5, C-11); the pack's `config.json` fields (C-6); the output-gate grep (C-7); the docs rows (C-12); the README facts and the shared-file table (C-13); the downstream units and plans (C-14, C-15); the fixture sizes (C-16); the import style (C-17). Checked by a header-only read of the pack (C-8) and by MLX probes in the planning venv (C-9, C-10, C-18). Assumed or left for the tests: A-1 to A-5.
