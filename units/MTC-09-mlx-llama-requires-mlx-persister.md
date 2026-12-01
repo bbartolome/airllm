@@ -5,7 +5,7 @@ module: mac-torch-compat
 phase: phase:torch-guards
 milestone: M7
 deferred: false
-blocked_by: ["Llama MLX constructor checks and cleanup (LMX-06)", MTC-01]
+blocked_by: ["Llama MLX constructor checks and cleanup (LMX-06)", MTC-01, MTC-03]
 parallel_with: ["Bonsai MLX generate with EOS stop (BMX-15)", "Bonsai MLX parity with mlx-vlm on the tiny pack (BMX-19)", MTC-02]
 unblocks: ["Deferred Apple manual Torch MPS route (DAM-09)", MTC-08]
 ---

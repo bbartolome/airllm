@@ -7,7 +7,7 @@ milestone: M7
 deferred: false
 blocked_by: [MTC-01]
 parallel_with: ["Bonsai MLX tiny pack fixture (BMX-02)", "Bonsai MLX package init with lazy exports (BMX-23)", "Llama MLX tiny Llama generate harness (LMX-01)", "Llama MLX rope_theta from rope_parameters (LMX-02)", "Llama MLX index order and ignore list (LMX-08)", "MLX platform Linux CI workflow (MXP-06)", "MLX platform macOS arm64 CI workflow (MXP-07)"]
-unblocks: [MTC-04, MTC-05]
+unblocks: [MTC-04, MTC-05, MTC-09]
 ---
 
 # MTC-03 — Base class requires safetensors
