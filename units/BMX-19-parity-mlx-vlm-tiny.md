@@ -37,12 +37,12 @@ The real-pack comparison with mlx-vlm needs a Mac (DAM-02). But the mlx-vlm refe
 - The test also compares the caches after prefill, which localizes a failure: GDN `conv` window and state per layer against `cache[i][0]` and `cache[i][1]` of the reference; attention keys and values against `cache[i].state` (V10 shapes).
 
 ## Acceptance criteria
-- [ ] `linux-vlm` `"$VLM/bin/python" -m pytest -q -p no:cacheprovider tests/test_bonsai_parity_mlx_vlm.py -rs` run from `air_llm/` reports 0 skipped and 0 failed.
-- [ ] `linux-vlm` `::test_prefill_logits_match` asserts `max|logits - ref_logits| <= 1e-3 * max|ref_logits|` and equal argmax for the 5-token prompt.
-- [ ] `linux-vlm` `::test_eight_greedy_tokens_match` asserts the 8 greedy tokens (1 after prefill and 7 decode steps) are equal on both sides.
-- [ ] `linux-vlm` `::test_caches_match_after_prefill` asserts, for every layer, that the GDN window and state, or the keys and values (the first `offset` positions of the reference's buffer), agree to `1e-3` relative.
-- [ ] `linux-vlm` `::test_embedding_matches` asserts the embedding output for ids `[1, 2, 248046]` equals `lm.model.embed_tokens(ids)` to `1e-4`.
-- [ ] `linux-local` In the first venv, `T tests/test_bonsai_parity_mlx_vlm.py -rs` reports the module as skipped with a reason that names `mlx_vlm`.
+- [x] `linux-vlm` `"$VLM/bin/python" -m pytest -q -p no:cacheprovider tests/test_bonsai_parity_mlx_vlm.py -rs` run from `air_llm/` reports 0 skipped and 0 failed.
+- [x] `linux-vlm` `::test_prefill_logits_match` asserts `max|logits - ref_logits| <= 1e-3 * max|ref_logits|` and equal argmax for the 5-token prompt.
+- [x] `linux-vlm` `::test_eight_greedy_tokens_match` asserts the 8 greedy tokens (1 after prefill and 7 decode steps) are equal on both sides.
+- [x] `linux-vlm` `::test_caches_match_after_prefill` asserts, for every layer, that the GDN window and state, or the keys and values (the first `offset` positions of the reference's buffer), agree to `1e-3` relative.
+- [x] `linux-vlm` `::test_embedding_matches` asserts the embedding output for ids `[1, 2, 248046]` equals `lm.model.embed_tokens(ids)` to `1e-4`.
+- [x] `linux-local` In the first venv, `T tests/test_bonsai_parity_mlx_vlm.py -rs` reports the module as skipped with a reason that names `mlx_vlm`.
 
 ## Files
 - `air_llm/tests/test_bonsai_parity_mlx_vlm.py` (new)
