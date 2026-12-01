@@ -34,12 +34,12 @@ The existing key map is a chain of global text replacements (`air_llm/airllm/per
 - `keymap.py` is pure Python: no `mlx`, no `safetensors`. The test passes literal key lists; its real-pack test reads the header with `safetensors.safe_open(framework="numpy")` and finds the pack as BMX-01 does.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_keymap.py::test_component_names_and_prefixes` asserts `component_names(2) == ["embed", "layers.0", "layers.1", "norm", "lm_head"]` and the four prefix forms of I1.
-- [ ] `linux-local` `T tests/test_bonsai_keymap.py::test_names_are_kept` builds an index from a literal list and asserts `keys_for("layers.0")["linear_attn.in_proj_qkv.weight"] == "language_model.model.layers.0.linear_attn.in_proj_qkv.weight"` and that `mlp.up_proj.weight`, `self_attn.q_proj.weight` and `input_layernorm.weight` appear as local names unchanged (regression for F12).
-- [ ] `linux-local` `T tests/test_bonsai_keymap.py::test_layer_1_does_not_take_layer_10` uses 11 layers and asserts `keys_for("layers.1")` holds no key of layer 10.
-- [ ] `linux-local` `T tests/test_bonsai_keymap.py::test_vision_keys_are_ignored` asserts `vision_tower.pos_embed.weight` is in `ignored` and in no component.
-- [ ] `linux-local` `T tests/test_bonsai_keymap.py::test_errors` asserts `ValueError` for: a key `language_model.mtp.x.weight`; a key of layer 2 when `num_hidden_layers` is 2; a key list without any `language_model.lm_head.` key.
-- [ ] `linux-local (pack)` `T tests/test_bonsai_keymap.py::test_real_pack_header` asserts 67 components (`embed`, 64 layers, `norm`, `lm_head`), 32 keys in each layer, 4 in `embed`, 4 in `lm_head`, 1 in `norm`, 333 ignored keys, and 2390 keys in total.
+- [x] `linux-local` `T tests/test_bonsai_keymap.py::test_component_names_and_prefixes` asserts `component_names(2) == ["embed", "layers.0", "layers.1", "norm", "lm_head"]` and the four prefix forms of I1.
+- [x] `linux-local` `T tests/test_bonsai_keymap.py::test_names_are_kept` builds an index from a literal list and asserts `keys_for("layers.0")["linear_attn.in_proj_qkv.weight"] == "language_model.model.layers.0.linear_attn.in_proj_qkv.weight"` and that `mlp.up_proj.weight`, `self_attn.q_proj.weight` and `input_layernorm.weight` appear as local names unchanged (regression for F12).
+- [x] `linux-local` `T tests/test_bonsai_keymap.py::test_layer_1_does_not_take_layer_10` uses 11 layers and asserts `keys_for("layers.1")` holds no key of layer 10.
+- [x] `linux-local` `T tests/test_bonsai_keymap.py::test_vision_keys_are_ignored` asserts `vision_tower.pos_embed.weight` is in `ignored` and in no component.
+- [x] `linux-local` `T tests/test_bonsai_keymap.py::test_errors` asserts `ValueError` for: a key `language_model.mtp.x.weight`; a key of layer 2 when `num_hidden_layers` is 2; a key list without any `language_model.lm_head.` key.
+- [x] `linux-local (pack)` `T tests/test_bonsai_keymap.py::test_real_pack_header` asserts 67 components (`embed`, 64 layers, `norm`, `lm_head`), 32 keys in each layer, 4 in `embed`, 4 in `lm_head`, 1 in `norm`, 333 ignored keys, and 2390 keys in total.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/keymap.py` (new)
