@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 based_on: 91a87ac
-status: planned
+status: done
 ---
 
 # BMX-18 — Plan: demo gate
