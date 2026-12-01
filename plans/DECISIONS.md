@@ -1,0 +1,36 @@
+# Decisions
+
+Only the orchestrator writes to this file. Each entry gives the date, the unit or point, the decision, and the reason.
+Source: a Navigator consultation at planning time. The user did not ask for it: the Navigator is for the implementation run only. The orchestrator checked each decision against the repository. Treat every entry as provisional. The implementation run may re-open any entry with evidence, through `navigator:pair`.
+
+## 2026-12-01
+
+- **OP2, S2 (LMX module and LMX-02 fallback).** Keep module `LMX` in the plan, off the critical path. LMX units run in the waves of `units/README.md`. An LMX unit moves to a later wave only if it shares a file with a BMX unit in the same wave.
+  - Reason: no BMX or MXP unit lists an LMX id in `blocked_by`. The one file shared with an MXP unit is `air_llm/tests/test_mlx_input_types.py` (LMX-05 and MXP-01, in waves 4 and 0). No LMX unit shares a file with a BMX unit.
+- **S2 (LMX-02).** Keep the `rope_theta` fallback to 10000 when the top-level field is missing, and log a warning. Do not raise.
+  - Reason: `air_llm/tests/test_mlx_rope_theta.py` lines 76 to 79 pin 10000. A warning does not change the asserted value.
+- **S1 (BMX-16).** Reject the `config.json` download for every repo id. Call `hf_hub_download` of `config.json` only when `AutoConfig` fails for a repo id. If that download also fails, re-raise the original error.
+  - Reason: `get_architecture` calls `AutoConfig` for every repo id before the macOS gate (`air_llm/airllm/auto_model.py` lines 42 to 47; the gate is at line 65). The fallback adds no network call for repo ids that already resolve.
+- **OP6 (F1, F3, F9, F10).** No change IDs. `airllm_base.py` and `airllm_lora.py` stay untouched.
+  - **Deviation from the original brief. The owner must confirm it.**
+  - Reason: the Bonsai route is MLX-only and reads the pack in place, so none of these four failures blocks it (`docs/apple-silicon-limitations.md` rows F1, F3, F9, F10, lines 44, 46, 52, 53). The choice is reversible: units for these can be added later.
+- **OP5.** The Bonsai class reads `model.safetensors` in place. There is no split, and no change to `mlx_model_persister.py` or `utils.py`.
+  - Reason: BMX-03 and BMX-04 exclude the persister and the split.
+- **OP3.** Port only the chunked gated-delta path. The Metal kernels are out of scope. DAM-04 measures speed on the host.
+  - Reason: BMX-09 excludes the kernels and asserts that no Metal API is used.
+- **OP4.** Reload every component for every token. There is no resident-layer option.
+  - Reason: the 3 GB Linux container cannot test a resident mode, and BMX-14 excludes it. A resident option can be added later without breaking the interface.
+- **OP10.** Batch size 1 only. The prompt is one prefill call. `generate` raises `ValueError` when the shape is not `(1, L)` with `L >= 1`, when a second prefill is attempted on a filled cache, and when `offset + L` exceeds `max_position_embeddings`.
+  - Reason: BMX-14 lists these three cases.
+- **OP1.** `generate` is greedy by default. With `do_sample=True`, `temperature`, `top_k`, and `top_p` default to the values in the pack's `generation_config.json` (1.0, 20, 0.95). Caller arguments override them.
+  - Reason: the MLX Llama class is greedy (`temperature=0` default, `air_llm/airllm/airllm_llama_mlx.py` line 290), and DAM-02 compares greedy output with mlx-vlm.
+  - **Flag for the owner:** the pack's `generation_config.json` sets `do_sample` to `true`. This default departs from the pack's own file.
+- **OP7.** `generate` returns the decoded `str`, as the MLX Llama class does (`airllm_llama_mlx.py` line 302). `generate_ids` returns the token ids. Neither returns the EOS token.
+- **OP8.** `AirLLMBonsaiMlx` is exported from `airllm` on darwin only. On Linux it is reached through `AutoModel` or `airllm.bonsai_mlx.model`.
+  - Reason: the `linux-local` tests need an import path on Linux. BMX-16 must use the S1 fallback.
+- **OP9.** Add the `ci-remote` tag, used only by DAM-08. Keep the `linux-local (pack)` and `linux-vlm` refinements.
+  - Reason: all five tags are defined in `units/README.md`, and `ci-remote` appears only in DAM-08.
+
+## Unit changes
+
+None yet. The round-2 plan changes will be recorded here when they are committed.
