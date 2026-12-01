@@ -451,6 +451,20 @@ def load_layer_subset(local_path, layer_name, keys):
     return out
 
 
+def load_single_file_tensors(path, keys):
+    """Read only `keys` from a single-file safetensors checkpoint, one tensor at a time.
+
+    A key that the file does not hold is skipped, as the whole-file load skipped it.
+    """
+    out = {}
+    with safe_open(str(path), framework="pt", device="cpu") as f:
+        present = set(f.keys())
+        for k in keys:
+            if k in present:
+                out[k] = f.get_tensor(k)
+    return out
+
+
 def load_layer(local_path, layer_name, profiling=False):
     #layer_state_dict = load_file(Path(local_path) / (layer_name + ".safetensors"), device="cpu")
     layer_state_dict = ModelPersister.get_model_persister().load_model(layer_name, local_path)
@@ -721,6 +735,7 @@ def split_and_save_layers(checkpoint_path, layer_shards_saving_path=None, splitt
                 pass
 
     single_modelfile = None
+    single_bin = (None, None)  # (file name, dict) of the last single-file .bin load
 
     for layer in tqdm(layers):
 
@@ -793,11 +808,16 @@ def split_and_save_layers(checkpoint_path, layer_shards_saving_path=None, splitt
                 assert repo_id is not None
                 huggingface_hub.snapshot_download(repo_id, allow_patterns=os.path.basename(to_load),
                                                 token=hf_token)
-            if not safetensors_format:
-                loaded = torch.load(to_load, map_location='cpu')
-            else:
-                loaded = load_file(to_load, device='cpu')
             marker = (layer_names or {}).get('cpu_resident_marker')
+            if not safetensors_format:
+                # torch.load cannot read part of a file: load it once, keep it for the next layers
+                if single_bin[0] != single_modelfile:
+                    single_bin = (single_modelfile, torch.load(to_load, map_location='cpu'))
+                loaded = single_bin[1]
+            else:
+                # only this layer's tensors, and never the cpu-resident marker keys
+                wanted = [k for k in index if layer_owner(k, layers) == layer and not (marker and marker in k)]
+                loaded = load_single_file_tensors(to_load, wanted)
             if marker:
                 loaded = {k: v for k, v in loaded.items() if marker not in k}
             state_dict.update(loaded)
