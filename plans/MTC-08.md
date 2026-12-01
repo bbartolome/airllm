@@ -6,7 +6,7 @@ module: mac-torch-compat
 phase: phase:torch-guards
 milestone: M7
 based_on: 5b3aee6
-status: planned
+status: done
 ---
 
 # MTC-08 — Plan: README the experimental PyTorch backend on macOS
@@ -136,3 +136,7 @@ Each test is the unit's command, run exactly as written from the repository root
 The plan is small: one part.
 
 **Part 1 — README subsection and limits item.** Steps 0, 1, 2 and 3 (section 4), the exact texts of sections 4.1 and 4.2, and the four AC tests of section 5 with the two guards of Step 3. The reviewer checks: `README.md` is the only changed file; the subsection is between the `head_dim` bullet and the Bonsai heading; both texts are exactly those of 4.1 and 4.2; each sentence is backed by the facts named under 4.2; the recorded outputs equal the expected column of section 5 (AC1 `1`; AC2 `1`, `2`, `1`, `1`; AC3 `1` and `2 passed`; AC4 the two `--stat` lines and ` M README.md` only).
+
+## Review result
+
+Sonnet Part 1: APPROVED (patch id aa38348e35113f1912fb074f2ad28d60add44039). Checks at code SHA d42b7a3: AC1 prints 1; AC2 prints 1, 2, 1, 1; AC3 prints 1 and test_bonsai_readme_example.py 2 passed; AC4 diff --stat lists README.md only. Whole suite (deselect test_automodel, test_compression): 330 passed, 8 skipped, 0 failed.

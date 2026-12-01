@@ -34,10 +34,10 @@ Change the "no compression" item of the limits list to point to this subsection.
 - The word "experimental" and the pointer to DAM-09 are required while no run on Apple silicon exists.
 
 ## Acceptance criteria
-- [ ] `linux-local` `sed -n '/^## MacOS/,/^## /p' README.md | grep -c "### PyTorch backend on macOS"` prints `1`.
-- [ ] `linux-local` `sed -n '/^### PyTorch backend on macOS/,/^##/p' README.md | grep -c 'backend="torch"'` prints at least `1`; the same pipe with `grep -ci "experimental"` and with `grep -c "compression"` each print at least `1`; the same pipe with `grep -ci "new process"` prints at least `1`.
-- [ ] `linux-local` `grep -c "### Ternary-Bonsai 2.5" README.md` still prints `1`, and `T tests/test_bonsai_readme_example.py` still passes.
-- [ ] `linux-local` `git diff --stat` shows only `README.md`.
+- [x] `linux-local` `sed -n '/^## MacOS/,/^## /p' README.md | grep -c "### PyTorch backend on macOS"` prints `1`.
+- [x] `linux-local` `sed -n '/^### PyTorch backend on macOS/,/^##/p' README.md | grep -c 'backend="torch"'` prints at least `1`; the same pipe with `grep -ci "experimental"` and with `grep -c "compression"` each print at least `1`; the same pipe with `grep -ci "new process"` prints at least `1`.
+- [x] `linux-local` `grep -c "### Ternary-Bonsai 2.5" README.md` still prints `1`, and `T tests/test_bonsai_readme_example.py` still passes.
+- [x] `linux-local` `git diff --stat` shows only `README.md`.
 
 ## Files
 - `README.md`
