@@ -5,17 +5,17 @@ unit: units/BMX-01-config-reader.md
 module: bonsai-mlx
 phase: phase:foundations
 milestone: M2
-based_on: 70a089c
-status: draft
+based_on: 5626f42
+status: planned
 ---
 
 # BMX-01 — Plan: config reader
 
 This plan implements `units/BMX-01-config-reader.md`. It creates exactly two files, `air_llm/airllm/bonsai_mlx/config.py` (interface I2 of `modules/bonsai-mlx.md`) and `air_llm/tests/test_bonsai_config.py` (six tests, one per criterion). It changes no other file. No MLX code is written and nothing is loaded from the weight file.
 
-Four findings come first. Finding 1 needs an orchestrator decision; the others do not change the unit text.
+Four findings come first. None changes the unit text or needs a decision.
 
-1. **Missing blocker in a downstream unit.** `BMX-04` takes a `BonsaiConfig` in `open(pack_dir, config)` and reads `config.num_hidden_layers` (`units/BMX-04-component-loader.md` line 20), but its `blocked_by` is `[BMX-02, BMX-03]`. The draft `plans/BMX-04.md` (D7, OP-1) makes BMX-04 correct either way, because it names the type only under `TYPE_CHECKING`. This plan does not change BMX-04. The recommendation is in section 8, OP-1.
+1. **Missing blocker in a downstream unit, now moot.** `BMX-04` takes a `BonsaiConfig` in `open(pack_dir, config)` and reads `config.num_hidden_layers` (`units/BMX-04-component-loader.md` line 20), but its `blocked_by` is `[BMX-02, BMX-03]`. BMX-04 is done and merged (`c9d19f7`, status done in `6d85d94`): `air_llm/airllm/bonsai_mlx/loader.py` names `BonsaiConfig` only under `if TYPE_CHECKING:` (lines 11 and 12) and reads only `config.num_hidden_layers` (line 41); `test_bonsai_loader.py` passes a `SimpleNamespace` stand-in. So there is no runtime dependency and nothing to change; a done unit is not edited. Section 8, OP-1.
 2. **Two checks are not in the reference.** The unit says its validation list "mirrors the reference". That holds for the schema, base type, namespace, layout, quantization, modules, duplicates, dtype and block set. It does not hold for `attention_bias` and `tie_word_embeddings`: the reference accepts both (`qwen3_5/language.py` lines 954 to 969 and 1489; `qwen3_5.py` line 150). The port has neither bias parameters nor a tied head, so the config rejects both, as BMX-06 (line 29) and BMX-08 (line 38) already assume. Decision D5.
 3. **Real-pack test: inline finder, not `real_pack_dir()`.** The module rule (`modules/bonsai-mlx.md` line 310) says tests tagged `linux-local (pack)` call `real_pack_dir()`. The unit says the test finds the pack itself (unit line 41). This plan follows the unit, so the test does not depend on `tests/bonsai_fixtures.py` (BMX-02, not a blocker of BMX-01). Decision D17, OP-2.
 4. **The unit file has no revision note.** Its committed edits since `e725026` are: `blocked_by` gained BMX-23; `parallel_with` now matches wave 2 of `units/README.md`; the `__init__.py` line of **Files** was removed. The plan obeys the current text, as `plans/BMX-03.md` did.
@@ -36,9 +36,9 @@ A fifth point is a trap found by the planner's probe, not a unit fact: a `@datac
 | D8 | `head_dim` is read and never derived; a missing `head_dim` is an error. | B3 (`docs/apple-silicon-limitations.md` line 161); unit **Decisions** bullet 5 (5120 / 24 is not 256) | Unit text |
 | D9 | `rope_theta` and `partial_rotary_factor` come from `text_config.rope_parameters`. The top-level `rope_theta`, `mrope_section`, `mrope_interleaved` and `rope_type` are not read. | I2 lines 118 and 119; B5 (`docs/apple-silicon-limitations.md` line 163); B7 (text-only, out of scope) | Module text |
 | D10 | Numbers are converted with `int()` or `float()`. The pack's `rope_theta` is the JSON integer `10000000`; I2 types it `float`, so it is converted. A value that is not a number raises `ValueError` naming the field. | I2 types; probe C-6 (JSON integer) | Planner choice |
-| D11 | `eos_token_id` is `text_config.eos_token_id`, or `None` when absent, stored as read. The pack holds `248044`. A list would pass through unchanged, and BMX-12 accepts a list. | I2 line 128; `units/BMX-12-sampler-and-eos-defaults.md` lines 20 to 22 (the function accepts "an int, a list or None") | Planner choice (OP-4) |
+| D11 | `text_config.eos_token_id` must be present (the unit: `text_config` "with every field of I2"); a missing key raises `ValueError` naming `text_config.eos_token_id`. Its value is stored as read: an int, or `None` for a JSON `null` (I2 types it `Optional[int]`). The pack holds `248044`. A list would pass through unchanged, and BMX-12 accepts a list. | Unit **Scope** bullet 2; I2 line 128; `units/BMX-12-sampler-and-eos-defaults.md` lines 20 to 22 (the function accepts "an int, a list or None") | Unit text; value handling is the planner's (OP-4) |
 | D12 | `text_config.layer_types`, when present: its length must equal `num_hidden_layers`, and entry `i` must be `"linear_attention"` exactly when `is_linear_layer(i)`. Any other string counts as a full-attention entry. | Unit **Scope** bullet "layer_types" (unit line 25); the length rule is the planner's, to avoid an `IndexError` (OP-5) | Unit text plus planner addition |
-| D13 | Defaults for absent optional fields: `attention_bias` and `tie_word_embeddings` absent count as `false` (the reference defaults); `eos_token_id` absent gives `None`; `layer_types` absent skips its rule. | `qwen3_5/config.py` lines 78 and 79 (CHECKED, read); I2 | Planner choice |
+| D13 | `text_config.attention_bias` must be present and `false` (the unit says it "is False", without the "where present" it gives `tie_word_embeddings`). `tie_word_embeddings` absent, at the top level or in `text_config`, counts as `false` (the unit's "where present"; the reference default). `layer_types` absent skips its rule. `full_attention_interval` must be a positive integer, so `is_linear_layer` never divides by zero. | Unit **Scope** bullets 2, 3 and 5; `qwen3_5/config.py` lines 78 and 79 (CHECKED, read); I2 | Unit text; the interval guard is the planner's |
 | D14 | `packed_blocks` maps each record's `path` to its `block`. `embedding_paths` is the frozenset of the paths whose `embedding` is `True`. Each record must have `path`, `block`, `embedding` and `dtype`; `dtype` is `float16`; `block` is in the set of D4; no path occurs twice. | I2 lines 129 and 130; unit **Scope**; I1 (paths are relative to `language_model.`) | Unit text |
 | D15 | `config.py` imports only `json`, `dataclasses`, `pathlib` and `typing`. It imports no `mlx`, no `airllm`, no `transformers`. | `modules/bonsai-mlx.md` "Package layout" (line 73); unit **Decisions** bullet 4 | Module text |
 | D16 | The dataclass is `frozen=True`. `packed_blocks` holds the dict that `from_raw` builds. Nothing hashes a config, so the dict is kept as it is. | I2 (`@dataclass(frozen=True)`); planner choice (OP-8) | Planner choice |
@@ -52,7 +52,7 @@ A fifth point is a trap found by the planner's probe, not a unit fact: a `@datac
 
 ### 2.1 Checked
 
-- **C-1 Repository state.** `HEAD` is `70a089c`. `git status --short` shows `M plans/BMX-04.md`, an uncommitted edit by another agent. This plan does not touch it, and reads its working-tree text only for D7 and OP-1 in finding 1. `air_llm/airllm/bonsai_mlx/` holds `__init__.py` (BMX-23), `hadamard.py` (BMX-05) and `keymap.py` (BMX-03). `config.py` and `test_bonsai_config.py` do not exist. `air_llm/tests/` holds `bonsai_fixtures.py`, `conftest.py`, `test_bonsai_fixtures.py`, `test_bonsai_keymap.py`, `test_bonsai_hadamard.py` and `test_bonsai_package_init.py`.
+- **C-1 Repository state (at revision).** `HEAD` is `5626f42` (`docs(BMX-01): draft plan`), after BMX-04 merged (`c9d19f7`, status done in `6d85d94`). `air_llm/airllm/bonsai_mlx/` holds `__init__.py` (BMX-23), `hadamard.py` (BMX-05), `keymap.py` (BMX-03) and `loader.py` (BMX-04). `config.py` and `test_bonsai_config.py` do not exist. `air_llm/tests/` holds `bonsai_fixtures.py`, `conftest.py`, `test_bonsai_fixtures.py`, `test_bonsai_keymap.py`, `test_bonsai_hadamard.py`, `test_bonsai_loader.py` and `test_bonsai_package_init.py`. No other plan in `plans/` is in status draft or planned.
 - **C-2 Blockers.** `blocked_by` is `[BMX-23, MXP-01]`. `plans/QUEUE.md` line 3 lists MXP-01, MXP-02, MXP-03, LMX-07 and BMX-23 as done. The package file already has the five config names (`__init__.py` lines 4 to 9), and `test_bonsai_package_init.py` line 16 lists them as `EXPECTED["config"]`.
 - **C-3 Unit history.** `git diff e725026 HEAD -- units/BMX-01-config-reader.md` shows three edits: `blocked_by` gained BMX-23; `parallel_with` changed to `BMX-03, BMX-05, BMX-07, BMX-09, BMX-12, LMX-03, MTC-04`; the `__init__.py` line of **Files** was removed. No revision note exists in the unit file. `plans/DECISIONS.md` "Unit changes" records nothing for BMX-01.
 - **C-4 Wave and symmetry.** `parallel_with` of BMX-01 is wave 2 of `units/README.md` (line 149) without BMX-01. Each of BMX-03, BMX-05, BMX-07, BMX-09, BMX-12, LMX-03 and MTC-04 lists BMX-01 back on its line 9 (grep).
@@ -76,6 +76,10 @@ A fifth point is a trap found by the planner's probe, not a unit fact: a `@datac
   - `is_bonsai_config`: True for the Bonsai type, False for `llama` and for `{}`.
   - No `mlx` module in `sys.modules` after the load.
   - Trap found: without `sys.modules[spec.name] = module` before `exec_module`, the `@dataclass` under `from __future__ import annotations` raises `AttributeError` in `dataclasses._is_type`. The step 2 subprocess test does the registration.
+- **C-12 Revision probe (scratch copy under `/tmp`, not committed).** The step 1 sketch, with the revision's changes (D11, D13), was loaded by file path and run with `$HOME/.venvs/airllm-bonsai/bin/python -I`:
+  - The draft's AC5 subprocess code, which registered the module as `airllm.bonsai_mlx.config`, printed `['airllm.bonsai_mlx.config']`, so the test would fail. Registered as `_bonsai_config_under_test` it prints `[]`. Step 2 uses that name.
+  - Real pack: rotary 64, key 2048, value 6144, conv 10240, 402 packed records, embedding paths `{"model.embed_tokens"}`, eos 248044, `rope_theta` 10000000.0.
+  - Tiny packs from `build_tiny_pack` (BMX-02, merged) with 8 and with 4 layers pass `load_bonsai_config`: 8 and 4 layers, 52 and 27 packed records, all block 512, `conv_dim` 1792. So BMX-13 and BMX-17, which call `load_bonsai_config` on the tiny pack, get a valid config. The tiny pack's `text_config` has `attention_bias` and `eos_token_id` (`bonsai_fixtures.py` line 25), as the real pack does (C-6).
 - **C-11 BMX-02 is merged** (`git log` shows `53a633c feat(BMX-02)`), so `tests/bonsai_fixtures.py` exists in the tree. BMX-01 is not blocked by BMX-02, so importing that file would add a dependency that `blocked_by` does not declare. This is the reason for D17.
 
 ### 2.2 Read from the documents, not run
@@ -196,7 +200,7 @@ class BonsaiConfig:
         text = _require(raw, "text_config", "text_config")
         if not isinstance(text, dict):
             raise ValueError("text_config: must be an object")
-        if text.get("attention_bias", False) is not False:
+        if _require(text, "attention_bias", "text_config.attention_bias") is not False:
             raise ValueError("text_config.attention_bias: must be false")
         if text.get("tie_word_embeddings", False) is not False:
             raise ValueError("text_config.tie_word_embeddings: must be false")
@@ -212,6 +216,8 @@ class BonsaiConfig:
         if hk <= 0 or hv % hk:
             raise ValueError("text_config.linear_num_value_heads: must be a multiple of linear_num_key_heads")
         interval = get(int, "full_attention_interval")
+        if interval <= 0:
+            raise ValueError("text_config.full_attention_interval: must be a positive integer")
         n = get(int, "num_hidden_layers")
         types = text.get("layer_types")
         if types is not None:
@@ -257,7 +263,7 @@ class BonsaiConfig:
             linear_conv_kernel_dim=get(int, "linear_conv_kernel_dim"),
             quant_bits=_QUANTIZATION["bits"],
             quant_group_size=_QUANTIZATION["group_size"],
-            eos_token_id=text.get("eos_token_id"),
+            eos_token_id=_require(text, "eos_token_id", "text_config.eos_token_id"),
             packed_blocks=packed,
             embedding_paths=frozenset(embedding),
         )
@@ -309,14 +315,14 @@ class BonsaiConfig:
 
   ```python
   import importlib.util, sys
-  spec = importlib.util.spec_from_file_location("airllm.bonsai_mlx.config", sys.argv[1])
+  spec = importlib.util.spec_from_file_location("_bonsai_config_under_test", sys.argv[1])
   module = importlib.util.module_from_spec(spec)
   sys.modules[spec.name] = module  # needed by @dataclass under `from __future__ import annotations`
   spec.loader.exec_module(module)
   print(sorted(k for k in sys.modules if k.split(".")[0] in ("mlx", "airllm")))
   ```
 
-  The filter covers `mlx` and `airllm`; the unit asks for `mlx`, and the extra name is a stronger check, as D18 allows.
+  The filter covers `mlx` and `airllm`; the unit asks for `mlx`, and the extra name is a stronger check, as D18 allows. The module is registered under the name `_bonsai_config_under_test`, not `airllm.bonsai_mlx.config`: with the package name, the registration itself puts `airllm.bonsai_mlx.config` into `sys.modules` and the test prints `['airllm.bonsai_mlx.config']` and fails (C-12). Loading by file path under a name outside `airllm` also proves that `config.py` needs no `airllm` import.
 - **`test_real_pack_config`** (AC6, tag `linux-local (pack)`). `pack = Path(os.environ.get("BONSAI_PACK_DIR") or Path(__file__).resolve().parents[2] / ".models" / "Ternary-Bonsai-2.5-27B-mlx-2bit")`. `pytest.skip` when `pack` is not a directory. Otherwise `cfg = load_bonsai_config(pack)` and the assertions of the criterion, plus `eos_token_id` 248044, `set(cfg.packed_blocks.values()) == {1024}`, and `[i for i in range(64) if not cfg.is_linear_layer(i)] == list(range(3, 64, 4))`. The test reads `config.json` only and never opens `model.safetensors`.
 
 **Step 3. Run the checks** (section 5). From `air_llm/`, with `PYTHONDONTWRITEBYTECODE=1` and `-p no:cacheprovider`:
@@ -349,12 +355,12 @@ Notes:
 
 ## 6. Agreement with the downstream units and the shared files
 
-- **BMX-04** (`blocked_by` BMX-02 and BMX-03; wave 3). `open(pack_dir, config)` reads `config.num_hidden_layers`, which is an `int` in I2, so the value is the same. The BMX-04 draft (D7, OP-1) has no runtime import of `config.py`. Both orders of the two merges are correct. The missing edge is the orchestrator's decision (section 8, OP-1).
+- **BMX-04** (done, merged in `c9d19f7`). `open(pack_dir, config)` reads only `config.num_hidden_layers` (`loader.py` line 41), which is an `int` in I2. `loader.py` imports `BonsaiConfig` only under `TYPE_CHECKING` (lines 11 and 12), so merging `config.py` changes nothing there, and `test_bonsai_loader.py` keeps its stand-in. Section 8, OP-1.
 - **BMX-08** (`blocked_by` BMX-01). Uses `rotary_dim`, `rope_theta`, `head_dim`, `rms_norm_eps`, `num_attention_heads`, `num_key_value_heads`, and it assumes that `attention_bias` is rejected here (BMX-08 line 38). D5 gives that, and `rope_inv_freq(config.rotary_dim, config.rope_theta)` takes a `float` as I2 types it.
 - **BMX-10** (`blocked_by` BMX-01). Uses `key_dim`, `value_dim`, `conv_dim`, `linear_conv_kernel_dim`, the `linear_*` fields and `rms_norm_eps`. It assumes `gdn_activation_layout` is `grouped` (BMX-10 line 44), which D4 enforces.
 - **BMX-11** (`blocked_by` BMX-04, BMX-08, BMX-10). Uses `is_linear_layer` and `rms_norm_eps` (line 21) and `num_hidden_layers` (line 23). All are in I2 and match D7.
 - **BMX-12** (parallel with BMX-01). Takes `config_eos_token_id`, which BMX-15 passes as `self.config.eos_token_id`. D11 gives an `int` for the pack. A list would also be accepted by BMX-12.
-- **BMX-13** (`blocked_by` BMX-01, BMX-04). `load_bonsai_config(self.model_local_path)` (line 24) returns the object of D1. Its tiny-pack criterion asserts `config.num_hidden_layers == 8` (line 43), which D4 and the step 2 raw dict satisfy.
+- **BMX-13** (`blocked_by` BMX-01, BMX-04). `load_bonsai_config(self.model_local_path)` (line 24) returns the object of D1. Its tiny-pack criterion asserts `config.num_hidden_layers == 8` (line 43); the tiny pack's `config.json` passes every check of step 1 (C-12).
 - **BMX-14** (`blocked_by` BMX-06, BMX-11, BMX-13). Uses `max_position_embeddings` (line 22), `num_hidden_layers` (line 24), `packed_blocks["model.embed_tokens"]` (line 23) and `packed_blocks` for `lm_head` (line 26, through `make_linear`). The widths `hidden` and `vocab` are not written as attribute names in the unit; they stand for `hidden_size` and `vocab_size` of I2.
 - **BMX-15** (`blocked_by` BMX-12, BMX-14). `load_generation_defaults(self.model_local_path, self.config.eos_token_id)` (line 20). Matches D11.
 - **BMX-16** (`blocked_by` BMX-13, MXP-05). Imports `read_raw_config` and `is_bonsai_config` at the top of `auto_model.py` (line 20), and treats a JSON or read error as "not Bonsai" (line 22). D1 and D21 give those names and errors. `config.py` imports no `mlx` (D15), so the import is safe on Linux (criterion AC5).
@@ -368,16 +374,19 @@ Notes:
 
 ## 7. Review parts
 
-One part, because the plan is small. The reviewer checks that `git status --short` lists only the two files of section 3; that AC1 to AC6 each map to one test that exists in `test_bonsai_config.py`; that `config.py` imports only the standard library; that the real-pack values in `test_real_pack_config` are those of C-6; that the subprocess test registers the module in `sys.modules` before `exec_module`; and that no test opens `model.safetensors`.
+One part, because the plan is small.
+
+- **Part 1 — config reader and its tests.** Steps 0, 1, 2, 3, 4 and 5. Tests: AC1 `test_from_raw_minimal`, AC2 `test_layer_dispatch`, AC3 `test_validation_errors`, AC4 `test_is_bonsai_config`, AC5 `test_config_module_does_not_import_mlx`, AC6 `test_real_pack_config`. The reviewer checks that `git status --short` lists only the two files of section 3; that AC1 to AC6 each map to one test in `test_bonsai_config.py`; that `config.py` imports only the standard library; that the real-pack values in `test_real_pack_config` are those of C-6; that the subprocess test registers the module under a name outside `airllm` (`_bonsai_config_under_test`) before `exec_module`; and that no test opens `model.safetensors`.
 
 ## 8. Open points
 
 These are decided by the planner with the simplest option. No question is open for a person.
 
-- **OP-1. BMX-04 has no blocker on BMX-01 (finding 1).** `open(pack_dir, config)` needs a `BonsaiConfig` (I2) for `config.num_hidden_layers`. This plan does not change `BMX-04`. Recommendation for the orchestrator: add BMX-01 to the `blocked_by` of BMX-04, and BMX-04 to the `unblocks` of BMX-01 (the inverse rule of `units/README.md`). No wave changes, because BMX-04 is in wave 3 and BMX-01 in wave 2. Either order remains correct, because BMX-04 has no runtime import of `config.py` (`plans/BMX-04.md` D7).
+- **OP-1. BMX-04 has no blocker on BMX-01 (finding 1). Closed, no action.** BMX-04 is done, so its unit is not changed, and its merged `loader.py` has no runtime import of `config.py` (`TYPE_CHECKING` only). The missing edge therefore has no effect on any merge order. BMX-01's `unblocks` is not changed either: BMX-13, which uses both, already lists both as blockers.
 - **OP-2. The real-pack test finds the pack inline (D17).** The module rule says `real_pack_dir()`; the unit says inline. The inline finder is used because BMX-01 is not blocked by BMX-02, and importing `tests/bonsai_fixtures.py` would add a dependency that `blocked_by` does not declare. The two finders use the same rule (`bonsai_fixtures.py` lines 208 to 211).
 - **OP-3. Two checks go beyond the reference (D5).** `attention_bias` and `tie_word_embeddings` are rejected although the reference accepts them. The port has neither feature, so accepting them would load a model that is wrong silently. The unit's "mirrors the reference" is therefore true for every check except these two. The orchestrator may correct the unit's wording; this plan does not edit it.
-- **OP-4. `eos_token_id` is stored as read (D11).** The pack holds an integer. I2 types it `Optional[int]`, and the sketch keeps that annotation. A list would pass through unchanged, as BMX-12 accepts it. No test covers a list.
+- **OP-4. `eos_token_id` must be present and is stored as read (D11).** The unit asks `text_config` to hold every field of I2, so a missing key is an error; a JSON `null` gives `None`, as I2's `Optional[int]` allows. The pack and the tiny pack hold an integer. A list would pass through unchanged, as BMX-12 accepts it. No test covers a list, a `null` or a missing key; AC3's case list is closed (D18).
+- **OP-12. `attention_bias` must be present (D13).** The unit says `text_config.attention_bias` "is False" and adds "where present" only for `tie_word_embeddings`, so a missing `attention_bias` is an error. Both packs hold it. Not covered by a test beyond AC3's `attention_bias True` case.
 - **OP-5. `layer_types` (D12).** The length rule and the literal rule (only `"linear_attention"` counts as linear) are planner additions. The pack satisfies both (C-6).
 - **OP-6. Fields not validated.** `rope_type`, `mrope_section`, `mrope_interleaved`, `vision_config`, `mtp_*`, the image and video ids are not read or checked (B7, B11, B16). The pack's `rope_type` is `default` (C-6). The unit's list is closed, so no check is added for `rope_type`. A future pack with another `rope_type` would be read silently; this is not a case of the pack in hand.
 - **OP-7. Subprocess loader.** It must register the module in `sys.modules` before `exec_module`, because of the dataclass trap (C-10). The step 2 code does this.
