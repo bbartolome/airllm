@@ -55,6 +55,16 @@ def restore_relocated_transformers_symbols():
             setattr(generic, name, symbol)
 
 
+def check_compression_supported(compression, cuda_available: bool) -> None:
+    """Reject ``compression`` without CUDA: the quantizer calls ``.cuda()`` (``utils.py``)."""
+    if compression is None or cuda_available:
+        return
+    raise ValueError(
+        f"compression={compression!r} needs an NVIDIA GPU with CUDA. It is not available on "
+        "macOS (MPS) or on CPU. Pass compression=None to load the model without compression."
+    )
+
+
 class AirLLMBaseModel:
     """
     Memory-frugal wrapper around a Hugging Face ``*ForCausalLM`` model.
@@ -134,6 +144,8 @@ class AirLLMBaseModel:
         self.total_gpu_loading_time = None
         self.total_compression_overhead_time = None
         self.hf_quantizer = None
+
+        check_compression_supported(compression, torch.cuda.is_available())
 
         if compression is not None and not bitsandbytes_installed:
             raise ImportError('WARNING: bitsandbytes not found. Compression needs bitsandbytes. '
