@@ -30,3 +30,13 @@ def modules_to_ignore(platform: str, has_mlx: bool, tests_dir: Path) -> list[str
 
 
 collect_ignore = modules_to_ignore(sys.platform, HAS_MLX, Path(__file__).parent)
+
+
+import pytest  # noqa: E402  (appended; the imports above are unchanged)
+
+
+@pytest.fixture(scope="session")
+def tiny_pack_dir(tmp_path_factory):
+    from .bonsai_fixtures import build_tiny_pack
+
+    return build_tiny_pack(tmp_path_factory.mktemp("tiny_pack"), seed=0)
