@@ -30,10 +30,10 @@ On an Intel Mac, or in a Rosetta Python on Apple silicon, there is no `mlx` whee
 - The call is placed above line 8 and BMX-16 edits the lines inside the darwin branch; the two changes do not overlap (see `units/README.md`, shared files).
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_platform_guard.py::test_intel_mac_raises` asserts `ImportError` for `("darwin", "x86_64")` and that the message contains `Intel`, `Rosetta`, `Apple silicon` and `x86_64`.
-- [ ] `linux-local` `T tests/test_platform_guard.py::test_supported_hosts_pass` asserts no error for `("darwin", "arm64")`, `("linux", "x86_64")`, `("linux", "aarch64")` and `("win32", "AMD64")`.
-- [ ] `linux-local` `T tests/test_platform_guard.py::test_init_calls_guard` reads `air_llm/airllm/__init__.py` as text and asserts that the line with `check_macos_arch(` comes before the line with `from .airllm_llama_mlx import`.
-- [ ] `linux-local` `"$VENV/bin/python" -c "import airllm"` run from `air_llm/` still works on Linux.
+- [x] `linux-local` `T tests/test_platform_guard.py::test_intel_mac_raises` asserts `ImportError` for `("darwin", "x86_64")` and that the message contains `Intel`, `Rosetta`, `Apple silicon` and `x86_64`.
+- [x] `linux-local` `T tests/test_platform_guard.py::test_supported_hosts_pass` asserts no error for `("darwin", "arm64")`, `("linux", "x86_64")`, `("linux", "aarch64")` and `("win32", "AMD64")`.
+- [x] `linux-local` `T tests/test_platform_guard.py::test_init_calls_guard` reads `air_llm/airllm/__init__.py` as text and asserts that the line with `check_macos_arch(` comes before the line with `from .airllm_llama_mlx import`.
+- [x] `linux-local` `"$VENV/bin/python" -c "import airllm"` run from `air_llm/` still works on Linux.
 
 ## Files
 - `air_llm/airllm/_platform_guard.py` (new)

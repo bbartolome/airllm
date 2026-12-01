@@ -6,7 +6,7 @@ module: mlx-platform
 phase: phase:packaging
 milestone: M5
 based_on: b2bab6c
-status: planned
+status: done
 ---
 
 # MXP-05 — Plan: arm64 import guard
