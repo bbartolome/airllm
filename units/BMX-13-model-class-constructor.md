@@ -40,14 +40,14 @@ The MLX Llama class cannot be reused for the pack: its constructor splits the ch
 - `model.py` may import `transformers` (for `AutoTokenizer`) and `mlx`; it must not import `torch`, `airllm.utils` or `airllm.airllm_llama_mlx`.
 
 ## Acceptance criteria
-- [ ] `linux-local` `T tests/test_bonsai_model_init.py::test_init_on_tiny_pack` asserts that `AirLLMBonsaiMlx(tiny_pack_dir)` has `config.num_hidden_layers == 8`, `weights.index.components` of length 11, a tokenizer with `eos_token_id == 248046`, and `model_local_path == Path(tiny_pack_dir)`.
-- [ ] `linux-local` `T tests/test_bonsai_model_init.py::test_init_reads_no_tensor` wraps `BonsaiWeights._read_tensor` with a counter and asserts 0 reads during construction.
-- [ ] `linux-local` `T tests/test_bonsai_model_init.py::test_init_writes_nothing` lists the files of a copy of the tiny pack (names, sizes, mtimes) before and after construction and asserts equality.
-- [ ] `linux-local` `T tests/test_bonsai_model_init.py::test_compression_raises` and `::test_delete_original_raises` assert `ValueError`.
-- [ ] `linux-local` `T tests/test_bonsai_model_init.py::test_ignored_arguments_warn` asserts one `UserWarning` each for `device="cuda:0"`, `dtype="float16"`, `layer_shards_saving_path="/x"`, `prefetching=True`.
-- [ ] `linux-local` `T tests/test_bonsai_model_init.py::test_missing_files` asserts `FileNotFoundError` naming `model.safetensors` for a directory with only `config.json`, and `FileNotFoundError` with `not a local pack directory` for the string `"no/such-repo"`.
-- [ ] `linux-local` `T tests/test_bonsai_model_init.py::test_signature_matches_llama_class` compares `inspect.signature` parameter names of `AirLLMBonsaiMlx.__init__` with those of `AirLLMLlamaMlx.__init__` (imported with `pytest.importorskip`): equal as ordered lists.
-- [ ] `linux-local (pack)` `T tests/test_bonsai_model_init.py::test_init_on_real_pack` constructs the class on the real pack in under 30 s and asserts 67 components and `tokenizer.convert_tokens_to_ids("<|im_end|>") == 248046`.
+- [x] `linux-local` `T tests/test_bonsai_model_init.py::test_init_on_tiny_pack` asserts that `AirLLMBonsaiMlx(tiny_pack_dir)` has `config.num_hidden_layers == 8`, `weights.index.components` of length 11, a tokenizer with `eos_token_id == 248046`, and `model_local_path == Path(tiny_pack_dir)`.
+- [x] `linux-local` `T tests/test_bonsai_model_init.py::test_init_reads_no_tensor` wraps `BonsaiWeights._read_tensor` with a counter and asserts 0 reads during construction.
+- [x] `linux-local` `T tests/test_bonsai_model_init.py::test_init_writes_nothing` lists the files of a copy of the tiny pack (names, sizes, mtimes) before and after construction and asserts equality.
+- [x] `linux-local` `T tests/test_bonsai_model_init.py::test_compression_raises` and `::test_delete_original_raises` assert `ValueError`.
+- [x] `linux-local` `T tests/test_bonsai_model_init.py::test_ignored_arguments_warn` asserts one `UserWarning` each for `device="cuda:0"`, `dtype="float16"`, `layer_shards_saving_path="/x"`, `prefetching=True`.
+- [x] `linux-local` `T tests/test_bonsai_model_init.py::test_missing_files` asserts `FileNotFoundError` naming `model.safetensors` for a directory with only `config.json`, and `FileNotFoundError` with `not a local pack directory` for the string `"no/such-repo"`.
+- [x] `linux-local` `T tests/test_bonsai_model_init.py::test_signature_matches_llama_class` compares `inspect.signature` parameter names of `AirLLMBonsaiMlx.__init__` with those of `AirLLMLlamaMlx.__init__` (imported with `pytest.importorskip`): equal as ordered lists.
+- [x] `linux-local (pack)` `T tests/test_bonsai_model_init.py::test_init_on_real_pack` constructs the class on the real pack in under 30 s and asserts 67 components and `tokenizer.convert_tokens_to_ids("<|im_end|>") == 248046`.
 
 ## Files
 - `air_llm/airllm/bonsai_mlx/source.py` (new)

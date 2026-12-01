@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:generation
 milestone: M4
 based_on: e282a56
-status: planned
+status: done
 ---
 
 # BMX-13 — Plan: Model class constructor
