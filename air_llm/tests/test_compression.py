@@ -15,6 +15,7 @@ class TestCompression(unittest.TestCase):
     def tearDown(self):
         pass
 
+    @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA (bitsandbytes compression)")
     def test_should_compress_uncompress(self):
         #torch.manual_seed(0)
         a0 = torch.normal(0, 1, (32, 128), dtype=torch.float16).cuda()
@@ -42,6 +43,7 @@ class TestCompression(unittest.TestCase):
                         print(f"compression {compression} loss: {RMSE_loss}")
                         self.assertLess(RMSE_loss, 0.1)
 
+    @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA (bitsandbytes compression)")
     def test_one_dim_tensors_stay_uncompressed(self):
         # norm weights / scalars are stored as is; matrices are quantized and come back close
         w = torch.normal(0, 1, (32, 128), dtype=torch.float16).cuda()
