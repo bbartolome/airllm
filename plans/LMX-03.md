@@ -5,7 +5,7 @@ module: llama-mlx
 phase: phase:llama-fixes
 milestone: M6
 based_on: 1653bcb
-status: planned
+status: done
 ---
 
 # LMX-03 — Plan: llama3 rope_scaling
