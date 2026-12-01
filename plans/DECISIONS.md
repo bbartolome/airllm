@@ -82,3 +82,4 @@ The owner delegated all open decisions to the Navigator, so that the implementat
 - **BMX-10 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: d4ba6c38d9e8ac6a5a70ad4f2a90be16ea19952a.
 - **BMX-13 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 6e65fe16877283a85e84ced4ee7fa807a57a705f.
 - **BMX-11 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 0311621f2c7ebef675b53c02626269a62f1fb672.
+- **BMX-12 review.** Code APPROVED by the Sonnet reviewer (one part). Patch id: 9e3562e2f2adf11ecf034fb17ffe03fdd60eee5f. The implementer changed only the test `test_seed_is_reproducible` (logits are built under seed 0 and evaluated before the two seeded runs); the reviewer judged that this still tests the criterion as worded. OP1 stays open.
