@@ -6,7 +6,7 @@ module: bonsai-mlx
 phase: phase:hardening
 milestone: M5
 based_on: 1531488
-status: draft
+status: planned
 ---
 
 # BMX-24 — Plan: every lazy export resolves to its submodule's object
@@ -42,7 +42,7 @@ Planning was started at `6bb0585`. The branch moved to `1531488` while the plan 
 
 ### 2.1 Checked
 
-- **C-1 Tree.** HEAD is `1531488` on `feat/bonsai-mlx`. `git status --short` was empty at the last check (after the planner's own test runs, which wrote nothing). Commits since `6bb0585`: BMX-15 (`2b432c2`, approval `29b5cd4`, `becb84e`) and the BMX-17 and BMX-22 doc commits. `git diff 6bb0585 HEAD` on `air_llm/tests/test_bonsai_package_init.py`, `air_llm/airllm/bonsai_mlx/__init__.py` and `units/BMX-24-package-exports-resolve.md` is empty.
+- **C-1 Tree.** At review, HEAD is `0731868`, which only adds this plan (`git diff --stat 1531488 HEAD`). At planning, HEAD was `1531488` on `feat/bonsai-mlx`. `git status --short` was empty at the last check (after the planner's own test runs, which wrote nothing). Commits since `6bb0585`: BMX-15 (`2b432c2`, approval `29b5cd4`, `becb84e`) and the BMX-17 and BMX-22 doc commits. `git diff 6bb0585 HEAD` on `air_llm/tests/test_bonsai_package_init.py`, `air_llm/airllm/bonsai_mlx/__init__.py` and `units/BMX-24-package-exports-resolve.md` is empty.
 - **C-2 Blockers.** BMX-23 is `aeb86f9` (the only commit that touches the test file) and BMX-06 is `98bf2b5` (`hadamard.py`). Both are ancestors of HEAD. `plans/BMX-06.md` and `plans/BMX-23.md` are `status: done`.
 - **C-3 Submodules.** All 13 submodule files exist at HEAD: `attention`, `block`, `cache`, `config`, `gated_delta`, `gdn`, `hadamard`, `keymap`, `loader`, `model`, `rope`, `sampling`, `source` (`ls air_llm/airllm/bonsai_mlx/`). The skip branch is therefore not exercised at HEAD. Every one of the 32 names is checked.
 - **C-4 Names, static.** An AST read (no import) of the 13 files at `6bb0585` finds each of the 32 names as a top-level definition or import of its module. Nothing is missing. After BMX-15, `model.py` has two new private helpers (`_as_mx_ids`, `_eos_set`) and two imports. No table name was added.
@@ -57,6 +57,7 @@ Planning was started at `6bb0585`. The branch moved to `1531488` while the plan 
 - **C-10 Later changes to submodules add no table name.** BMX-14 (`model.py`, methods `make_cache` and `forward`, merged at `52bbf43`), BMX-15 (`model.py`, methods `generate_ids` and `generate` and the two private helpers, merged at `2b432c2`) and BMX-17 (`source.py`, replaces the "not a local pack directory" branch; `planned`, so not merged; its unit text adds the module constant `PACK_FILES`) add no name of `_EXPORTS`. Checked by reading the unit Scope texts and `git diff 6bb0585 HEAD -- air_llm/airllm/bonsai_mlx/model.py`.
 - **C-11 Downstream references.** Grep of `units/` and `modules/` for `bonsai_mlx import` and `bonsai_mlx.<name>`: BMX-16 imports `.bonsai_mlx.config` and `.bonsai_mlx.model` (submodule paths). MTC-05 patches `bonsai_mlx.model.AirLLMBonsaiMlx`. No unit uses a package-level lazy name. `scripts/` has no reference to `bonsai_mlx`.
 - **C-12 conftest.** `air_llm/tests/conftest.py` lines 16 and 20 to 32 (read): `modules_to_ignore` returns names only when the platform is `darwin` and `mlx` is missing. The test file has a top-level `import airllm` line, so it matches the regex on line 16.
+- **C-14 Remaining merge orders (reviser, at `0731868`).** Every unit that creates a submodule (BMX-01, 03 to 13) and BMX-14, BMX-15, BMX-23 is `done`; all 13 files exist. Grep of `units/` for `bonsai_mlx`: the only units not merged that name a `bonsai_mlx` path are BMX-17 (changes the body of `resolve_pack_dir` in `source.py`, adds the non-exported constant `PACK_FILES`) and MTC-05 (patches `bonsai_mlx.model.AirLLMBonsaiMlx` in its own test by `monkeypatch`, restored after the test). Neither adds, removes or renames an `_EXPORTS` name, so the test passes before and after each of them, in any order. The candidate test was re-run by the reviser in a scratch copy at `0731868`: file `5 passed`, the test alone `1 passed`.
 - **C-13 DAM-01.** Its Step 3 runs `cd air_llm && python -m pytest tests -q -p no:cacheprovider -rs` on the Mac. Its criterion says "0 failed" with no count. No count changes for DAM-01.
 
 ### 2.2 Assumed (not run)
@@ -65,7 +66,6 @@ Planning was started at `6bb0585`. The branch moved to `1531488` while the plan 
 - **A-2 The Mac.** The test imports the 13 submodules with `mlx` installed and passes there. Reasoned from the test files of the same modules, which import them on the Mac too. DAM-01's host run is the real check.
 - **A-3 Monkeypatching.** BMX-16 and MTC-05 patch `bonsai_mlx.model.AirLLMBonsaiMlx` with `monkeypatch`. The attribute is restored after each test. The new test reads both sides live, so the identity holds in any order. Reasoned, not run.
 - **A-4 Test order.** BMX-23's `test_name_resolves_to_its_module` puts fakes into `sys.modules` by `monkeypatch`. If the new test ran first, the real submodules would be in `sys.modules`; `monkeypatch` replaces them and restores them. Reasoned, not run.
-- **A-5 Merge orders.** After BMX-06, no unit merges a table name into an existing submodule (C-10). This rests on the unit texts of BMX-07 to BMX-13 (each creates its file "(new)" with all its names) and on the diffs of BMX-14, BMX-15 and BMX-17, not on every unit's diff.
 
 ## 3. Files to change
 
@@ -119,7 +119,7 @@ Evidence beyond the criterion (not criteria): Step 2 (file: `5 passed`), Step 3 
 ## 6. Agreement with the downstream units and the shared-file table
 
 - **DAM-01** (blocked by BMX-24; the only unit that BMX-24 unblocks). Its Step 3 runs the whole suite on the Mac, so the new test runs there and must pass. DAM-01 has no count, so it needs no change. Its closure check (Step 0) already includes BMX-24.
-- **BMX-11 and BMX-13** (`parallel_with` BMX-24, wave 4). They change `block.py`, `cache.py`, `test_bonsai_block.py`, `source.py`, `model.py` and `test_bonsai_model_init.py`. None of them is this test file, so there is no shared file. Either merge order is safe: a file that is not yet there is skipped, and a file that is there is complete (C-10).
+- **BMX-11 and BMX-13** (`parallel_with` BMX-24, wave 4). Both are already merged (`done`); their files `block.py`, `cache.py`, `source.py` and `model.py` are present and complete. Neither changes this test file.
 - **LMX-05** (`parallel_with` BMX-24). No shared file.
 - **BMX-15** (merged at `2b432c2`) and **BMX-17** (`planned`). Both add methods, private helpers or a module constant, and no `_EXPORTS` name (C-10). The test is unaffected in either merge order.
 - **BMX-16** (done). Its regression command includes this test file; the file still passes (C-6).
@@ -129,7 +129,7 @@ Evidence beyond the criterion (not criteria): Step 2 (file: `5 passed`), Step 3 
 
 ## 7. Review parts
 
-One part (a one-line change plus one import).
+One part (one import line plus one appended test function).
 
 | Part | Steps | Tests of its acceptance criteria |
 |---|---|---|
@@ -144,6 +144,6 @@ One part (a one-line change plus one import).
 
 ## 9. Summary of checked and assumed
 
-Checked: the blockers merged (C-2); all 13 submodule files exist at HEAD, so every name is checked (C-3); each of the 32 names is defined in its module, statically (C-4) and at runtime, by identity, in the venv (C-5); the test file's current content and its 4 passing tests (C-6); the candidate test, positive and with two negative controls, in a scratch copy (C-7); the blocker, shared-file and parallel rows (C-8, C-9); that no later unit adds a table name to an existing submodule (C-10); the downstream references (C-11 to C-13).
+Checked: the blockers merged (C-2); all 13 submodule files exist at HEAD, so every name is checked (C-3); each of the 32 names is defined in its module, statically (C-4) and at runtime, by identity, in the venv (C-5); the test file's current content and its 4 passing tests (C-6); the candidate test, positive and with two negative controls, in a scratch copy (C-7); the blocker, shared-file and parallel rows (C-8, C-9); that no later unit adds a table name to an existing submodule (C-10); the downstream references (C-11 to C-13); the remaining merge orders (C-14).
 
-Assumed or reasoned, not run: the whole-suite count (A-1); the Mac run (A-2); monkeypatch restoration and test order (A-3, A-4); the merge-order claim for all units (A-5).
+Assumed or reasoned, not run: the whole-suite count (A-1); the Mac run (A-2); monkeypatch restoration and test order (A-3, A-4). The merge orders of the remaining units are checked (C-14).
